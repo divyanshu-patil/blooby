@@ -15,7 +15,8 @@ const COPY: Record<Mode, { title: string; sub: string; cta: string }> = {
  * for data we can fill in from OAuth or collect later.
  */
 export function AuthScreen() {
-  const [mode, setMode] = useState<Mode>('signin');
+  // the landing page's "Get started" links here with ?mode=signup
+  const [mode, setMode] = useState<Mode>(() => new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);

@@ -42,7 +42,9 @@ export function Splashscreens() {
           <>
             <p className="state-note" style={{ textAlign: 'left', maxWidth: 620, marginBottom: 24 }}>
               {live
-                ? <>“{live.name}” is live right now. Publishing another replaces it — no redeploy needed.</>
+                ? <>“{live.name}” is live right now. Publishing another replaces it — no redeploy needed.{' '}
+                  <button className="btn sm" title="Unpublish it — visitors go straight into the app"
+                    onClick={() => void act(() => adminApi.unpublishSplash(live.id))}>Turn off splashscreen</button></>
                 : <>Nothing is live. Visitors go straight into the app.</>}
             </p>
 

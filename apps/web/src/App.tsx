@@ -11,6 +11,7 @@ import { Community } from './features/community/Community';
 import { CloudEditor } from './features/editor/CloudEditor';
 import { Connect, PENDING_CONNECT } from './features/connect/Connect';
 import { AiClients } from './features/connect/AiClients';
+import { Landing } from './features/landing/Landing';
 
 const NAV: NavGroup[] = [
   { items: [
@@ -33,12 +34,14 @@ const WEB_TOUR: DriveStep[] = [
 
 export function App() {
   const { user, ready } = useSession();
-  const [splashDone, setSplashDone] = useState(false);
+  const { pathname } = useLocation();
+  // the landing page is the first thing a visitor sees, so no splash in front of it
+  const [splashDone, setSplashDone] = useState(pathname === '/');
 
   // which pages people open, cookielessly — one report per navigation, for the admin
   // panel's traffic tab. Here rather than per screen so the page they came FROM travels
   // with it, which is what turns a list of pages into how people move between them.
-  usePageViews(useLocation().pathname, 'web');
+  usePageViews(pathname, 'web');
 
   // What's New reads and writes what this person has seen on their profile, in the dashboard and the editor alike
   useEffect(() => {
@@ -74,13 +77,14 @@ export function App() {
         {/* public: linked from the sign-in screen, so they must open without an account */}
         <Route path="/privacy" element={<LegalPage doc="privacy" />} />
         <Route path="/terms" element={<LegalPage doc="terms" />} />
+        {/* the front door: a visitor sees what blooby does before being asked to sign in */}
+        <Route index element={user ? <Navigate to="/projects" replace /> : <Landing />} />
 
         <Route element={<RequireAuth user={user} />}>
           {/* the editor is full-bleed: it deliberately sits outside the shell layout */}
           <Route path="/projects/:projectId" element={<EditorRoute />} />
 
           <Route element={<AppShell user={user!} tourReady={splashDone} />}>
-            <Route index element={<Navigate to="/projects" replace />} />
             <Route path="/projects" element={<ProjectsRoute />} />
             <Route path="/library" element={<Community />} />
             <Route path="/ai" element={<AiClients />} />

@@ -43,6 +43,21 @@ it('sends a signed-out visitor to sign in', () => {
   expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
 });
 
+it('shows a signed-out visitor the landing page, not a sign-in form', () => {
+  useSession.mockReturnValue({ user: null, ready: true });
+  at('/');
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/mascot studio/i);
+  expect(screen.queryByRole('button', { name: /continue with google/i })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: /get started/i })).toHaveAttribute('href', '/login?mode=signup');
+  expect(screen.getAllByRole('link', { name: /sign in/i })[0]).toHaveAttribute('href', '/login');
+});
+
+it('takes a signed-in person past the landing page', () => {
+  useSession.mockReturnValue({ user: { id: 'u1', email: 'ann@example.com' }, ready: true });
+  at('/');
+  expect(screen.getByText('ann@example.com')).toBeInTheDocument();
+});
+
 /** A deep link should survive signing in, not dump you on the default screen. */
 it('remembers where a signed-out visitor was headed', () => {
   useSession.mockReturnValue({ user: null, ready: true });

@@ -38,6 +38,18 @@ const step = (element: string, title: string, description: string): DriveStep =>
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.04',
+    date: '4 December 2026',
+    title: 'A front door for blooby',
+    items: [
+      {
+        id: 'landing-page', surface: 'dashboard',
+        title: 'blooby has a home page',
+        body: 'Anyone opening blooby now lands on a page that shows what it does before being asked to sign in: recordings of the editor at work, presets playing live, and the whole library cycling past. Share the link with a friend and they see the animations first.',
+      },
+    ],
+  },
+  {
     version: '2026.10.26',
     date: '26 October 2026',
     title: 'AI edits land the moment they are made',

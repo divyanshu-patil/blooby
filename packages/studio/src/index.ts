@@ -6,6 +6,8 @@ export { packProject, packPresets, unpackPresets } from './core/presetRefs';
 export { installPublicApi } from './core/publicApi';
 export { fetchCatalog, hasBackend, supabase } from './core/catalog';
 export { sceneAt } from './core/scene';
+export { EFFECTS } from './core/effects';
+export { MODIFIER_KINDS } from './core/types';
 export { MascotThumb, Shapes } from './ui/Mascot';
 export type { SceneItem } from './core/scene';
 export { activeTimeline } from './core/types';
