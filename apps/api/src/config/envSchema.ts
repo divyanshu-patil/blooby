@@ -116,6 +116,15 @@ export const envSchema = z.object({
   // redeploy, only the person holding the host can do it, and every key is visible to
   // anything that can read the process environment.
   OLLAMA_URL: z.string().url().default("https://ollama.com"),
+
+  /**
+   * A Google OAuth client (type "Web application") for admins to link Gmail and send update
+   * emails from it. OPTIONAL: left empty, the admin Emails page says so and nothing else
+   * changes. Its authorised redirect URI must be `${PUBLIC_API_URL}/api/mail/google/callback`,
+   * and the consent screen needs the gmail.send scope.
+   */
+  GOOGLE_CLIENT_ID: z.string().default(""),
+  GOOGLE_CLIENT_SECRET: z.string().default(""),
 });
 
 export type RawEnv = z.infer<typeof envSchema>;

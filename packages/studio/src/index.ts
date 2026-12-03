@@ -28,7 +28,7 @@ export { useMcpLive } from './cloud/useMcpLive';
 export { useMcpConsole, MCP_CLIENTS, MODE_LABEL } from './cloud/useMcpConsole';
 export { CopyButton } from './ui/McpPanel';
 export { McpPanel } from './ui/McpPanel';
-export type { CopilotAdminView, CopilotConfig, CopilotKeyRow } from './cloud/api';
+export type { CopilotAdminView, CopilotConfig, CopilotKeyRow, MailSendResult, MailStatus } from './cloud/api';
 export { useSession, auth, consumeAuthError } from './cloud/auth';
 export { useAsync } from './cloud/useAsync';
 export { usePageViews, routeOf } from './cloud/usePageViews';

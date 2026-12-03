@@ -184,6 +184,18 @@
 .setting-card .hint { margin: 0; max-width: 62ch; }
 .setting-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .setting-row .txt { flex: 1; min-width: 200px; }
+.setting-note {
+  font-size: 13px; line-height: 1.45; color: var(--on-tertiary-container);
+  background: var(--tertiary-container); border-radius: var(--r-md); padding: 12px 16px; margin-bottom: 16px;
+}
+.mail-page { --page-max: 760px; }
+.mail-page .setting-card { margin-bottom: 16px; }
+.mail-page .sel { align-self: flex-start; }
+.mail-page textarea.txt { width: 100%; box-sizing: border-box; padding: 12px 14px; resize: vertical; font: 400 14px/1.5 var(--ui); }
+.mail-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.mail-field .txt { color: var(--ink); }
+.mail-failed { font-size: 13px; color: var(--muted); }
+.mail-failed ul { margin: 6px 0 0; padding-left: 18px; }
 .setting-alert {
   font-size: 13px; line-height: 1.45; color: var(--on-error-container);
   background: var(--error-container); border: 0; border-radius: var(--r-md);

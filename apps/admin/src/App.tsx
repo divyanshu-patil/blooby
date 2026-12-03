@@ -14,6 +14,7 @@ import { Moderation } from './features/Moderation';
 import { OfficialEditor } from './features/OfficialEditor';
 import { Splashscreens } from './features/Splashscreens';
 import { Copilot } from './features/Copilot';
+import { Mail } from './features/Mail';
 
 const NAV: NavGroup[] = [
   { items: [
@@ -24,6 +25,7 @@ const NAV: NavGroup[] = [
   { title: 'People', items: [
     { id: '/users', label: 'Users', glyph: '◍', icon: 'users' },
     { id: '/projects', label: 'Projects', glyph: '◳', icon: 'layers' },
+    { id: '/emails', label: 'Emails', glyph: '✉', icon: 'mail' },
   ] },
   { title: 'Content', items: [
     { id: '/community', label: 'Community', glyph: '◈', icon: 'flag' },
@@ -74,6 +76,7 @@ export function App() {
           <Route path="/community" element={<Moderation />} />
           <Route path="/splashscreens" element={<Splashscreens />} />
           <Route path="/copilot" element={<Copilot />} />
+          <Route path="/emails" element={<Mail />} />
         </Route>
       </Route>
 

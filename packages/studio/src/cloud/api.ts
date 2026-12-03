@@ -142,7 +142,32 @@ export const adminApi = {
   publishSplash: (id: string) => api.post<SplashscreenRow>(`/api/admin/splashscreens/${id}/publish`),
   unpublishSplash: (id: string) => api.post<SplashscreenRow>(`/api/admin/splashscreens/${id}/unpublish`),
   removeSplash: (id: string) => api.del<void>(`/api/admin/splashscreens/${id}`),
+
+  /** update emails from the admin's own linked Gmail, as "<name> via Blooby" */
+  mail: () => api.get<MailStatus>('/api/admin/mail'),
+  connectGmail: () => api.post<{ url: string }>('/api/admin/mail/google'),
+  disconnectGmail: () => api.del<void>('/api/admin/mail/google'),
+  draftMail: (brief: string) => api.post<{ subject: string; body: string }>('/api/admin/mail/draft', { brief }),
+  sendMail: (body: { subject: string; body: string; page?: number; test?: boolean }) => api.post<MailSendResult>('/api/admin/mail/send', body),
 };
+
+export interface MailStatus {
+  /** whether the server has a Google OAuth client at all */
+  configured: boolean;
+  account: { email: string } | null;
+  /** the From name recipients see */
+  fromName: string;
+  /** confirmed accounts that have not unsubscribed; null until a Gmail is linked */
+  recipients: number | null;
+}
+export interface MailSendResult {
+  sent: number;
+  failed: { email: string; error: string }[];
+  /** quota, rate limit or lost access: sending stopped here */
+  halted: string | null;
+  /** the page to ask for next, or null when everyone has been reached */
+  next: number | null;
+}
 
 /** Two booleans, which is all a signed-in user is told about the server's copilot setup. */
 export interface CopilotConfig { allowUserKeys: boolean; hasServerKeys: boolean }

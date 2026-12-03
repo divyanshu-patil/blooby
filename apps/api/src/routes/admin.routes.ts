@@ -12,6 +12,8 @@ import { createAssetDto, listModerationDto, moderateAssetDto } from '../dtos/ass
 import { createSplashscreenDto, updateSplashscreenDto } from '../dtos/splashscreens/index.js';
 import { copilotSettingsDto, createCopilotKeyDto } from '../dtos/copilot/index.js';
 import { copilotController } from '../controllers/copilot.controller.js';
+import { mailController } from '../controllers/mail.controller.js';
+import { draftMailDto, sendMailDto } from '../dtos/mail/index.js';
 
 /**
  * The gate is applied once, to the whole router. A new admin endpoint therefore cannot be
@@ -53,3 +55,10 @@ adminRoutes.get('/copilot', asyncHandler(copilotController.adminView));
 adminRoutes.patch('/copilot', validate(copilotSettingsDto), asyncHandler(copilotController.setSettings));
 adminRoutes.post('/copilot/keys', validate(createCopilotKeyDto), asyncHandler(copilotController.addKey));
 adminRoutes.delete('/copilot/keys/:id', id, asyncHandler(copilotController.removeKey));
+
+// update emails, sent from the admin's own linked Gmail as "<name> via Blooby"
+adminRoutes.get('/mail', asyncHandler(mailController.status));
+adminRoutes.post('/mail/google', asyncHandler(mailController.connect));
+adminRoutes.delete('/mail/google', asyncHandler(mailController.disconnect));
+adminRoutes.post('/mail/draft', validate(draftMailDto), asyncHandler(mailController.draft));
+adminRoutes.post('/mail/send', validate(sendMailDto), asyncHandler(mailController.send));

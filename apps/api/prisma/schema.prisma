@@ -86,6 +86,8 @@ model Profile {
   lastLoginAt DateTime? @map("last_login_at") @db.Timestamptz(6)
   /// What's New: the newest release version this person has seen
   lastSeenRelease String? @map("last_seen_release")
+  /// Update emails from admins; the unsubscribe link turns it off
+  emailUpdates    Boolean   @default(true) @map("email_updates")
 
   @@map("profiles")
 }
@@ -189,6 +191,17 @@ model CopilotKey {
 
   @@index([status, lastUsedAt])
   @@map("copilot_keys")
+}
+
+/// Mirrors public.admin_mailers — the Gmail an admin sends update emails from. RLS on, no
+/// policies; `refreshToken` is AES-GCM ciphertext (services/mail.service.ts) and never leaves the server.
+model AdminMailer {
+  adminId      String   @id @map("admin_id") @db.Uuid
+  email        String
+  refreshToken String   @map("refresh_token")
+  connectedAt  DateTime @default(now()) @map("connected_at") @db.Timestamptz(6)
+
+  @@map("admin_mailers")
 }
 
 /// Mirrors public.mcp_clients — OAuth clients the AI apps register themselves (RFC 7591).
