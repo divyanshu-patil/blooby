@@ -5,7 +5,7 @@ description: Design, animate and export mascots and character animation locally 
 
 # Blooby
 
-Runs on this computer, through `npx blooby`. No account needed. A project is one `.blooby.json` file: keep it in the repo, git is its undo.
+Runs on this computer, through `npx blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby.app. A project is one `.blooby.json` file: keep it in the repo, git is its undo.
 
 ## Choose the output first
 - Interactive: follows a finger or pointer, turns to look, reacts to a touch, changes with live data → `live`: one component the app owns, no player library. Read `references/interactive.md`
@@ -41,4 +41,4 @@ Several animations that the app switches between (idle, waving, celebrating): `r
 ## Do not
 - Do not hand-edit the project JSON.
 - Do not edit an exported Lottie. Change the project and export again.
-- Do not publish or upload a project unless the person asks.
+- Do not run `login`, `push` or anything else under Account unless the person asks. Never ask for a password or token.

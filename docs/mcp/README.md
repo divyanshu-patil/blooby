@@ -13,7 +13,7 @@ Its edits land in your editor as it works (and are all undoable). Per-app detail
 
 ## What it can do
 
-247 capabilities (version 1.0.0), grouped as:
+249 capabilities (version 1.0.0), grouped as:
 
 | Area | Examples |
 |---|---|

@@ -54,10 +54,10 @@ export async function assertUnchanged(o: OpenFile) {
 }
 
 /** Whole or not at all: written beside the file, then renamed over it. */
-export async function writeWhole(path: string, data: string | Uint8Array) {
+export async function writeWhole(path: string, data: string | Uint8Array, mode?: number) {
   await mkdir(dirname(path), { recursive: true });
   const tmp = join(dirname(path), `.${basename(path)}.${process.pid}.${randomUUID().slice(0, 8)}.tmp`);
-  try { await writeFile(tmp, data, { flush: true }); await rename(tmp, path); } catch (e) { await rm(tmp, { force: true }); throw e; }
+  try { await writeFile(tmp, data, { flush: true, mode }); await rename(tmp, path); } catch (e) { await rm(tmp, { force: true }); throw e; }
 }
 
 /**

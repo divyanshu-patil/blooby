@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import {
   activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, presetData, presetTags,
-  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, renderFrame, renderSequence, searchPresets, type Capability, type JsonSchema, type Preset,
+  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
 import { assetsService } from '../assets.service.js';
@@ -228,6 +228,16 @@ type Handler = (conn: Conn, a: Record<string, unknown>) => Promise<HostResult>;
 const obj = (properties: Record<string, JsonSchema>, required: string[] = []): JsonSchema => ({ type: 'object', properties, required, additionalProperties: false });
 const str = { type: 'string' }, num = { type: 'number' }, bool = { type: 'boolean' };
 
+/** By id, or by name: exact first, then contains. */
+async function projectIdOf(conn: Conn, a: Record<string, unknown>): Promise<string> {
+  if (typeof a.projectId === 'string') return a.projectId;
+  if (typeof a.name !== 'string') throw new CapabilityError('MISSING_ARGUMENT', 'Give projectId or name.', { field: 'projectId' });
+  const { items } = await projectsService.list(conn.principal.userId, { limit: 50, q: a.name, sort: 'recent' });
+  const hit = items.find((p) => p.name.toLowerCase() === String(a.name).toLowerCase()) ?? items[0];
+  if (!hit) throw new CapabilityError('NOT_FOUND', `No project named "${a.name}".`, { suggestion: 'project_list shows them; project_create makes one.' });
+  return hit.id;
+}
+
 const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { handler: Handler; requires?: Capability['requires']; destructive?: boolean })[] = [
   // --- projects ---------------------------------------------------------------------
   {
@@ -244,14 +254,7 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
     description: 'Opens a project for this connection — every editing capability then works on it. By id, or by name (exact first, then contains). Shared with the Blooby editor: your edits autosave, and the person sees them.',
     inputSchema: obj({ projectId: str, name: str }), examples: [{ name: 'Product intro' }],
     handler: async (conn, a) => {
-      let id = typeof a.projectId === 'string' ? a.projectId : null;
-      if (!id && typeof a.name === 'string') {
-        const { items } = await projectsService.list(conn.principal.userId, { limit: 50, q: a.name, sort: 'recent' });
-        const hit = items.find((p) => p.name.toLowerCase() === String(a.name).toLowerCase()) ?? items[0];
-        if (!hit) throw new CapabilityError('NOT_FOUND', `No project named "${a.name}".`, { suggestion: 'project_list shows them; project_create makes one.' });
-        id = hit.id;
-      }
-      if (!id) throw new CapabilityError('MISSING_ARGUMENT', 'Give projectId or name.', { field: 'projectId' });
+      const id = await projectIdOf(conn, a);
       const o = await workspace.open(conn.principal.userId, id).catch(asCapabilityError);
       await setProject(conn, id);
       const state = (await o.session.invoke('editor_get_state', { level: 'standard' })).result;
@@ -337,6 +340,39 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
       await workspace.open(conn.principal.userId, copy.id);
       await setProject(conn, copy.id);
       return { summary: `Duplicated as “${copy.name}” and opened it`, data: { projectId: copy.id, name: copy.name, url: editorUrl(copy.id) } };
+    },
+  },
+  // Whole documents, for a program that keeps a copy (packages/cli's push and pull). Neither one
+  // opens the project: which project is open is shared by every AI app the person has connected.
+  {
+    id: 'project_pull', title: 'Download a project', category: 'project', mutates: false, scope: 'project:read',
+    description: 'For a program that keeps its own copy, such as the blooby command line: the project\'s version, and documentUrl, a link to the whole document that works for an hour. To work on a project here, use project_open instead.',
+    inputSchema: obj({ projectId: str, name: str }),
+    handler: async (conn, a) => {
+      const { project, dataUrl, canEdit } = await projectsService.getDataUrl(await projectIdOf(conn, a), conn.principal.userId).catch(asCapabilityError);
+      return { summary: `“${project.name}”, version ${project.currentVersion}`, data: { projectId: project.id, name: project.name, version: project.currentVersion, canEdit, url: editorUrl(project.id), documentUrl: dataUrl } };
+    },
+  },
+  {
+    id: 'project_push', title: 'Upload a project', category: 'project', mutates: true, scope: 'project:write',
+    description: 'For a program that keeps its own copy: stores a whole project document. Without projectId it becomes a new project called name. With projectId it replaces that project, only if it is still at expectedVersion (from project_pull); force: true replaces it whatever is there. To edit a project here, use project_open instead.',
+    inputSchema: obj({ project: { type: 'object' }, name: str, projectId: str, expectedVersion: num, force: bool }, ['project']),
+    handler: async (conn, a) => {
+      const { userId, mode } = conn.principal;
+      const project = a.project as unknown as Project & Record<string, unknown>;
+      if ((project.schemaVersion ?? 0) > SCHEMA_VERSION) throw new CapabilityError('NEWER_FILE', 'This project was saved by a newer Blooby than this server runs.');
+      if (!project.rig?.nodes || !Array.isArray(project.timelines) || !project.timelines.length) throw new CapabilityError('INVALID_ARGUMENT', 'That is not a Blooby project.', { field: 'project' });
+      if (typeof a.projectId !== 'string') {
+        const row = await projectsService.create(userId, { name: String(a.name ?? project.name ?? 'Untitled mascot').slice(0, 120), project }).catch(asCapabilityError);
+        return { summary: `Created “${row.name}”`, data: { projectId: row.id, name: row.name, version: row.currentVersion, url: editorUrl(row.id) } };
+      }
+      if (mode === 'suggest') throw new CapabilityError('NOT_IN_SUGGEST_MODE', 'Replacing a whole project is not available in "ask me first" mode.');
+      if (typeof a.expectedVersion !== 'number' && a.force !== true) throw new CapabilityError('MISSING_ARGUMENT', 'Say which version this replaces.', { field: 'expectedVersion', suggestion: 'project_pull gives the version.' });
+      const saved = await projectsService.save(a.projectId, userId, { project, ...(a.force === true ? {} : { expectedVersion: a.expectedVersion as number }) }).catch(asCapabilityError);
+      // an editor that has it open takes the new version in, as it does an AI app's edit
+      const summary = `Replaced from a file (version ${saved.version})`, at = Date.now();
+      await workspace.record({ userId, projectId: a.projectId, name: String(project.name ?? ''), baseVersion: saved.version, lastUsed: at, session: { dirty: false } }, { at: new Date(at).toISOString(), client: conn.principal.clientName, capability: 'project_push', summary, ok: true });
+      return { summary, data: { projectId: a.projectId, version: saved.version, url: editorUrl(a.projectId) } };
     },
   },
   {

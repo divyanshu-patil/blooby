@@ -6,10 +6,11 @@ contradicts the code, the code is right — fix this file in the same change.
 
 ## Shape
 
-pnpm workspaces + Turborepo. Three apps, one package that holds nearly all the logic.
+pnpm workspaces + Turborepo. Three apps, one package that holds nearly all the logic, and a command line over it.
 
 ```
 packages/studio/        the editor, the exporters, the copilot — almost everything
+packages/cli/           `blooby`: the engine as a command line, a local MCP server and an agent skill
 apps/web/               user-facing shell: auth, dashboard, community, cloud editor
 apps/admin/             moderation, users, preset publishing, analytics
 apps/api/               Express + Prisma + Supabase
@@ -92,7 +93,8 @@ Everything else reads a `Project`.
 | `export/strip.ts` | lays every pose into ONE composition with morph frames between — read this before touching the exporter |
 | `export/runtime.ts` | the React Native pack: generated `Mascot.tsx` + config |
 | `export/zip.ts` | hand-rolled zip read/write, no dependency |
-| `export/raster.ts` | GIF / MP4 / PNG |
+| `export/live.ts` | `--format live`: one RN or React component whose head, eyes and mood move at runtime; `live.test.ts` renders it and holds it to `buildScene` within half a pixel |
+| `export/raster.ts` | GIF / MP4 / PNG, in the browser (`packages/cli/src/video.ts` is the one without) |
 
 ### UI
 
@@ -125,6 +127,15 @@ tab is `ui/McpPanel.tsx`, the consent page `apps/web/src/features/connect/Connec
 A new store action (with a doc comment) or copilot tool **is** a new MCP capability — then run
 `pnpm --filter @blooby/api mcp:docs` to regenerate `docs/mcp/tools.md` and `parity.json`.
 The API runs studio source under `tsx`; `apps/api/src/loaders/raw.mjs` answers `?raw` imports.
+
+### Command line (`packages/cli`)
+
+Its README is the user's view. `commands.ts` is every command, `mcp.ts` the local MCP server, `studio.ts` files,
+PNG and fonts, `formats.ts` + `video.ts` exports, `preview.ts` the page that plays a file. `account.ts` (OAuth, tokens)
+and `sync.ts` (pull, push, cloud presets) are the only files that talk to Blooby's server; everything else stays offline.
+Drawing and file exports are shared with the API in `packages/studio/src/engine/output.ts`. The skill is
+`packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
+Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
 
 ### API
 

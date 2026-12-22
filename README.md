@@ -86,6 +86,17 @@ modifier or keyframe track you can select and change. Nothing in the engine is s
 </table>
 <!-- showcase:end -->
 
+## Use it from your coding agent
+
+[`packages/cli`](packages/cli/README.md) is a command line and a local MCP server over the same engine: an agent designs,
+checks and exports a mascot in your repo, with no account. `blooby login` links yours, to move projects and presets both ways.
+It is not on npm yet, so build it from here:
+
+```bash
+pnpm install && pnpm --filter blooby build
+node packages/cli/dist/blooby.mjs --help
+```
+
 ## Use it from Claude, ChatGPT or Cursor
 
 Blooby is an MCP server. Copy your link from the editor's **AI → Connect AI apps** tab, add it to your AI app
@@ -333,6 +344,7 @@ packages/studio/    the editor, renderer, exporters and copilot: nearly all the 
   src/export/       Lottie baker, dotLottie container, React Native runtime, raster export
   src/copilot/      agent loop, tools, prompt, Ollama client
   src/cloud/        API clients, auth, splashscreen overlay
+packages/cli/       the `blooby` command, its local MCP server and the skill for coding agents
 apps/web/           user-facing shell: auth, dashboard, community, cloud editor
 apps/admin/         overview, moderation, users, projects, official presets, splashscreens
 apps/api/           Express + Prisma + Supabase (routes → controllers → services → repositories)

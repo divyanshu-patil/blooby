@@ -28,6 +28,7 @@ const OPTIONS = {
   at: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, times: { type: 'string' }, frames: { type: 'string' }, columns: { type: 'string' },
   width: { type: 'string' }, background: { type: 'string' }, root: { type: 'string' }, 'agents-md': { type: 'boolean' },
   fps: { type: 'string' }, scale: { type: 'string' }, target: { type: 'string' }, pose: { type: 'string', multiple: true }, port: { type: 'string' },
+  server: { type: 'string' }, new: { type: 'boolean' },
 } as const;
 type Flags = ReturnType<typeof parse>['values'];
 const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
@@ -50,8 +51,19 @@ const USAGE = `blooby — design, animate and export mascots on this computer. N
   blooby init                                   put the skill in this repo, print the MCP setup
   blooby doctor                                 check this computer
 
+With a Blooby account (optional; apart from fonts, only these use the network):
+  blooby login | logout | whoami                link it: the person approves in their browser
+  blooby cloud                                  your projects there
+  blooby pull <name, id or file> [-o <file>]    copy one here, or bring a copy up to date
+  blooby push <file>                            send it there: new the first time, then the same one
+  blooby cloud find <words>                     presets of the community and your library
+  blooby cloud add <file> "<preset>"            put one of them on the file's timeline
+  blooby cloud save <file> "<name>"             keep the file's animation in your library
+  blooby cloud call <capability> '<json>'       anything else the account's Blooby can do
+
 Any command: --json for one JSON object, --state <name> to work on another state.
 call, batch: --dry-run.  sheet: --frames --from --to --times 0,200,400 --columns --width.
+pull, push: --force replaces the other side when both changed.  push: --new makes a second project.
 export: --strict fails if anything is dropped; --at, --from, --to, --background.
   mp4, webm, gif: --fps 60 --scale 2; --background transparent is webm only. Needs ffmpeg.
   live (a component you own: head, eyes and mood move at runtime): --target react-native|react,
@@ -228,6 +240,65 @@ const COMMANDS: Record<string, Command> = {
     const { init, MCP_LINES } = await import('./setup');
     const { files, warnings } = await init(process.cwd(), { force: f.force, agentsMd: f['agents-md'] });
     return { summary: files.length ? 'The Blooby skill is in this repo' : 'The Blooby skill was already in this repo', text: `To use it as an MCP server as well (optional):\n${MCP_LINES.map((l) => `  ${l}`).join('\n')}`, files, warnings, result: { mcp: MCP_LINES } };
+  },
+
+  async login(_args, f) {
+    const { cloud, login } = await import('./account');
+    await login({ server: f.server, show: (url) => process.stderr.write(`Approve the link in your browser. If it did not open:\n${url}\n`) });
+    const { result } = await cloud('account_whoami');
+    return { summary: 'This computer is linked to your Blooby account', text: `It may: ${(result.scopes as string[]).join(', ')} (${result.mode}). Disconnect it with blooby logout, or in Blooby under AI apps.`, result, next: ['blooby cloud', 'blooby push <file>'] };
+  },
+  async logout() {
+    const { logout } = await import('./account');
+    return { summary: await logout() ? 'This computer is no longer linked' : 'No account was linked' };
+  },
+  async whoami() {
+    const { cloud } = await import('./account');
+    const { result } = await cloud('account_whoami');
+    return { summary: `Linked to Blooby account ${result.userId}`, text: `It may: ${(result.scopes as string[]).join(', ')} (${result.mode})`, result };
+  },
+
+  async pull([what], f) {
+    const { pull } = await import('./sync');
+    const r = await pull(need(what, 'project', 'blooby pull "My mascot" -o mascot.blooby.json'), f.output, f.force);
+    return { summary: r.changed ? `Pulled “${r.name}”, version ${r.version}` : `Nothing newer in Blooby than version ${r.version}`, files: r.changed ? [r.path] : [], result: r, text: r.url };
+  },
+  async push([file], f) {
+    const { push } = await import('./sync');
+    const r = await push(need(file, 'file', 'blooby push mascot.blooby.json'), { force: f.force, asNew: f.new });
+    return { summary: r.created ? 'Created in your Blooby account' : r.changed ? `Pushed, now version ${r.version}` : `Nothing to push: Blooby has this as version ${r.version}`, text: r.url, result: r };
+  },
+
+  async cloud([verb, ...args], f) {
+    const { cloud } = await import('./account');
+    const usage = 'blooby cloud, or blooby cloud find | add | save | call';
+    if (!verb) {
+      const { result } = await cloud('project_list', { limit: 50 });
+      const list = result.projects as { id: string; name: string; updatedAt: string; url: string }[];
+      return { summary: `${list.length} project(s) in your Blooby account`, text: list.map((p) => `  ${p.name}  (${p.updatedAt.slice(0, 10)})  ${p.id}`).join('\n'), result, next: list.length ? [`blooby pull "${list[0].name}"`] : ['blooby push <file>'] };
+    }
+    if (verb === 'find') {
+      const { result } = await cloud('preset_search', { query: need(args.join(' '), 'words', 'blooby cloud find "bouncy entrance"') });
+      const hits = result as unknown as { name: string; tagline?: string; source: string; durationMs: number }[];
+      return { summary: `${hits.length} preset(s)`, text: hits.map((p) => `  ${p.name}  [${p.source}]  ${line(p.tagline ?? '', 80)}  (${(p.durationMs / 1000).toFixed(1)}s)`).join('\n'), result: hits, next: hits.length ? [`blooby cloud add <file> "${hits[0].name}"`] : [] };
+    }
+    if (verb === 'add' || verb === 'save') {
+      const { addPreset, savePreset } = await import('./sync');
+      const file = need(args[0], 'file', `blooby cloud ${verb} mascot.blooby.json "Happy Entrance"`), name = need(args.slice(1).join(' '), 'name', `blooby cloud ${verb} mascot.blooby.json "Happy Entrance"`);
+      if (verb === 'save') return { summary: `Kept “${name}” in your Blooby library`, result: { assetId: await savePreset(file, name, f.state) }, text: 'Only you can see it. blooby cloud call preset_publish submits it to the community.' };
+      const r = await addPreset(file, name, f.state);
+      return { summary: `Added “${r.name}” (${r.source})`, files: [r.path], warnings: r.warnings, next: [`blooby sheet ${file}`] };
+    }
+    if (verb !== 'call') throw new Usage(`There is no blooby cloud ${verb}.`, 'command', usage);
+    const id = need(args[0], 'capability', `blooby cloud call project_open '{"name":"My mascot"}'`);
+    const r = await cloud(id, args[1] === undefined ? {} : await json(args[1], 'arguments') as Record<string, unknown>);
+    const files: string[] = [];
+    for (const [i, image] of r.images.entries()) {
+      const { writeWhole } = await import('./studio');
+      files.push(f.output && !i ? resolve(f.output) : await lookPath(resolve('x'), `cloud-${id}${i || ''}`));
+      await writeWhole(files.at(-1)!, image);
+    }
+    return { summary: r.summary, text: JSON.stringify(r.result), files, warnings: r.warnings, result: r.result };
   },
 
   async doctor() {

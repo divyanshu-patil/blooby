@@ -1,16 +1,16 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-22T12:12:14.038Z",
+  "generatedAt": "2026-12-22T13:06:30.653Z",
   "summary": {
-    "capabilities": 247,
+    "capabilities": 249,
     "byKind": {
       "edit": 82,
       "action": 103,
       "read": 5,
       "session": 25,
-      "server": 32
+      "server": 34
     },
-    "tested": 247,
+    "tested": 249,
     "excludedStoreActions": 22
   },
   "capabilities": [
@@ -2021,7 +2021,8 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/session.test.ts",
+        "packages/studio/src/export/live.test.ts"
       ],
       "docs": "tools.md#history_undo"
     },
@@ -2900,6 +2901,7 @@
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
+        "packages/studio/src/export/live.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts",
         "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
@@ -5970,7 +5972,8 @@
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/session.test.ts",
+        "packages/studio/src/export/live.test.ts"
       ],
       "docs": "tools.md#add_preset_to_timeline"
     },
@@ -7054,6 +7057,75 @@
       "docs": "tools.md#project_open"
     },
     {
+      "feature": "Download a project",
+      "id": "project_pull",
+      "category": "project",
+      "source": "server",
+      "core": "apps/api/src/services/mcp/host.ts HOST['project_pull']",
+      "mcpTool": "project_pull",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:read",
+      "mutates": false,
+      "reversible": false,
+      "tests": [
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+      ],
+      "docs": "tools.md#project_pull"
+    },
+    {
+      "feature": "Upload a project",
+      "id": "project_push",
+      "category": "project",
+      "source": "server",
+      "core": "apps/api/src/services/mcp/host.ts HOST['project_push']",
+      "mcpTool": "project_push",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "number"
+          },
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": false,
+      "tests": [
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+      ],
+      "docs": "tools.md#project_push"
+    },
+    {
       "feature": "Reload from the cloud",
       "id": "project_reload",
       "category": "project",
@@ -7622,7 +7694,7 @@
             ]
           },
           "default": {
-            "type": "string"
+            "description": "the value it starts with: true or false, a number, or a word"
           },
           "description": {
             "type": "string"
@@ -9090,7 +9162,8 @@
       "tests": [
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
-        "packages/studio/src/engine/engine.test.ts"
+        "packages/studio/src/engine/engine.test.ts",
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#set_svg_fill"
     },
@@ -10014,7 +10087,8 @@
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/core/store.test.ts",
-        "packages/studio/src/engine/engine.test.ts"
+        "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/export/live.test.ts"
       ],
       "docs": "tools.md#add_timeline"
     },

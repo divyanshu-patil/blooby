@@ -76,7 +76,8 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   (types.ts — parks/unparks rigs). Draw/export another state with `asTimeline(p,id)` / `rigOf(p,tl)`, never
   `{...p, activeTimelineId}` (that would pair its tracks with the wrong layers). New timeline = the first mascot only
   (`baseRig`; `emptyRig`, rootId '' until `addMascot`, is the fallback); `addTimeline(name,{copyLayers})`, `duplicateTimeline`.
-  Copilot `add_timeline` copies layers unless `copyLayers:false`. Migration 11 gave old timelines copies.
+  Copilot `add_timeline` copies layers unless `copyLayers:false`. Both go through `layers.startLayers`, which brings the
+  whole-state ranges along too: without them a copied `ranged` layer is in the new state and never on screen. Migration 11 gave old timelines copies.
 - Layer ops in layers.ts touch only the active timeline's tracks; `showLayerIn(...,'everywhere')` copies
   the layer into every other timeline's rig.
 - Visibility per timeline: `appearanceAt(tl,node,t)` — no entry → visible unless `node.ranged`.
@@ -138,6 +139,9 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   caps), `workspace.ts` (cached session per user+project, saved before every mutating call answers, `sync` vs stored version,
   proposals), `auth.service.ts`. Open project/run/jobs/proposals/live feed are in `utils/sharedState.ts` (Redis or memory), so
   any instance serves any call — same code on Render and Vercel. Undo/checkpoints/transactions stay per instance.
+- `blooby` (packages/cli) signs in through the same OAuth and calls `project_pull` / `project_push` (host.ts) through `invoke`:
+  whole documents, never the "open project", push is compare-and-set on the version the file came from. Which file is
+  which project is remembered in the person's config folder (`links.json`), not in the document.
 - Editor: `useMcpLive` polls `/api/mcp/live`; CloudEditor adopts a newer AI save via `useAutosave().adoptRemote`.
 
 ## Latency (why the API is shaped this way)

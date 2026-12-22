@@ -2,7 +2,7 @@
 
 _Generated from the capability registry (version 1.0.0) by `pnpm --filter @blooby/api mcp:docs` — do not edit by hand._
 
-247 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
+249 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
 
 ## Scopes
 
@@ -32,7 +32,7 @@ _Generated from the capability registry (version 1.0.0) by `pnpm --filter @bloob
 - [path](#category-path) (9)
 - [playback](#category-playback) (1)
 - [preset](#category-preset) (22)
-- [project](#category-project) (11)
+- [project](#category-project) (13)
 - [render](#category-render) (2)
 - [selection](#category-selection) (2)
 - [shape](#category-shape) (5)
@@ -1637,6 +1637,24 @@ Arguments: `projectId`? (string) · `name`? (string)
 
 Example: `{"name":"Product intro"}`
 
+### project_pull
+<a id="project_pull"></a>
+
+**Download a project** · `project:read` · read-only · source: server
+
+For a program that keeps its own copy, such as the blooby command line: the project's version, and documentUrl, a link to the whole document that works for an hour. To work on a project here, use project_open instead.
+
+Arguments: `projectId`? (string) · `name`? (string)
+
+### project_push
+<a id="project_push"></a>
+
+**Upload a project** · `project:write` · changes the project · source: server
+
+For a program that keeps its own copy: stores a whole project document. Without projectId it becomes a new project called name. With projectId it replaces that project, only if it is still at expectedVersion (from project_pull); force: true replaces it whatever is there. To edit a project here, use project_open instead.
+
+Arguments: `project` (object) · `name`? (string) · `projectId`? (string) · `expectedVersion`? (number) · `force`? (boolean)
+
 ### project_reload
 <a id="project_reload"></a>
 
@@ -1781,7 +1799,7 @@ Arguments: `nodeId` (string) · `atMs` (number) · `mode` — one of `morph`, `c
 a STATE MACHINE input the app sets at runtime. A name that already exists
 is REUSED, never duplicated — so always add_input before referring to one.
 
-Arguments: `name` (string) · `type` — one of `Boolean`, `Numeric`, `String`, `Event` · `default`? (string) · `description`? (string)
+Arguments: `name` (string) · `type` — one of `Boolean`, `Numeric`, `String`, `Event` · `default`? · `description`? (string)
 
 ### add_rule
 <a id="add_rule"></a>
@@ -2079,7 +2097,7 @@ Arguments: `nodeId` (string) · `blend`? (string) · `mask`? (object) · `gradie
 
 **set svg fill** · `project:write` · changes the project, undoable · source: edit
 
-The editor's set svg fill.
+any layer's colour: body, eyes, shapes. color [r,g,b] or "#rrggbb"
 
 Arguments: `nodeId` (string) · `color`? · `opacity`? (number) · `enabled`? (boolean) · `atMs`? (number)
 
@@ -2088,7 +2106,7 @@ Arguments: `nodeId` (string) · `color`? · `opacity`? (number) · `enabled`? (b
 
 **set svg stroke** · `project:write` · changes the project, undoable · source: edit
 
-The editor's set svg stroke.
+any layer's outline
 
 Arguments: `nodeId` (string) · `color`? · `width`? (number) · `opacity`? (number) · `enabled`? (boolean) · `cap`? (string) · `join`? (string) · `atMs`? (number)
 
