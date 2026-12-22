@@ -98,7 +98,7 @@ the same thing, so you can take over from your agent at any point, and it from y
 <img src="docs/readme/film-pointer.webp" width="100%" alt="Four characters watch one cursor cross the frame. It clicks each of them: Bram laughs, Juno winks, the axolotl waves and the fox coin flips over." />
 
 The exported file is live. It follows the pointer, answers taps and drags, rests when it is off screen and holds still for people who
-ask for reduced motion. One file of about 45 KB for React, React Native or the web, with nothing to install on the web.
+ask for reduced motion. One file of 55 to 75 KB (about 20 KB zipped) for React, React Native or the web, with nothing to install on the web.
 
 ### They have states
 
@@ -113,7 +113,15 @@ Moods and inputs are declared in the file and become props. Changing one blends 
 Every shape turns into every other one, corner by corner: rectangles with a radius per corner, taper and bend, squircles, stars, blobs,
 hearts, drops, or your own drawing with the pen or from an SVG.
 
-### Eight to take apart
+### They act
+
+<img src="docs/readme/film-scenes.webp" width="100%" alt="Three characters, each in a scene of their own. Dex the DJ scratches, raises a finger, goes quiet and drops the beat with both hands in the air. Mika the magician taps her hat twice, the lid pops open and a rabbit climbs out, looks round and hides again. Suki lifts noodles out of her ramen and slurps until her glasses fog up, then beams." />
+
+Six seconds with a beginning, a middle and an end, started by one trigger: `drop`, `trick` or `slurp`. Dex also stops with `playing` and
+his lights follow `volume`; Suki's bowl steams as much as `hot` says. Each is one text file of 10 to 12 KB. Copy one with
+`blooby new mine.bloobypuppet --from mika`.
+
+### Eight more to take apart
 
 <table>
 <tr>
@@ -184,7 +192,7 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 | | |
 |---|---|
 | **Characters** | Several mascots per project, each a body, a **face** layer, eyes and rubber-hose hands and legs that keep their length. Pin a foot or a hand in the world and the limb bends around it. One-click poses, saved mascot templates, roles for any layer |
-| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for React, React Native or the web, about 45 KB. Eight finished ones to take apart |
+| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for React, React Native or the web, 55 to 75 KB (about 20 KB zipped). Eleven finished ones to take apart |
 | **Motion** | Keyframes on every property with Bézier easing and a value graph, squash & stretch, anchor points, procedural shake / float / pendulum / **walk cycle** / follow-through / **jelly** |
 | **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
 | **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |

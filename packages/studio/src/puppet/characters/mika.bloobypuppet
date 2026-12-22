@@ -1,0 +1,174 @@
+// A magician. trick (or a tap on the hat) plays the whole thing: two taps, the lid pops, a rabbit comes out, looks round and hides again. bow and wink are short ones.
+puppet Mika 560x680
+colors skin=#f6c6a4 shade=#dd9c78 hair=#4a2766 curl=#6a3f8c suit=#2d2b63 arm=#33316f dark=#1e1c49 red=#ff5c7c deep=#d63d62 glove=#ffffff fold=#cfd6ea gold=#ffcf5a ink=#241433 fur=#fff7f0 pink=#ffb0c0
+
+stars group at=0,-190 z=3
+  st1 star 48 n=5 depth=.46 r=3,1 fill=gold o=0
+  st2 star 40 n=5 depth=.46 r=3,1 fill=red o=0
+  st3 star 44 n=5 depth=.46 r=3,1 fill=#6fd0ff o=0
+  st4 star 36 n=5 depth=.46 r=3,1 fill=gold o=0
+  st5 star 42 n=5 depth=.46 r=3,1 fill=#b69cff o=0
+  st6 star 38 n=5 depth=.46 r=3,1 fill=red o=0
+bob group at=0,84 pivot=0,270 look=4,2,2 sticker=12,#fff,#2414332e
+  cape pen -92,70~40,-30 0,92~40,0 92,70~40,14 172,300:10 -172,300:10 fill=red z=-4 lag=160,14,12
+    foldL pen -120,150 -96,150 -112,320 -160,320 fill=deep mask=^ o=.6
+    foldR pen 120,150 96,150 112,320 160,320 fill=deep mask=^ o=.6
+  body rect 226x260 r=84,84,20,20 at=0,226 fill=suit z=-3
+    shirt pen -36,-130 36,-130 4,52:8 -4,52:8 fill=#fff mask=^
+      btn1 ellipse 10 at=0,-22 fill=fold
+      btn2 ellipse 10 at=0,4 fill=fold
+    lapelL pen -84,-130 -30,-130 0,60:3 -58,-14:5 -44,-30:4 -72,-44:6 fill=dark mask=^ twin=lapelR
+    button1 ellipse 11 at=0,76 fill=gold
+  neck rect 62x90 r=24 at=0,84 fill=shade z=-2
+  bowtie group at=0,116 lag=190,13,8
+    bowL pen 0,0:4 -44,-22:10 -44,22:10 fill=red twin=bowR
+    knot rect 20x24 r=8 fill=deep
+  hairBack pen 0,-110~70,0 118,-20~14,50 124,84~-6,24 74,96~-24,0 -74,96~-24,0 -124,84~-6,-24 -118,-20~14,-60 at=0,-28 fill=hair z=-2 lag=190,15,12 look=-4,-2
+  head group at=0,-24 pivot=0,90 look=5,4,3 lag=320,24,8
+    earL ellipse 38x46 at=-96,18 fill=skin look=-3,0 z=-1 twin=earR
+      studL ellipse 13 at=-6,22 fill=gold
+    face rect 196x198 r=88,88,98,98 smooth=.5 fill=skin tap=wink
+      jaw ellipse 210x70 at=0,108 fill=shade mask=^ o=.4
+      cheekL ellipse 44x28 at=-64,38 fill=#ff7f8f o=.5 look=6,4 twin=cheekR
+      starry star 34 n=5 depth=.42 r=2,0 at=68,31 fill=gold look=6,4 rot=12
+      use eyes y=9 size=42 gap=74 ink=#241433
+        // lashes are on the lid, so they stay when it shuts
+      lashL pen 0,0~-8,-1 -14,-9 open at=-59,-10 line=ink,6 look=6,4 twin=lashR
+      browL rect 40x9 r=4 bend=8 at=-38,-35 rot=-5 fill=#33184a look=6,7 twin=browR
+      nose arc 20x10 at=2,36 line=shade,7 look=10,7
+      mouth pen -26,-5~-4,12 0,13~18,0 26,-5~-4,-12 0,1~-14,0 at=0,64 fill=#7a1730 look=8,5
+      mouth/laugh pen -34,-14:9 34,-14:9 30,5~-4,15 0,30~-20,0 -30,5~-4,-15
+      mouth/wow ellipse 26x34
+      mouth/smirk pen -20,2~0,6 4,12~14,-2 30,-10~4,-6 6,4~-12,4
+        teeth rect 80x20 at=0,-17 fill=#fff mask=^
+        tongue ellipse 34x22 at=0,20 fill=#f0567a mask=^ look=2,2
+    fringe pen -103,34~-8,-44 -78,-84~30,-10 78,-84~26,10 103,34~-2,10 88,-2~-8,-20 52,-42~-20,-6 -14,-46~-34,2 -82,-4~-12,18 fill=hair lag=260,18,6 look=3,2
+      strand1 pen -58,-20~2,-20 -30,-62 open line=curl,5
+      strand2 pen 64,-26~-4,-20 40,-62 open line=curl,5
+    lockL pen 0,-40:6 22,-40:10 16,20~-2,20 -4,52~-10,-4 -8,0~0,-20 at=-104,44 pivot=6,-40 fill=hair swing=120,8,16 look=1,0 twin=lockR
+    hat group at=0,-88 pivot=0,20 rot=-5 lag=200,13,14 look=3,2 tap=trick
+      hole ellipse 156x30 at=0,-116 fill=#14122f
+      lid ellipse 158x30 at=0,-118 pivot=-76,0 fill=suit
+        lidIn ellipse 136x20 at=0,2 fill=dark
+      bun group at=0,-14
+        bearL pen -14,40~-4,-20 -10,-40~10,-10 12,-34~2,20 14,40 at=-22,-88 pivot=0,38 rot=-8 fill=fur swing=130,7,24 twin=bearR
+          bearInL pen -6,30~-2,-16 -4,-26~5,-6 6,-22~1,14 6,30 fill=pink
+        bface ellipse 96x86 at=0,-24 fill=fur
+          bcheekL ellipse 20x14 at=-30,10 fill=pink look=2,1 twin=bcheekR
+          beyeL ellipse 11x15 at=-19,-6 fill=ink blink=shut twin=beyeR
+          beyeL/happy arc 17x-8 thick=4
+          beyeL/shut arc 17x6 thick=4
+          bnose pen -7,-4:3 7,-4:3 0,5:3 at=0,6 fill=#ff7f9f
+          bteeth rect 14x13 r=3 at=0,20 fill=#fff line=fold,2
+        pawL ellipse 30x26 at=-34,22 fill=fur o=0 line=fold,2
+        pawR ellipse 30x26 at=34,22 fill=fur o=0 line=fold,2
+      crown pen -78,-118~0,0,20,18 0,-104~28,0 78,-118~0,0,-4,40 70,2~-20,14 0,14~-30,0 -70,2~-4,-40 fill=suit
+        band rect 180x34 at=0,-8 bend=14 fill=red mask=^
+        shineH rect 14x70 r=7 at=-52,-64 fill=#4a47a0 o=.8 mask=^ rot=3
+      brim ellipse 250x40 at=0,8 fill=suit z=2
+        brimS ellipse 200x18 at=0,-6 fill=dark o=.7
+      bandF pen -73,-26~10,12 0,-12~30,0 73,-26 72,2~-14,12 0,14~-30,0 -72,2 fill=red z=3
+  armL hose reach=handL length=116 thick=50,38 elbow=.45 side=2 at=-86,160 fill=arm
+  handL group at=-138,238 pivot=6,-8
+    cuffL rect 44x18 r=8 at=6,-18 rot=14 fill=glove line=fold,3
+    palmL ellipse 44x42 fill=glove
+    fingL1 rect 14x34 r=7 at=-14,16 rot=16 fill=glove line=fold,2 pivot=0,-12
+    fingL2 rect 14x36 r=7 at=-2,20 rot=2 fill=glove line=fold,2 pivot=0,-12
+    fingL3 rect 14x32 r=7 at=10,17 rot=-12 fill=glove line=fold,2 pivot=0,-12
+    thumbL rect 14x28 r=7 at=20,-2 rot=-46 fill=glove line=fold,2 pivot=0,10
+  armR hose reach=handR length=116 thick=50,38 elbow=.45 side=-2 at=86,160 fill=arm
+  handR group at=140,226 pivot=0,0
+    wand rect 12x186 r=5 at=0,-60 pivot=0,60 rot=9 fill=ink
+      tipA rect 12x30 r=5 at=0,-78 fill=#fff
+      tipB rect 12x22 r=5 at=0,82 fill=#fff
+    palmR ellipse 46x42 fill=glove line=fold,2
+    fingR1 rect 30x13 r=6 at=-4,-10 fill=glove line=fold,2
+    fingR2 rect 30x13 r=6 at=-5,2 fill=glove line=fold,2
+    fingR3 rect 28x13 r=6 at=-4,14 fill=glove line=fold,2
+    thumbR rect 13x28 r=6 at=14,-12 rot=-30 fill=glove line=fold,2
+
+input trick trigger
+input bow trigger
+input wink trigger
+blink every=2.6..4.6
+
+pose hidden bear*.sy=.14 bun.y=0
+pose wink eyeR.shape=shut eyeR.fill=ink glintR.o=0 lashR.y=16 browL.y=-8 browR.y=5 mouth.shape=smirk head.rot=-3
+clip breathe 3000 loop
+  bob.q=1@0,1.012@1500,1@3000
+  hand*.y=0@0,5@1600,0@3000
+  wand.rot=0@0,6@1500,0@3000
+// 5.4 s: a look at the hat, tap, tap, pop, ears, eyes, a look round, ta-da, and gone
+clip trick 5600
+  look.x=0@0,.5@180,.3@900,0@1150,0@1300,.2@2000,-.2@2700,.2@3300,0@3700,0@4300,.2@4700,0@5200
+  look.y=0@0,-.9@180,-.8@900,-1@1300,-1@3300,0@3650,0@4250,-1@4500,-.8@4850,0@5200
+  handR.x=0@0,16@200,22@430,14@560/in,24@700,14@830/in,24@1050,24@3500,34@3750/back,34@4400,0@4900
+  handR.y=0@0,-80@200,-172@430/out,-164@560/in,-172@700/out,-163@830/in,-90@1050,-84@3400,-120@3750/back,-116@4400,0@4900
+  handR.rot=0@0,-10@250,-6@430,-28@560/in,-4@700,-30@830/in,0@1100,0@3400,26@3750/back,22@4400,0@4900
+  handL.x=0@0,-6@400,-6@3400,-36@3750/back,-34@4400,0@4900
+  handL.y=0@0,-6@400,-30@1350/back,-24@3400,-104@3750/back,-98@4400,0@4900
+  handL.rot=0@0,0@3400,120@3750/back,114@4400,0@4900
+  hat.q=1@0,1@540,.86@600/out,1.03@700,1@790,.8@870/out,1.14@1080/out,.97@1220,1@1360,1@4650,.88@4760/out,1.04@4900,1@5060
+  hat.rot=0@0,0@540,-3@600,0@790,-5@870,4@1080,0@1300,0@2300,2@2700,-2@3200,0@3600,0@4650,3@4760,0@5000
+  lid.rot=0@0,0@880,-128@1080/out,-116@1220,-122@1360,-122@4450,0@4680/in,-16@4790/out,0@4900/in
+  bear*.sy=1@0,1@1260,3.6@1500/out,7.6@1720/back,7.14@1900,7.14@4300,1@4520/in
+  bun.y=0@0,0@1250,-26@1480/out,-26@1900,-104@2200/back,-96@2400,-96@2600,-100@2750,-96@2900,-108@3700/back,-100@3900,-100@4250,-110@4330/out,0@4560/in
+  bun.rot=0@0,0@2300,-9@2520,-9@2860,10@3080,10@3380,0@3600,-6@3800,6@4000,0@4200
+  beye*.x=0@0,0@2350,-5@2450,-5@2850,5@3000,5@3380,0@3500
+  bearR.rot=0@0,0@2500,26@2620,0@2760,0@3700,30@3850,4@4000,30@4130,0@4280
+  beye*.shape=rest@0,rest@3620,happy@3740,happy@4240,rest@4330
+  paw*.o=0@0,0@2060,1@2100,1@4330,0@4400
+  brow*.y=0@0,-5@250,-2@800,-12@1100/back,-12@2000,-16@2300/back,-14@3300,-6@3700,-6@4400,0@4900
+  mouth.shape=rest@0,smirk@200,smirk@860,wow@1040,wow@2100,rest@2500,rest@3500,laugh@3680,laugh@4500,rest@4900
+  eye*.shape=rest@0,rest@3600,happy@3740,happy@4350,rest@4480
+  eye*.fill=rest@0,rest@3690,ink@3740,ink@4350,rest@4395
+  glint*.o=1@0,1@3600,0@3700,0@4380,1@4480
+  lash*.y=0@0,0@3600,8@3740,8@4350,0@4480
+  cheek*.o=1@0,1@3500,1.6@3750,1.6@4500,1@4900
+  head.rot=0@0,3@250,2@900,-4@1100/back,-2@1900,-5@2300,3@3100,-6@3750/back,-4@4400,0@4900
+  head.y=0@0,2@800,5@870,-5@1080/out,0@1300,0@3500,-6@3750/back,0@4100,0@4680,4@4760,0@4950
+  bob.q=1@0,.985@500,1@700,.97@870,1.04@1080/out,1@1300,1@3480,.95@3600,1.05@3760/out,1@3950,1@5000
+  st1.o=0@0,0@860,1@900,1@1250,0@1500,0@3640,1@3700,1@4100,0@4420
+  st1.x=0@0,20@870,-90@1300/out,-110@1500,0@1501,0@3640,-190@4000/out,-220@4420
+  st1.y=0@0,0@870,-80@1250/out,-50@1500/in,0@1501,60@3640,-70@4000/out,10@4420/in
+  st1.rot=0@0,-160@1500,0@1501,0@3640,-240@4420
+  st2.o=0@0,0@860,1@900,1@1200,0@1450,0@3640,1@3700,1@4100,0@4400
+  st2.x=0@0,40@870,130@1250/out,150@1450,0@1451,0@3640,190@4000/out,215@4400
+  st2.y=0@0,0@870,-60@1200/out,-20@1450/in,0@1451,60@3640,-50@4000/out,40@4400/in
+  st2.rot=0@0,150@1450,0@1451,0@3640,220@4400
+  st3.o=0@0,0@3640,1@3700,1@4060,0@4380
+  st3.x=0@0,0@3640,-120@4000/out,-140@4380
+  st3.y=0@0,60@3640,-96@3980/out,-60@4380/in
+  st4.o=0@0,0@3640,1@3700,1@4100,0@4440
+  st4.x=0@0,0@3640,118@4000/out,140@4440
+  st4.y=0@0,60@3640,-100@3980/out,-50@4440/in
+  st5.o=0@0,0@3660,1@3720,1@4120,0@4460
+  st5.x=0@0,0@3660,-210@4060/out,-236@4460
+  st5.y=0@0,60@3660,30@4060/out,110@4460/in
+  st6.o=0@0,0@3660,1@3720,1@4120,0@4460
+  st6.x=0@0,0@3660,212@4060/out,236@4460
+  st6.y=0@0,60@3660,50@4060/out,130@4460/in
+clip nudge 1000
+  bob.rot=0@0,-5@200/back,-5@680,0@960
+  handR.y=0@0,-20@220/back,-14@680,0@960
+clip bow 1700
+  bob.y=0@0,-6@180/out,46@560,46@980,0@1420/back
+  head.y=0@0,-4@180,30@600,30@980,0@1460/back
+  head.rot=0@0,-3@180,7@600,7@980,0@1460
+  look.y=0@0,0@300,.9@560,.9@980,0@1400
+  handL.x=0@0,-30@240/out,86@620,86@980,0@1420
+  handL.y=0@0,-30@240/out,-24@620,-24@980,0@1420
+  handR.x=0@0,30@600/out,30@980,0@1420
+  handR.y=0@0,-50@600/out,-50@980,0@1420
+  eye*.shape=rest@0,rest@360,shut@520,shut@1040,rest@1200
+  eye*.fill=rest@0,rest@470,ink@520,ink@1040,rest@1090
+  glint*.o=1@0,1@360,0@480,0@1080,1@1200
+  lash*.y=0@0,0@360,12@520,12@1040,0@1200
+
+state idle pose=hidden play=breathe
+state trick pose=hidden play=trick,breathe then=idle mix=120
+state bow pose=hidden play=bow then=idle mix=100
+state wink pose=hidden,wink play=nudge,breathe then=idle mix=100
+on trick in idle|wink|bow -> trick
+on bow in idle|wink -> bow
+on wink in idle -> wink

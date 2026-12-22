@@ -146,7 +146,20 @@ npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 | Sad | everything 20% slower and 10 px lower, the head forward, ears down |
 | Pop in | 0 to 1.1 to 1 in 250 to 450 ms; what is on it 60 to 80 ms after it. Leaving is quicker, with a swell of 1.05 first |
 
-## 5. What makes it look alive
+## 5. A scene
+Five or six seconds with a story, in one clip on one trigger: `state trick play=trick,breathe then=idle`. `--from mika` (a rabbit in a hat), `dex` (a drop) and `suki` (ramen) are three to read.
+
+- **Write the beats first,** a line each with its time: looks at the hat 0.2, taps 0.56 and 0.83, the lid pops 1.1, ears 1.5, eyes 2.2, looks round 2.5 to 3.4, ta-da 3.75, gone 4.6, at rest 5.2. One thing happens at a time, and the face answers it 80 to 150 ms later.
+- **Quiet before loud.** Make everything smaller, slower or lower for a second, hold still for a tenth, then let go. Dex's lights shrink to nothing before the drop.
+- **Keep a rhythm for the high point:** three or four equal pumps, not one. Then a slower way down than up.
+- **What comes out must be hidden well:** draw it behind the front of the hat, small enough to fit, ears folded with `sy=.14`. It comes in stages: a bit, a wait, the rest.
+- **Two parts that touch** share one parent or the same keys. The noodles hang from the hand that holds the sticks, their `sy` ends them in the soup, and the head comes down to them: the arm does not get longer.
+- **A jump takes the shoulders along.** Hands in a group of their own need the body's `y` too, or the arms stretch.
+- **A hidden colour change** comes late, in the last 50 ms of a shape getting thin: `eye*.shape=rest@3600,happy@3740`, `eye*.fill=rest@3690,ink@3740`.
+- **End on the first picture,** every track, so it can be started again at once.
+- `critique` watches the clip to its end, and `look file 0..6s/300ms --do "trick@5ms"` shows the story in one picture: it must read without words.
+
+## 6. What makes it look alive
 - **Everything overlaps.** The hips lead, then chest, head, hands, then what hangs. Move their keys 40 to 80 ms apart: if all stop on the same frame, it is a machine.
 - **Paths are curves.** A hand gets from A to B on an arc: put x and y keys at different times, or give one a key in the middle.
 - **Still is never still.** Keep the breathing in every state, also under a pose.
@@ -155,7 +168,7 @@ npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 - **Several characters** are never in step. Start each 100 to 300 ms after the last and give the loops different lengths (2400, 2800, 3100). One leads, the others react to it.
 - **Loops:** end on the picture you began with. For a film of 5 s, use loops of 1000, 1250, 2500 or 5000 ms.
 
-## 6. Check it like an animator
+## 7. Check it like an animator
 1. The silhouette of the biggest pose reads with no face on it.
 2. `look` at 8 to 10 moments of one action in one picture, close together where it is fast: `0ms 90ms 160ms 240ms 330ms`. A bad path hides between two good poses.
 3. Go close to every limb at rest and in its biggest pose: `--part armR`, `--part legF`. No corner at the elbow, no ball at the wrist, nothing comes off, no arm crosses the face by accident, no foot slides while it stands.

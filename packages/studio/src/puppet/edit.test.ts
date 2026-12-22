@@ -16,23 +16,24 @@ const read = (text: string) => { const r = parse(text); if (r.problems.length) t
 /** Whatever was done to it, the file it becomes must open again and say the same thing. */
 const sound = (p: Puppet, what: string) => { const text = print(p), r = parse(text); expect(r.problems, `${p.name}: ${what}`).toEqual([]); expect(print(r.puppet), `${p.name}: ${what}`).toBe(text); };
 const all = () => CHARACTERS.map((c) => read(c.text));
-const each = (what: string, list: (p: Puppet) => string[], act: (p: Puppet, name: string) => void) => {
-  for (const p of all()) for (const n of list(p)) { const q = structuredClone(p); act(q, n); sound(q, `${what} ${n}`); }
+const each = (what: string, list: (p: Puppet) => string[], act: (p: Puppet, name: string) => void, on = all()) => {
+  for (const p of on) for (const n of list(p)) { const q = structuredClone(p); act(q, n); sound(q, `${what} ${n}`); }
 };
 const ids = (p: Puppet) => p.parts.map((x) => x.id);
 
-it('any part can be removed, renamed, copied, or put in another and back, and the file still opens', () => {
-  each('remove', ids, (p, id) => { E.removePart(p, id); expect(E.partOf(p, id)).toBeUndefined(); });
+// one test a character: it draws each of them once per part, so the time limit must not depend on how many there are
+it.each(all().map((p) => [p.name, p] as const))('any part of %s can be removed, renamed, copied, or put in another and back, and the file still opens', (_, one) => {
+  each('remove', ids, (p, id) => { E.removePart(p, id); expect(E.partOf(p, id)).toBeUndefined(); }, [one]);
   // under another name it is still the same character, in every state
   const looks = (p: Puppet) => {
     const d = compile(p);
     return p.layers.flatMap((l) => l.states.map((s) => { const st = start(d, { state: s.name }); tick(d, st, 16); for (let i = 0; i < 4; i++) tick(d, st, 90); return markup(d, st, { id: 'x' }); })).join();
   };
-  const before = new Map(all().map((p) => [p.name, looks(p)]));
-  each('rename', ids, (p, id) => { const was = before.get(p.name); expect(E.renamePart(p, id, 'some name')).toBe('some_name'); expect(E.partOf(p, id)).toBeUndefined(); expect(looks(p) === was, `${p.name}: ${id} changed`).toBe(true); });
-  each('duplicate', ids, (p, id) => { const n = p.parts.length, to = E.duplicatePart(p, id); expect(p.parts.length).toBe(n + 1 + E.under(p, id).length); expect(E.partOf(p, to)!.at[0]).toBe(E.partOf(p, id)!.at[0] + 12); });
+  const was = looks(one);
+  each('rename', ids, (p, id) => { expect(E.renamePart(p, id, 'some name')).toBe('some_name'); expect(E.partOf(p, id)).toBeUndefined(); expect(looks(p) === was, `${p.name}: ${id} changed`).toBe(true); }, [one]);
+  each('duplicate', ids, (p, id) => { const n = p.parts.length, to = E.duplicatePart(p, id); expect(p.parts.length).toBe(n + 1 + E.under(p, id).length); expect(E.partOf(p, to)!.at[0]).toBe(E.partOf(p, id)!.at[0] + 12); }, [one]);
   // a pin belongs to the shape it is on
-  each('move', (p) => p.parts.filter((x) => !x.pin).map((x) => x.id), (p, id) => { E.movePart(p, id, {}, [5, 6]); expect(E.partOf(p, id)).toMatchObject({ at: [5, 6] }); expect(E.partOf(p, id)!.parent).toBeUndefined(); });
+  each('move', (p) => p.parts.filter((x) => !x.pin).map((x) => x.id), (p, id) => { E.movePart(p, id, {}, [5, 6]); expect(E.partOf(p, id)).toMatchObject({ at: [5, 6] }); expect(E.partOf(p, id)!.parent).toBeUndefined(); }, [one]);
 });
 
 it('any clip, pose, state or input can go or be called something else, and nothing still asks for the old one', () => {

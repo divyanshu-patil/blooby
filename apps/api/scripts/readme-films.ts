@@ -1,5 +1,5 @@
 /**
- * The README's films: five-second loops, every character in them drawn by the engine itself.
+ * The README's films: short loops, every character in them drawn by the engine itself.
  *
  *   pnpm --filter @blooby/api readme:films              all of them (needs img2webp, from `brew install webp`)
  *   pnpm --filter @blooby/api readme:films hero making  only those
@@ -17,7 +17,9 @@ import { builtinPresets, cast, CHARACTERS, defaultProject, downloadFont, ensureF
 import type { Project, Puppet, PuppetDoc } from '@blooby/studio/engine';
 
 const OUT = join(import.meta.dirname, '../../../docs/readme');
-const W = 1200, H = 675, FPS = 30, MS = 5000, N = (MS / 1000) * FPS;
+const W = 1200, H = 675, FPS = 30;
+// five seconds, unless a film says otherwise: set before each is made
+let MS = 5000, N = (MS / 1000) * FPS;
 const at = (i: number) => (i * MS) / N;
 
 // the Studio's own colours (DESIGN.md)
@@ -80,9 +82,9 @@ const text = (id: string) => CHARACTERS.find((c) => c.id === id)?.text ?? readFi
 const read = (id: string, colors: Record<string, string> = {}, more = '') => { const { puppet, problems } = parsePuppet(`${text(id)}\n${more}`); if (problems.length) throw new Error(`${id}: ${problems[0].message}`); Object.assign(puppet.colors, colors); return puppet; };
 
 /** Every loop a whole number of turns in five seconds, and a blink on a beat, so the last frame meets the first. */
-function evenly(p: Puppet, blink = 2500): Puppet {
+function evenly(p: Puppet, blink = MS / Math.round(MS / 2500)): Puppet {
   for (const c of p.clips) if (c.loop) { const k = MS / Math.max(1, Math.round(MS / c.ms + 0.2)) / c.ms; c.ms *= k; for (const t of c.tracks) for (const q of t.keys) q.t *= k; }
-  for (const x of p.parts) for (const m of x.move ?? []) m.hz = Math.max(1, Math.round(m.hz * 5)) / 5 * Math.sign(m.hz || 1);
+  for (const x of p.parts) for (const m of x.move ?? []) m.hz = Math.max(1, Math.round((m.hz * MS) / 1000)) / (MS / 1000) * Math.sign(m.hz || 1);
   p.blink = { every: [(blink - 230) / 1000, (blink - 230) / 1000], close: 70, open: 130, double: 0 };
   return p;
 }
@@ -122,7 +124,7 @@ const cursor = (x: number, y: number, press = 0) => (press > 0 ? dot(x, y, 8 + 2
 
 // --- the films ----------------------------------------------------------------------------
 
-interface Film { alt: string; w?: number; h?: number; make: () => Draw }
+interface Film { alt: string; w?: number; h?: number; ms?: number; make: () => Draw }
 const FILMS: Record<string, Film> = {};
 
 /** The grid, from its middle outwards round and round: right, down, left, up. */
@@ -414,6 +416,18 @@ FILMS.tokens = {
 };
 
 
+// three who act: a scene each, one after another's best moment
+
+FILMS.scenes = {
+  alt: 'Three characters, each in a scene of their own. Dex the DJ scratches, raises a finger, goes quiet and drops the beat with both hands in the air. Mika the magician taps her hat twice, the lid pops open and a rabbit climbs out, looks round and hides again. Suki lifts noodles out of her ramen and slurps until her glasses fog up, then beams.',
+  h: 480, ms: 8000,
+  make: () => {
+    const who = ([['dex', '#3a2f6b', 'drop@150ms', [20, 10, 600, 630]], ['mika', '#FFC94D', 'trick@1250ms', [0, 0, 560, 680]], ['suki', '#8fd3e8', 'slurp@1800ms', [8, 30, 584, 630]]] as const).map(([id, color, does, box]) => ({ color, a: puppet(id, does, { warm: MS, even: true, box: [...box] }) }));
+    const PAD = 12, w = (W - 4 * PAD) / 3, h = 480 - 2 * PAD;
+    return (ms) => rect(0, 0, W, 480, C.paper) + who.map(({ color, a }, i) => tile(a, ms, [PAD + i * (w + PAD), PAD, w, h], color, 1, 1, { fill: 1, stand: 1, r: 26 })).join('');
+  },
+};
+
 const SOLO: [string, string, string, string][] = [
   ['bram', '#4FC3D9', 'look=-.8,.2@200ms look=.8,-.2@800ms look=0,0@1300ms poke@1500ms mood=cross@2900ms look=-.6,.3@3300ms mood=calm@4300ms look=0,0@4400ms', 'Bram looks round, laughs, and gets cross'],
   ['juno', '#FFC94D', 'look=.7,-.3@200ms look=0,0@700ms wink@900ms wow@2100ms cheer@3300ms', 'Juno winks, gasps and cheers, her hoops swinging'],
@@ -441,6 +455,7 @@ const png = (svg: string, w: number, h: number, width = w) => new Resvg(`<svg xm
 mkdirSync(OUT, { recursive: true });
 for (const [name, film] of Object.entries(FILMS)) {
   if (args.length && !args.includes(name)) continue;
+  MS = film.ms ?? 5000; N = (MS / 1000) * FPS;
   const w = film.w ?? W, h = film.h ?? H, draw = film.make();
   if (sheet) {
     const cols = 4, k = 480 / w, count = 20, cell = [480, h * k + 22];
@@ -451,7 +466,7 @@ for (const [name, film] of Object.entries(FILMS)) {
   }
   const dir = mkdtempSync(join(tmpdir(), 'readme-film-')), files = Array.from({ length: N }, (_, i) => join(dir, `${String(i).padStart(3, '0')}.png`));
   files.forEach((f, i) => writeFileSync(f, png(draw(at(i)), w, h)));
-  // 33, 33, 34 ms: thirty a second, and exactly five seconds
+  // 33, 33, 34 ms: thirty a second, to the millisecond
   const webp = join(OUT, `film-${name}.webp`);
   execFileSync('img2webp', ['-loop', '0', '-kmax', '30', ...files.flatMap((f, i) => ['-d', String(i % 3 === 2 ? 34 : 33), '-lossy', '-q', '72', '-m', '4', f]), '-o', webp], { stdio: ['ignore', 'ignore', 'inherit'] });
   if (mp4) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-stream_loop', '2', '-framerate', String(FPS), '-i', join(dir, '%03d.png'), '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-movflags', '+faststart', join(mp4, `film-${name}.mp4`)]);

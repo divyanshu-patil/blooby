@@ -33,7 +33,7 @@ npx blooby export cat.bloobypuppet --format react -o src/
 
 | `--format` | What you get |
 |---|---|
-| `react`, `react-native`, `web` | One file, about 45 KB, no player library. It follows the pointer, answers taps, hovers and drags, and takes your app's inputs as props |
+| `react`, `react-native`, `web` | One file, 55 to 75 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and takes your app's inputs as props |
 | `html` | A page to try it on |
 | `dotlottie` | Its states, for a dotLottie player |
 | `lottie`, `mp4`, `webm`, `gif`, `png`, `svg` | One state or clip, with whatever `--do` does to it |

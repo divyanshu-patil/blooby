@@ -55,7 +55,7 @@ npx blooby look miso.bloobypuppet 0s 1.2s 1.4s 5s --do "look=1,.4@300ms poke@110
 npx blooby export miso.bloobypuppet --format web -o public/
 ```
 
-`npx blooby new x.bloobypuppet --from bram` copies a finished one to learn from (also `juno`, `lotl`, `otis`, `pip`, `volt`, `hoot`, `streak`). `--from drawing.svg` turns a drawing into parts, ready for rules.
+`npx blooby new x.bloobypuppet --from bram` copies a finished one to learn from (also `juno`, `lotl`, `otis`, `pip`, `volt`, `hoot`, `streak`; `mika`, `dex` and `suki` have hands, props and a six-second scene, see `motion.md`). `--from drawing.svg` turns a drawing into parts, ready for rules.
 
 ## 2. Build it in this order
 1. **Silhouette.** One group for the whole character, its `pivot` on the ground, so it squashes from its feet. Then body, head, limbs. Look at it.

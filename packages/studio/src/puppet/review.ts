@@ -54,7 +54,8 @@ export function review(p: Puppet): string[] {
   // now run it
   const slack = new Map<number, number>(), outside = new Map<number, [number, string]>(), short = new Map<number, [number, string]>(), seen = new Set<number>(), names = states.length ? states.map(({ s }) => s.name) : [undefined];
   for (const state of names) {
-    const times = Array.from({ length: 31 }, (_, i) => i * 60);
+    // to the end of what it plays: a long scene can go wrong late
+    const plays = states.find(({ s }) => s.name === state)?.s.play ?? [], long = Math.min(12000, Math.max(1800, ...p.clips.filter((c) => plays.includes(c.name) && !c.loop).map((c) => c.ms))), times = Array.from({ length: Math.ceil(long / 60) + 1 }, (_, i) => i * 60);
     const film = watch(d, { state }, times, (st) => ({ far: d.parts.map((q, i) => (q.hose ? stretchOf(st, i, q.hose) + q.hose[3] : 0)), m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q, i) => (q.ik ? gapOf(st, q.ik) : q.hose && stretchOf(st, i, q.hose) > q.hose[3] * 0.3 ? stretchOf(st, i, q.hose) : 0)) }));
     // an arm that is much longer than it needs while nothing happens looks endless once it stretches out
     if (state === names[0]) d.parts.forEach((q, i) => { if (q.hose && Math.abs(q.hose[4]) > 1) { const far = Math.max(...film.map((f) => f.far[i])); if (far < q.hose[3] * 0.76) slack.set(i, Math.round(far / 0.9)); } });

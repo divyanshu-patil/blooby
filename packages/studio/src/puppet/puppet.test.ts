@@ -381,3 +381,8 @@ it('looks from its eyes, and the eyes go before the head', () => {
   for (let t = 0; t < 1200; t += 16) tick(d, st, 16);
   expect(st.late![0]).toBeCloseTo(1, 1);
 });
+
+it('watches a long scene to its end', () => {
+  const said = (at: number) => review(read(`puppet T 200\nbox rect 40 fill=#222\ninput go trigger\nclip long 5000\n  box.x=0@0,0@${at},140@${at + 200},140@${at + 400},0@${at + 600}\nclip rest 1000 loop\n  box.y=0@0,3@500,0@1000\nstate a play=rest\nstate b play=long,rest then=a\non go -> b`)).join('\n');
+  expect(said(3800)).toMatch(/cut off .*box/);
+});
