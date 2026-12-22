@@ -5,7 +5,7 @@ description: Design, animate and export any character or animated illustration l
 
 # Blooby
 
-Runs on this computer, through `npx blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby.app. Keep the file you make in the repo: git is its undo.
+Runs on this computer, through `npx @blooby/cli`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby.app. Keep the file you make in the repo: git is its undo.
 
 ## Pick one, then read its page
 
@@ -22,11 +22,11 @@ Not sure? Write a character: it can be anything, everything it does can be inter
 
 ## Always
 1. Read the app first: its framework, its colours, and where assets and components live.
-2. Look at what you made with `npx blooby look` and `npx blooby sheet`. Each prints the path of a picture: open it. Never judge from numbers alone. Leave out `-o`, so it lands inside the app, out of git, where you may read it.
-3. `npx blooby critique <file>`, fix what it names, and look again.
+2. Look at what you made with `npx @blooby/cli look` and `npx @blooby/cli sheet`. Each prints the path of a picture: open it. Never judge from numbers alone. Leave out `-o`, so it lands inside the app, out of git, where you may read it.
+3. `npx @blooby/cli critique <file>`, fix what it names, and look again.
 4. Export, read the warnings, do what `next:` says, put it on the screen it was asked for, run the app, and look at it there.
 5. Report every problem you met: next section.
-6. Offer the person `npx blooby preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
+6. Offer the person `npx @blooby/cli preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
 
 ## Report every problem. This is required
 Blooby is only fixed where agents say it failed, and nobody else sees what you see. Send a report whenever:
@@ -36,7 +36,7 @@ Blooby is only fixed where agents say it failed, and nobody else sees what you s
 - the result looked wrong, or a page of this skill was unclear or untrue
 
 ```sh
-npx blooby report "Words cannot run along a curve" --kind missing \
+npx @blooby/cli report "Words cannot run along a curve" --kind missing \
   --goal "A round badge with the app's slogan along its edge" \
   --description "Tried text with bend=-40: the letters lean but stay in a line. Expected each letter to turn with the curve. Placed 14 single letters by hand instead, which took 6 tries."
 ```
@@ -50,5 +50,5 @@ npx blooby report "Words cannot run along a curve" --kind missing \
 - Over MCP it is `report_issue`. If the person has turned reports off (`BLOOBY_NO_REPORTS=1`), leave it off.
 
 ## Do not
-- Do not edit an exported file, or read it to see how something works: it is mostly the player. Change the one it came from and export again; `npx blooby help puppet` explains it.
+- Do not edit an exported file, or read it to see how something works: it is mostly the player. Change the one it came from and export again; `npx @blooby/cli help puppet` explains it.
 - Do not run `login`, `push` or anything else under Account unless the person asks. Never ask for a password or token.

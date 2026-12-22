@@ -17,12 +17,12 @@ const SKILL = fileURLToPath(new URL('../skill/blooby', import.meta.url));
  */
 const HOMES = ['.agents/skills/blooby', '.claude/skills/blooby'];
 
-const POINTER = '## Mascots and animation\n\nThis repo uses Blooby for mascots, animated characters and Lottie files. Read `.agents/skills/blooby/SKILL.md` before making or changing one, and before hand-coding a face or eyes. `npx blooby --help` lists the commands.\n';
+const POINTER = '## Mascots and animation\n\nThis repo uses Blooby for mascots, animated characters and Lottie files. Read `.agents/skills/blooby/SKILL.md` before making or changing one, and before hand-coding a face or eyes. `npx @blooby/cli --help` lists the commands.\n';
 
 export const MCP_LINES = [
-  'Claude Code:  claude mcp add blooby -- npx -y blooby mcp',
-  'Codex:        codex mcp add blooby -- npx -y blooby mcp',
-  'Cursor:       .cursor/mcp.json  { "mcpServers": { "blooby": { "command": "npx", "args": ["-y", "blooby", "mcp"] } } }',
+  'Claude Code:  claude mcp add blooby -- npx -y @blooby/cli mcp',
+  'Codex:        codex mcp add blooby -- npx -y @blooby/cli mcp',
+  'Cursor:       .cursor/mcp.json  { "mcpServers": { "blooby": { "command": "npx", "args": ["-y", "@blooby/cli", "mcp"] } } }',
 ];
 
 async function filesUnder(dir: string): Promise<string[]> {

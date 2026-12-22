@@ -19,15 +19,15 @@ Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks do no
 
 ## Steps
 1. Read the app first: its framework, its colours, and where assets and components live.
-2. `npx blooby find "<one or two plain words>"` lists finished animations: thanks, wave, loading, empty, error, celebrate, sleep. Start from the closest with `npx blooby new assets/mascot.blooby.json --preset "<name>"`, or from a still mascot with no `--preset`.
+2. `npx @blooby/cli find "<one or two plain words>"` lists finished animations: thanks, wave, loading, empty, error, celebrate, sleep. Start from the closest with `npx @blooby/cli new assets/mascot.blooby.json --preset "<name>"`, or from a still mascot with no `--preset`.
 3. Make it this app's: change the colours, the size of things, the timing. See `references/flat-animate.md`.
-4. To animate, plan the beats: rest, anticipate, move, overshoot, settle, hold, return. Copy a preset's timing, not only its look. `npx blooby help craft` has the numbers.
-5. Edit in small groups with `npx blooby batch`. `npx blooby state <file>` shows what is there.
-6. Look: `npx blooby sheet <file>` for motion, `npx blooby render <file> --at 420` for one moment. Each prints the path of a picture: open it. Leave out `-o`, so it lands inside the app, out of git, where you may read it. Never judge from numbers alone.
-7. `npx blooby critique <file> "<how it should feel>"`, fix what it names, and look again.
-8. `npx blooby export <file> --format <format> -o <path>`. Read the warnings, and do what `next:` says.
+4. To animate, plan the beats: rest, anticipate, move, overshoot, settle, hold, return. Copy a preset's timing, not only its look. `npx @blooby/cli help craft` has the numbers.
+5. Edit in small groups with `npx @blooby/cli batch`. `npx @blooby/cli state <file>` shows what is there.
+6. Look: `npx @blooby/cli sheet <file>` for motion, `npx @blooby/cli render <file> --at 420` for one moment. Each prints the path of a picture: open it. Leave out `-o`, so it lands inside the app, out of git, where you may read it. Never judge from numbers alone.
+7. `npx @blooby/cli critique <file> "<how it should feel>"`, fix what it names, and look again.
+8. `npx @blooby/cli export <file> --format <format> -o <path>`. Read the warnings, and do what `next:` says.
 9. Put it on the screen it was asked for, run the app, and look at it there. `references/flat-apps.md` has the code for Expo, React and plain HTML.
-10. Offer the person `npx blooby preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
+10. Offer the person `npx @blooby/cli preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
 
 Several animations that the app switches between (idle, waving, celebrating): `references/flat-states.md`.
 
@@ -38,5 +38,5 @@ Several animations that the app switches between (idle, waving, celebrating): `r
 - An easing is a name, or a spring: `"easing": { "stiffness": 210, "damping": 20 }`. Lower damping bounces more.
 - A loop must end on the pose it starts from.
 - An edit works on the state the file opens on. `--state <name>` picks another.
-- Unsure of a name? `npx blooby help <capability>` prints its arguments and an example. `references/capabilities.md` lists them all.
+- Unsure of a name? `npx @blooby/cli help <capability>` prints its arguments and an example. `references/capabilities.md` lists them all.
 - Do not hand-edit the project JSON, or an exported Lottie. Change the project and export again.

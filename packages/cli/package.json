@@ -1,5 +1,5 @@
 {
-  "name": "blooby",
+  "name": "@blooby/cli",
   "version": "0.1.0",
   "description": "Design, animate and export mascots from the command line or a coding agent. Runs locally, no account needed.",
   "keywords": ["mascot", "animation", "lottie", "dotlottie", "react-native", "mcp", "agent", "svg"],
@@ -10,6 +10,7 @@
   "type": "module",
   "bin": { "blooby": "dist/blooby.mjs" },
   "files": ["dist", "skill"],
+  "publishConfig": { "access": "public" },
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node build.mjs",

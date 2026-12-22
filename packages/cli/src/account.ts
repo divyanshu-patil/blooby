@@ -65,7 +65,7 @@ export async function login(o: { server?: string; show: (url: string) => void; o
     if (got) answer(got); else refuse(new CapabilityError('DECLINED', 'The link was declined in the browser.', { suggestion: 'blooby login starts again.' }));
   });
   await new Promise<void>((ok, no) => { http.once('error', no); http.listen(0, '127.0.0.1', ok); })
-    .catch((e: Error) => { throw new CapabilityError('NOT_ALLOWED', `This program may not wait for the browser's answer (${e.message}).`, { suggestion: 'An agent in a sandbox cannot do this step: the person runs npx blooby login in their own terminal.' }); });
+    .catch((e: Error) => { throw new CapabilityError('NOT_ALLOWED', `This program may not wait for the browser's answer (${e.message}).`, { suggestion: 'An agent in a sandbox cannot do this step: the person runs npx @blooby/cli login in their own terminal.' }); });
   const redirectUrl = `http://127.0.0.1:${(http.address() as AddressInfo).port}/callback`;
   const late = setTimeout(() => refuse(new CapabilityError('TIMED_OUT', 'Nobody approved the link in time.', { suggestion: 'blooby login starts again.' })), o.waitMs ?? 5 * 60_000);
 

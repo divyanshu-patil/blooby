@@ -1,6 +1,6 @@
 # Every capability
 
-Written from the engine; do not edit. Run one with `npx blooby call <file> <name> '<json>'`; `npx blooby help <name>` prints its arguments in full. Names starting with `editor_` are the editor's own buttons: prefer the others.
+Written from the engine; do not edit. Run one with `npx @blooby/cli call <file> <name> '<json>'`; `npx @blooby/cli help <name>` prints its arguments in full. Names starting with `editor_` are the editor's own buttons: prefer the others.
 
 ## mascot
 

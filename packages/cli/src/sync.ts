@@ -34,7 +34,7 @@ export async function pull(what: string, out: string | undefined, force = false)
     const res = await fetch(documentUrl).catch(() => null);
     if (!res?.ok) throw fail('UNREACHABLE', `The document of “${name}” could not be downloaded.`, 'Run it again.');
     const doc = await res.json() as Project;
-    if ((doc.schemaVersion ?? 0) > SCHEMA_VERSION) throw fail('NEWER_FILE', `“${name}” was saved by a newer Blooby than this command.`, 'npm install blooby@latest');
+    if ((doc.schemaVersion ?? 0) > SCHEMA_VERSION) throw fail('NEWER_FILE', `“${name}” was saved by a newer Blooby than this command.`, 'npm install @blooby/cli@latest');
     return doc;
   })();
   // a character's file is its text, a mascot's the whole document: which it is decides what the file is called

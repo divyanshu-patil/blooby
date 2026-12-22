@@ -3,8 +3,8 @@
 ## Colours and shape
 
 ```bash
-npx blooby new mascot.blooby.json
-npx blooby batch mascot.blooby.json '[
+npx @blooby/cli new mascot.blooby.json
+npx @blooby/cli batch mascot.blooby.json '[
   { "capability": "set_svg_fill", "args": { "nodeId": "body", "color": "#ff8a5c" } },
   { "capability": "set_svg_fill", "args": { "nodeId": "eyeL", "color": "#2b1700" } },
   { "capability": "set_svg_fill", "args": { "nodeId": "eyeR", "color": "#2b1700" } }
@@ -13,7 +13,7 @@ npx blooby batch mascot.blooby.json '[
 
 The body can be another shape: `set_shape` on `body` with `flower`, `softStar`, `clover`, `burst`, `sunburst`, `pebble`, `capsule` or `blob`. The same shapes go in `add_layer` and `add_floaters`, and two keys holding different shapes morph.
 
-The layers of every mascot: `body`, `face`, `eyeL`, `eyeR`. A preset can bring more, such as `armL` and `armR`. Those have colours of their own, so recolour them with the body. `npx blooby state <file>` lists every layer and its colour.
+The layers of every mascot: `body`, `face`, `eyeL`, `eyeR`. A preset can bring more, such as `armL` and `armR`. Those have colours of their own, so recolour them with the body. `npx @blooby/cli state <file>` lists every layer and its colour.
 
 ## Timing
 
@@ -31,7 +31,7 @@ A key's easing shapes the way out of that key. Keep volume: when `squish.y` goes
 ## A hop that lands softly
 
 ```bash
-npx blooby batch mascot.blooby.json '[
+npx @blooby/cli batch mascot.blooby.json '[
   { "capability": "set_timeline", "args": { "durationMs": 1600, "loop": true } },
   { "capability": "add_keyframe", "args": { "nodeId": "body", "property": "squish.y", "atMs": 0, "value": 1, "easing": "easeOut" } },
   { "capability": "add_keyframe", "args": { "nodeId": "body", "property": "squish.y", "atMs": 180, "value": 0.86, "easing": "easeOut" } },
@@ -47,8 +47,8 @@ npx blooby batch mascot.blooby.json '[
   { "capability": "add_keyframe", "args": { "nodeId": "body", "property": "flatOffset.y", "atMs": 430, "value": -90, "easing": "easeIn" } },
   { "capability": "add_keyframe", "args": { "nodeId": "body", "property": "flatOffset.y", "atMs": 660, "value": 0 } }
 ]'
-npx blooby sheet mascot.blooby.json --frames 8 -o hop.png
-npx blooby critique mascot.blooby.json "a light hop with a soft landing"
+npx @blooby/cli sheet mascot.blooby.json --frames 8 -o hop.png
+npx @blooby/cli critique mascot.blooby.json "a light hop with a soft landing"
 ```
 
 ## Thanks: shapes that spring out and float round it
@@ -58,22 +58,22 @@ The whole moment is one preset. `Thanks` arrives, celebrates and leaves in 3.5 s
 Recolour it and change the word:
 
 ```bash
-npx blooby new thanks.blooby.json --preset "Thanks"
-npx blooby batch thanks.blooby.json '[
+npx @blooby/cli new thanks.blooby.json --preset "Thanks"
+npx @blooby/cli batch thanks.blooby.json '[
   { "capability": "set_svg_fill", "args": { "nodeId": "body", "color": "#3edd9b" } },
   { "capability": "set_svg_fill", "args": { "nodeId": "eyeL", "color": "#02241a" } },
   { "capability": "set_svg_fill", "args": { "nodeId": "eyeR", "color": "#02241a" } },
   { "capability": "set_text_color", "args": { "nodeId": "Thanks!", "color": "#12332a" } },
   { "capability": "set_text", "args": { "nodeId": "Thanks!", "content": "Saved!" } }
 ]'
-npx blooby sheet thanks.blooby.json -o thanks.png
+npx @blooby/cli sheet thanks.blooby.json -o thanks.png
 ```
 
 Or float shapes round a mascot you already have, and tune them:
 
 ```bash
-npx blooby new reward.blooby.json
-npx blooby batch reward.blooby.json '[
+npx @blooby/cli new reward.blooby.json
+npx @blooby/cli batch reward.blooby.json '[
   { "capability": "set_timeline", "args": { "durationMs": 4000 } },
   { "capability": "set_shape", "args": { "nodeId": "body", "shape": "flower" } },
   { "capability": "add_floaters", "args": { "name": "Ring", "distance": 250, "size": 64, "lapSeconds": 10, "stiffness": 210, "damping": 14, "shapes": [
@@ -85,7 +85,7 @@ npx blooby batch reward.blooby.json '[
   { "capability": "set_property", "args": { "nodeId": "Star", "property": "ring.distance", "value": 1.2 } },
   { "capability": "set_property", "args": { "nodeId": "Star", "property": "ring.spin", "value": -2 } }
 ]'
-npx blooby sheet reward.blooby.json -o reward.png
+npx @blooby/cli sheet reward.blooby.json -o reward.png
 ```
 
 | To move | Set on | Properties |

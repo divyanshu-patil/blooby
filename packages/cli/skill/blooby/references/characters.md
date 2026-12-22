@@ -2,7 +2,7 @@
 
 A character is layers, back to front. Each is attached to the one above it and has rules of its own: where it sits, what it turns about, how far it goes with the gaze, what it trails behind on a spring. Poses, clips and states then only say what is different. The file is short text: write it whole, and change it with your own editing tools.
 
-`npx blooby help puppet` is the whole format on one page. Read it once before writing.
+`npx @blooby/cli help puppet` is the whole format on one page. Read it once before writing.
 
 ## 1. A whole one
 
@@ -50,12 +50,12 @@ on poke -> happy
 on mood=sleepy -> sleepy
 on mood=calm in sleepy -> calm
 END
-npx blooby critique miso.bloobypuppet
-npx blooby look miso.bloobypuppet 0s 1.2s 1.4s 5s --do "look=1,.4@300ms poke@1100ms mood=sleepy@2500ms" -o miso.png
-npx blooby export miso.bloobypuppet --format web -o public/
+npx @blooby/cli critique miso.bloobypuppet
+npx @blooby/cli look miso.bloobypuppet 0s 1.2s 1.4s 5s --do "look=1,.4@300ms poke@1100ms mood=sleepy@2500ms" -o miso.png
+npx @blooby/cli export miso.bloobypuppet --format web -o public/
 ```
 
-`npx blooby new x.bloobypuppet --from bram` copies a finished one to learn from (also `juno`, `lotl`, `otis`, `pip`, `volt`, `hoot`, `streak`; `mika`, `dex` and `suki` have hands, props and a six-second scene, see `motion.md`). `--from drawing.svg` turns a drawing into parts, ready for rules.
+`npx @blooby/cli new x.bloobypuppet --from bram` copies a finished one to learn from (also `juno`, `lotl`, `otis`, `pip`, `volt`, `hoot`, `streak`; `mika`, `dex` and `suki` have hands, props and a six-second scene, see `motion.md`). `--from drawing.svg` turns a drawing into parts, ready for rules.
 
 ## 2. Build it in this order
 1. **Silhouette.** One group for the whole character, its `pivot` on the ground, so it squashes from its feet. Then body, head, limbs. Look at it.
@@ -109,11 +109,11 @@ Limbs, or an action people should notice? `motion.md` has a jointed figure to co
 - Reactions change at once (`mix=80` to 120), moods slowly (300 to 500).
 
 ## 5. Look without spending much
-- `npx blooby look <file> 0s..1.2s/150ms --state happy` is one small picture. `30..60/5` are frames.
+- `npx @blooby/cli look <file> 0s..1.2s/150ms --state happy` is one small picture. `30..60/5` are frames.
 - `--do "poke@300ms look=1,0@800ms"` plays with it on the way. `--clip jump` is one clip by itself.
 - `--part hat` goes close, `--onion` lays the moments over each other, to see an arc.
 - `--values eyeL,hat` prints where they are, with no picture. Use it to line things up.
-- `npx blooby sheet <file>` has every state, a row each: one look at all of it before you export.
+- `npx @blooby/cli sheet <file>` has every state, a row each: one look at all of it before you export.
 
 ## 6. Into the app
 
