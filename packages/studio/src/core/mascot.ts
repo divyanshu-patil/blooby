@@ -1,6 +1,6 @@
 import { uid } from './id';
 import { primitivePath } from './path';
-import type { ColorStop, Rig, RigNode, Timeline } from './types';
+import type { ColorStop, Rig, RigNode, ShapeKind, Timeline } from './types';
 
 /**
  * A mascot is a `body` node and the layers that ride it. There is one definition of what
@@ -160,7 +160,7 @@ export function makeEye(id: string, distance: number): RigNode {
   };
 }
 
-export type MascotKind = 'default' | 'cute' | 'blob' | 'octopus';
+export type MascotKind = 'default' | 'cute' | 'blob' | 'octopus' | 'flower' | 'star' | 'clover' | 'burst' | 'sunburst';
 
 /**
  * The looks "+ Mascot" offers. Each is the same rig — a body and two eyes — with different
@@ -168,8 +168,8 @@ export type MascotKind = 'default' | 'cute' | 'blob' | 'octopus';
  * preset written for one plays on all of them.
  */
 export const MASCOT_KINDS: Record<MascotKind, {
-  label: string; blurb: string; color: ColorStop; shape?: 'pebble' | 'blob' | 'octopus';
-  size: { x: number; y: number }; eye: { size: number; length: number; distance: number; pitch: number };
+  label: string; blurb: string; color: ColorStop; shape?: ShapeKind;
+  size: { x: number; y: number }; eye: { size: number; length: number; distance: number; pitch: number; round?: boolean };
 }> = {
   default: { label: 'Default', blurb: 'The round one', color: BONE, size: { x: 148, y: 148 },
     eye: { size: 38, length: 1.55, distance: 21, pitch: -4 } },
@@ -179,6 +179,17 @@ export const MASCOT_KINDS: Record<MascotKind, {
     size: { x: 150, y: 150 }, eye: { size: 34, length: 1.4, distance: 19, pitch: -6 } },
   octopus: { label: 'Octopus', blurb: 'A dome over four tentacles', color: { r: 206, g: 190, b: 250, a: 1 }, shape: 'octopus',
     size: { x: 156, y: 156 }, eye: { size: 34, length: 1.35, distance: 20, pitch: -14 } },
+  // the badges, with the big round eyes that read on a busy outline
+  flower: { label: 'Flower', blurb: 'Eight soft petals', color: { r: 253, g: 184, b: 46, a: 1 }, shape: 'flower',
+    size: { x: 160, y: 160 }, eye: { size: 56, length: 1, distance: 20, pitch: -4, round: true } },
+  star: { label: 'Star', blurb: 'A soft five-pointed star', color: { r: 53, g: 208, b: 146, a: 1 }, shape: 'softStar',
+    size: { x: 172, y: 172 }, eye: { size: 54, length: 1, distance: 17, pitch: -2, round: true } },
+  clover: { label: 'Clover', blurb: 'Four round lobes', color: { r: 164, g: 138, b: 248, a: 1 }, shape: 'clover',
+    size: { x: 172, y: 172 }, eye: { size: 54, length: 1, distance: 17, pitch: -2, round: true } },
+  burst: { label: 'Burst', blurb: 'Eight sharp points, all energy', color: { r: 88, g: 128, b: 249, a: 1 }, shape: 'burst',
+    size: { x: 168, y: 168 }, eye: { size: 56, length: 1, distance: 18, pitch: -4, round: true } },
+  sunburst: { label: 'Sunburst', blurb: 'A seal with twelve points', color: { r: 35, g: 184, b: 210, a: 1 }, shape: 'sunburst',
+    size: { x: 162, y: 162 }, eye: { size: 56, length: 1, distance: 20, pitch: -4, round: true } },
 };
 
 /**
@@ -199,6 +210,7 @@ export function makeMascot(kind: MascotKind, opts: { name: string; id?: string; 
       ...e, parentId: `${id}.face`, role: side < 0 ? 'eyeL' : 'eyeR',
       surface: { ...e.surface, pitch: k.eye.pitch },
       size: { x: k.eye.size, y: k.eye.size },
+      ...(k.eye.round ? { shapePath: primitivePath('circle'), shape: { kind: 'circle' } } : {}),
       transform: { ...e.transform, length: k.eye.length },
     };
   };

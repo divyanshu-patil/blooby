@@ -16,6 +16,7 @@ vi.mock('../controllers/admin.controller.js', () => ({ adminController: controll
 vi.mock('../controllers/assets.controller.js', () => ({ assetsController: controller() }));
 vi.mock('../controllers/copilot.controller.js', () => ({ copilotController: controller() }));
 vi.mock('../controllers/projects.controller.js', () => ({ projectsController: controller() }));
+vi.mock('../controllers/reports.controller.js', () => ({ reportsController: controller() }));
 vi.mock('../controllers/splashscreens.controller.js', () => ({ splashscreensController: controller() }));
 vi.mock('../controllers/auth.controller.js', () => ({ authController: controller() }));
 vi.mock('./mcp.routes.js', () => ({ mcpManageRoutes: Router().get('/ping', (_q, r) => { r.json({ ok: true }); }) }));
@@ -56,6 +57,7 @@ const table: [string, string][] = [
   ['DELETE', `/admin/splashscreens/${id}`], ['GET', '/admin/copilot'], ['PATCH', '/admin/copilot'], ['POST', '/admin/copilot/keys'],
   ['DELETE', `/admin/copilot/keys/${id}`],
   ['GET', '/copilot/config'], ['POST', '/copilot/chat'],
+  ['POST', '/reports'], ['GET', '/admin/reports'], ['PATCH', `/admin/reports/${id}`],
   ['GET', '/mcp/ping'],
 ];
 

@@ -1,4 +1,4 @@
-import type { EasingCurve, Vec2 } from './types';
+import type { EasingCurve, Spring, Vec2 } from './types';
 
 /** Solve y for x on a cubic-bezier with endpoints (0,0),(1,1) — the CSS curve. */
 export function cubicBezier(p1: Vec2, p2: Vec2, x: number): number {
@@ -28,8 +28,30 @@ const PRESET_BEZIER: Record<string, [Vec2, Vec2]> = {
   easeInOut: [{ x: 0.42, y: 0 }, { x: 0.58, y: 1 }],
 };
 
-export function applyEasing(curve: EasingCurve, t: number): number {
+/** What a spring starts from when only some of it is given. */
+export const SPRING: Required<Spring> = { stiffness: 210, damping: 20, mass: 1 };
+
+/** A spring let go at 0 and pulled to 1, `sec` seconds later. No stiffness is no spring: already there. */
+export function springAt(sec: number, s: Spring): number {
+  if (!(s.stiffness > 0)) return 1;
+  if (sec <= 0) return 0;
+  const m = Math.max(0.01, s.mass ?? 1), w = Math.sqrt(s.stiffness / m);
+  let z = Math.max(0, s.damping) / (2 * Math.sqrt(s.stiffness * m));
+  if (Math.abs(z - 1) < 1e-4) z = 0.9999; // exactly critical divides by zero either side
+  if (z < 1) {
+    const d = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * sec) * (Math.cos(d * sec) + ((z * w) / d) * Math.sin(d * sec));
+  }
+  const r = w * Math.sqrt(z * z - 1), a = r - z * w, b = -r - z * w;
+  return 1 - (b * Math.exp(a * sec) - a * Math.exp(b * sec)) / (b - a);
+}
+
+/** `ms` is how long the curve has, which only a spring asks: it moves in real time, not in fractions. */
+export function applyEasing(curve: EasingCurve, t: number, ms = 1000): number {
   switch (curve.type) {
+    case 'spring':
+      // whatever it has not settled by the next key is given back evenly, so it always lands on it
+      return t >= 1 ? 1 : springAt((t * ms) / 1000, curve) + (1 - springAt(ms / 1000, curve)) * t;
     case 'linear':
       return t;
     case 'bezier':
@@ -69,7 +91,7 @@ export function curveHandles(curve: EasingCurve): [Vec2, Vec2] {
   if (curve.type === 'preset' && PRESET_BEZIER[curve.name]) return PRESET_BEZIER[curve.name];
   if (curve.type === 'preset' && curve.name === 'bounce') return [{ x: 0.3, y: 1.4 }, { x: 0.6, y: 1 }];
   if (curve.type === 'preset' && curve.name === 'elastic') return [{ x: 0.2, y: 1.6 }, { x: 0.5, y: 0.9 }];
-  if (curve.type === 'preset' && curve.name === 'spring') return [{ x: 0.25, y: 1.45 }, { x: 0.5, y: 0.95 }];
+  if (curve.type === 'spring' || (curve.type === 'preset' && curve.name === 'spring')) return [{ x: 0.25, y: 1.45 }, { x: 0.5, y: 0.95 }];
   if (curve.type === 'preset' && curve.name === 'anticipate') return [{ x: 0.36, y: -0.56 }, { x: 0.64, y: 1 }];
   if (curve.type === 'preset' && curve.name === 'overshoot') return [{ x: 0.34, y: 1.56 }, { x: 0.64, y: 1 }];
   // the nearest a cubic gets to a step: flat, then everything at the very end
@@ -123,6 +145,7 @@ export type KeyframeShape = 'circle' | 'triangle-left' | 'triangle-right' | 'dia
 export function easingShape(c: EasingCurve): KeyframeShape {
   if (c.type === 'linear') return 'circle';
   if (c.type === 'bezier') return 'square';
+  if (c.type === 'spring') return 'spring';
   switch (c.name) {
     case 'easeIn': return 'triangle-left';
     case 'easeOut': return 'triangle-right';

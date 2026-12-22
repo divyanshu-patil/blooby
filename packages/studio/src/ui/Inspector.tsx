@@ -214,6 +214,14 @@ export function NodeInspector() {
           <StrokeSection node={node} />
         </Collapsible>
       )}
+      {activeTimeline(project).modifiers.some((m) => m.kind === 'ring' && m.nodeId === node.parentId) && (
+        <Collapsible title="In the floating ring" storageKey="insp-ring">
+          {node.ring ? RING_ROWS.map((p) => <PropRow key={p} nodeId={node.id} property={p} />)
+            : <button className="btn sm" title="Its own distance, spin, delay and spring, on top of the ring's"
+              onClick={() => useEditor.getState().setValue(node.id, 'ring.distance', 1)}>Give it its own motion</button>}
+          <p className="hint" style={{ margin: 0 }}>Times what the whole ring does: 1 is the same as the rest. Select the group to change them all.</p>
+        </Collapsible>
+      )}
       <Collapsible title="Effects" badge={node.effects?.length || undefined} storageKey={node.kind === 'group' ? 'insp-effects-g' : 'insp-effects'} defaultOpen={!!node.effects?.length}>
         <EffectsSection node={node} />
       </Collapsible>
@@ -542,6 +550,8 @@ function AppearanceSection({ node }: { node: RigNode }) {
     </>
   );
 }
+
+const RING_ROWS = Object.keys(PROPS).filter((p) => p.startsWith('ring.'));
 
 /** What is animating this layer, at a glance — and where to go to change it. */
 function AnimationSection({ node }: { node: RigNode }) {

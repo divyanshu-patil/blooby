@@ -13,7 +13,11 @@ import { blockStarts } from '../core/timeline';
 import { activeTimeline, MODIFIERS, MODIFIER_KINDS, type Preset, type Expression, type Project } from '../core/types';
 import { parseHex } from '../core/color';
 import { frameSvg, contactSheetSvg, type FrameWindow } from '../export/frame';
-import { actionOf, capabilities, capability, findCapabilities, registerCapabilities, summaryOf, CAPABILITY_VERSION, type Capability, type JsonSchema } from './registry';
+import { actionOf, capabilities, capability, findCapabilities, registerCapabilities, summaryOf, wordsOf, CAPABILITY_VERSION, type Capability, type JsonSchema } from './registry';
+import { CHARACTERS } from '../puppet/characters';
+import { film } from '../puppet/frames';
+import { PUPPET_GUIDE } from '../puppet/guide';
+import { review } from '../puppet/review';
 import { changedPaths, diffProjects, isEmptyDiff, type EntityRef, type ProjectDiff } from './diff';
 
 /**
@@ -212,7 +216,7 @@ export class EditorSession {
         if (problem) throw new CapabilityError('INVALID_ARGUMENT', problem, { capability: cap.id, suggestion: hintFor(problem) });
         const summary = describe(p, call);
         applyCalls([call]);
-        return { summary, call };
+        return { summary, call, ...(cap.id === 'set_timeline' ? { warnings: heldOpen(useEditor.getState().project, args.durationMs) } : {}) };
       }
       case 'action': {
         const a = actionOf(cap.id)!;
@@ -326,24 +330,39 @@ function checkArgs(cap: Capability, args: Record<string, unknown>) {
     }
   }
   for (const [k, v] of Object.entries(args)) {
-    const t = props[k] as { type?: string | string[]; enum?: string[] } | undefined;
+    const t = props[k] as { type?: string | string[]; enum?: string[]; anyOf?: unknown[] } | undefined;
     if (!t || v === undefined || v === null) continue;
     const types = Array.isArray(t.type) ? t.type : t.type ? [t.type] : [];
     const actual = Array.isArray(v) ? 'array' : typeof v === 'object' ? 'object' : typeof v;
     if (types.length && !types.includes(actual) && !(types.includes('number') && actual === 'number')) {
       throw new CapabilityError('INVALID_TYPE', `"${k}" must be ${types.join(' or ')}, not ${actual}.`, { field: k, value: v });
     }
-    if (t.enum && !t.enum.includes(String(v))) {
-      throw new CapabilityError('INVALID_VALUE', `"${k}" must be one of: ${t.enum.join(', ')}.`, { field: k, value: v, allowed: t.enum });
+    const words = wordsOf(t);
+    if (words && !words.includes(String(v)) && (t.enum || typeof v !== 'object')) {
+      throw new CapabilityError('INVALID_VALUE', `"${k}" must be one of: ${words.join(', ')}${t.enum ? '' : ', or an object'}.`, { field: k, value: v, allowed: words });
     }
   }
 }
 
+/** A timeline is never shorter than what is on it — say what kept it longer than was asked for. */
+function heldOpen(p: Project, asked: unknown): string[] {
+  const tl = activeTimeline(p);
+  if (typeof asked !== 'number' || tl.timelineDurationMs <= asked) return [];
+  const clips = tl.blocks.map((b) => `${b.name} ${b.durationMs}ms`).join(', ');
+  return [`The timeline is ${Math.round(tl.timelineDurationMs)}ms, not ${asked}ms: ${clips ? `its clips (${clips}) hold it open — remove_block or set_block_duration shortens them` : 'its last keyframe holds it open (1000ms is the least) — move or remove the late keys'}.`];
+}
+
+/** What the whole timeline does, in the shape `critique` judges — for work done key by key. */
+const timelineAsCall = (p: Project): ToolCall => ({
+  name: 'create_preset',
+  args: { tracks: activeTimeline(p).tracks.map((t) => ({ nodeId: t.nodeId, property: t.property, keyframes: t.keyframes.map((k) => ({ time: k.time, value: k.value })) })) },
+});
+
 /** Point a validation message at the read that fixes it. */
 function hintFor(problem: string): string {
-  if (/keyframe/i.test(problem)) return 'timeline_get { nodeId, property } lists the real keyframe times.';
+  if (/\bkeyframes?\b/i.test(problem)) return 'timeline_get { nodeId, property } lists the real keyframe times.';
   if (/layer|node/i.test(problem)) return 'editor_get_state or layer_find lists layer ids and names.';
-  if (/property/i.test(problem)) return 'inspector_get { nodeId } lists every property that layer has.';
+  if (/property/i.test(problem)) return 'inspector_get { nodeId } lists every property that layer has; guide_get { topic: "properties" } lists all of them.';
   if (/preset/i.test(problem)) return 'preset_search finds presets by what they do.';
   return 'capability_get shows this capability\'s arguments and usage.';
 }
@@ -377,6 +396,12 @@ const layerBrief = (p: Project, id: string) => {
   return { id, name: n.name, kind: n.kind, parent: n.parentId, ...(n.role ? { role: n.role } : {}), zIndex: n.zIndex, ...(n.visible === false ? { hidden: true } : {}), ...(n.locked ? { locked: true } : {}), ...(n.text ? { text: n.text.content } : {}) };
 };
 
+const outline = (c: ReturnType<typeof film>['puppet']) => ({
+  name: c.name, parts: c.parts.map((x) => x.id), clips: c.clips.map((x) => `${x.name} ${x.ms}ms${x.loop ? ' loop' : ''}`), poses: c.poses.map((x) => x.name),
+  states: c.layers.flatMap((l) => l.states.map((x) => x.name)), inputs: Object.fromEntries(c.inputs.map((i) => [i.name, i.type === 'choice' ? i.options : i.type === 'number' ? [i.min, i.max] : i.type])),
+});
+/** what to look at in a character: what does not read, or, when all of it does, what moves badly */
+const characterNotes = (text: string) => { const { puppet, problems } = film(text); return problems.length ? problems.map((x) => `${x.line ? `line ${x.line}: ` : ''}${x.message}${x.hint ? ` — ${x.hint}` : ''}`) : review(puppet); };
 function editorState(s: EditorSession, ed: Editor, level: string) {
   const p = ed.project, tl = activeTimeline(p);
   const minimal = {
@@ -386,6 +411,8 @@ function editorState(s: EditorSession, ed: Editor, level: string) {
   if (level === 'minimal') return minimal;
   const near = tl.tracks.flatMap((t) => t.keyframes.filter((k) => Math.abs(k.time - ed.playhead) <= 250)
     .map((k) => ({ node: t.nodeId, property: t.property, trackId: t.id, keyframeId: k.id, atMs: Math.round(k.time), value: typeof k.value === 'number' ? round(k.value) : k.value })));
+  // a character is its text; the mascot under it is not on the stage
+  if (p.puppet) { const { puppet: c, problems } = film(p.puppet); return { ...minimal, character: { ...outline(c), problems }, composition: { ...compOf(p), fps: p.fps }, next: 'character_get has its text, character_edit changes it' }; }
   const standard = {
     ...minimal,
     composition: { ...compOf(p), fps: p.fps }, loop: tl.loop, viewport: { ...s.viewport, window: s.window() },
@@ -443,6 +470,10 @@ How to build good animation in Blooby, step by step:
    critique { request } reviews the motion like a senior animator would. Fix what it names.
 6. SAVE — project_save; preset_save to keep a reusable preset; export_start for Lottie / dotLottie.
 
+A CHARACTER (layers that follow rules: gaze, lag, swing, pins, states, taps) is one text instead: guide_get { topic:
+"character" }, then character_edit { from } or { text }, character_edit { edits } for changes, render_sequence { state, do }
+to see it, critique, export_start. For anything that must react to people, or has more than a flat body and two eyes.
+
 Coordinates: px, +x right, +y DOWN, from the composition centre for world layers and from the body for parts.
 Times are absolute ms on the active state's timeline. Every edit is undoable (history_undo).`.trim();
 
@@ -455,6 +486,7 @@ const GUIDES: Record<string, () => string> = {
     ...EFFECT_KINDS.map((k) => `layer effect ${k}(${Object.keys(EFFECTS[k].params).join(', ')})`),
     ...MODIFIER_KINDS.map((k) => `modifier ${k}: ${MODIFIERS[k].help}`),
   ].join('\n'),
+  character: () => PUPPET_GUIDE,
   easing: () => `Easing names: ${EASING_NAMES.join(', ')}.`,
 };
 
@@ -691,18 +723,51 @@ const SESSION: (Omit<Capability, 'kind' | 'since' | 'reversible' | 'requires'> &
     },
   },
   {
+    id: 'character_get', title: 'A character\'s text', category: 'mascot', mutates: false, scope: 'project:read',
+    description: 'The project\'s rule-based character as its whole text (the .bloobypuppet format: guide_get { topic: "character" }), with its states, clips and inputs, and what does not read in it.',
+    inputSchema: obj({}),
+    handler: (_s, _a, ed) => {
+      if (!ed.project.puppet) throw new CapabilityError('NO_CHARACTER', 'This project is a mascot, not a rule-based character.', { suggestion: `character_edit { from: "bram" } or { text } makes it one. Ready to start from: ${CHARACTERS.map((c) => c.id).join(', ')}.` });
+      return { summary: 'Read the character', result: { text: ed.project.puppet, ...outline(film(ed.project.puppet).puppet), problems: film(ed.project.puppet).problems } };
+    },
+  },
+  {
+    id: 'character_edit', title: 'Write or change a character', category: 'mascot', mutates: true, reversible: true, scope: 'project:write',
+    description: `Makes the project a rule-based character, or changes the one it has: layers with rules (gaze, lag, swing, limits, blinking, pins that stretch an outline), clips, poses and a state machine, all in one text. from: start with a ready one (${CHARACTERS.map((c) => c.id).join(', ')}). text: the whole text. edits: replace pieces of it, each find appearing exactly once — the cheap way to change something; new lines go in with the line they follow. Returns what does not read, or moves badly. The format is guide_get { topic: "character" }.`,
+    inputSchema: obj({ from: str, text: str, edits: { type: 'array', items: { type: 'object', properties: { find: str, replace: str }, required: ['find', 'replace'] } }, ...mutation }),
+    examples: [{ from: 'bram' }, { edits: [{ find: 'lag=110,9,17', replace: 'lag=90,8,24' }] }],
+    handler: (_s, a, ed) => {
+      const ready = a.from ? CHARACTERS.find((c) => c.id === String(a.from).toLowerCase()) : undefined;
+      if (a.from && !ready) throw new CapabilityError('NOT_FOUND', `There is no character "${a.from}".`, { field: 'from', suggestion: `One of: ${CHARACTERS.map((c) => c.id).join(', ')}` });
+      let text = typeof a.text === 'string' ? a.text : ready?.text ?? ed.project.puppet;
+      if (!text) throw new CapabilityError('NO_CHARACTER', 'There is no character here yet to edit.', { field: 'text', suggestion: 'Give text, or from.' });
+      if (text.length > 200_000) throw new CapabilityError('INVALID_VALUE', 'That is too long for a character.', { field: 'text' });
+      for (const e of (a.edits as { find: string; replace: string }[] | undefined) ?? []) {
+        const n = e.find ? text.split(e.find).length - 1 : 0;
+        if (n !== 1) throw new CapabilityError('INVALID_VALUE', `"${e.find}" is in the text ${n} times; it must be there once.`, { field: 'edits', suggestion: n ? 'Give more of the line.' : 'character_get has the text as it is now.' });
+        text = text.replace(e.find, () => e.replace);
+      }
+      if (!film(text).puppet.parts.length) throw new CapabilityError('INVALID_VALUE', 'There is no part in that text.', { field: 'text', suggestion: characterNotes(text)[0] ?? 'guide_get { topic: "character" }' });
+      ed.setPuppet(text);
+      const notes = characterNotes(text);
+      return { summary: `${film(text).puppet.name}: ${film(text).puppet.parts.length} parts${notes.length ? `, ${notes.length} thing(s) to look at` : ''}`, result: outline(film(text).puppet), ...(notes.length ? { warnings: notes } : {}) };
+    },
+  },
+  {
     id: 'critique', title: 'Review the motion', category: 'agent', mutates: false, scope: 'project:read',
-    description: 'The copilot\'s second gate, for you: reads the tracks this session wrote and says what is wrong with them AS ANIMATION — a motion the request names that nothing animates, movement too small to see, clips that do not close on their first pose, no held poses, every layer on identical frames. Pass the user\'s request in their words. Empty = nothing to fix.',
+    description: 'The copilot\'s second gate, for you: reads the presets this session wrote — or, with none, the whole active timeline — and says what is wrong with them AS ANIMATION — a motion the request names that nothing animates, movement too small to see, clips that do not close on their first pose, no held poses, every layer on identical frames. Pass the user\'s request in their words. Empty = nothing to fix.',
     inputSchema: obj({ request: str }, ['request']),
     examples: [{ request: 'a cute entrance where Blooby jumps in, squashes on landing and waves' }],
     handler: (s, a, ed) => {
-      const notes = critique(ed.project, s.edits, String(a.request));
+      if (ed.project.puppet) { const notes = characterNotes(ed.project.puppet); return { summary: notes.length ? `${notes.length} note(s)` : 'No problems found', result: { notes } }; }
+      const wrote = s.edits.some((c) => c.name === 'create_preset' || c.name === 'edit_preset');
+      const notes = critique(ed.project, wrote ? s.edits : [timelineAsCall(ed.project)], String(a.request));
       return { summary: notes.length ? `${notes.length} note(s)` : 'No problems found', result: { notes } };
     },
   },
   {
     id: 'guide_get', title: 'Guides', category: 'discovery', mutates: false, scope: 'project:read',
-    description: 'The knowledge the in-app copilot works from. topic "workflow": the loop to follow. "craft": timing, easing, squash and overshoot numbers for THIS rig — read before animating. "tools": every edit tool with usage. "properties": every animatable property with range and meaning. "effects": layer effects and modifiers. "easing": easing names.',
+    description: 'The knowledge the in-app copilot works from. topic "workflow": the loop to follow. "craft": timing, easing, squash and overshoot numbers for THIS rig — read before animating. "tools": every edit tool with usage. "properties": every animatable property with range and meaning. "effects": layer effects and modifiers. "easing": easing names. "character": the whole text format of rule-based characters, on one page.',
     inputSchema: obj({ topic: { type: 'string', enum: Object.keys(GUIDES) } }, ['topic']),
     handler: (_s, a) => ({ summary: `Guide: ${a.topic}`, result: GUIDES[String(a.topic)]() }),
   },

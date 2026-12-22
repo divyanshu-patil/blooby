@@ -6,12 +6,12 @@ import { makeCurveLayer, makeTextLayer, nextName, writeValue } from './layers';
 import { bakeHandles, curveFromPath, curveToPath, type Curve, type CurvePoint } from './curve';
 import { onFonts } from './fonts';
 import {
-  addMascot as addMascotIn, copyLayers as copyLayersIn, pasteLayers as pasteLayersIn, LAYERS_MARK, type LayerClip, duplicateLayer as duplicateLayerIn, groupLayers as groupLayersIn, removeLayer, reorderLayer as reorderLayerIn,
+  startLayers, addFloaters as addFloatersIn, type FloaterOptions, addMascot as addMascotIn, copyLayers as copyLayersIn, pasteLayers as pasteLayersIn, LAYERS_MARK, type LayerClip, duplicateLayer as duplicateLayerIn, groupLayers as groupLayersIn, removeLayer, reorderLayer as reorderLayerIn,
   saveMascotTemplate as saveMascotTemplateIn, applyScaleAsBase as applyScaleAsBaseIn, setRole as setRoleIn, moveInto as moveIntoIn, showLayerIn as showLayerInIn, ownLayer, pinLimb as pinLimbIn, curveToHose as curveToHoseIn, pinLimbPoint as pinLimbPointIn, setFaceRole as setFaceRoleIn,
   setAppearance as setAppearanceIn, setAttachment as setAttachmentIn, setMorph, topZ, ungroupLayer as ungroupLayerIn,
   type AppearanceRange, type AttachMode, type ReorderTo,
 } from './layers';
-import { baseRig, faceOf, laneOf, laneOfMascot, makeFace, mascotOf, type MascotKind } from './mascot';
+import { faceOf, laneOf, laneOfMascot, makeFace, mascotOf, type MascotKind } from './mascot';
 import { applyEyeAction as applyEyeActionIn, applySquish as applySquishIn } from './squish';
 import { applyPose as applyPoseIn } from './poses';
 import { presetTargets } from './defaults';
@@ -27,6 +27,7 @@ import { migrateProject, SCHEMA_VERSION } from './migrate';
 import { packProject } from './presetRefs';
 import type { Block, CurveType, EasingCurve, Emitter, Expression, InputValue, KeyValue, Modifier, Preset, Project, Rig, RigNode, SmCondition, SmInput, SmTransition, TextStyle, Timeline, Track, Transition, Vec2 } from './types';
 import { activeTimeline, CAMERA_ID, rigOf, switchTimeline } from './types';
+import { film, lengthOf } from '../puppet/frames';
 
 const STORAGE_KEY = 'blooby.project.v1';
 const HISTORY_LIMIT = 80;
@@ -84,6 +85,8 @@ export interface Editor {
   stateTransition: { fromRig: Rig; durationMs: number; easing: EasingCurve; startedAtMs: number } | null;
 
   commit: (fn: (p: Project) => void, label?: string) => void;
+  /** Sets the project's rule-based character: the whole text of a .bloobypuppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step. */
+  setPuppet: (text: string | null, label?: string) => void;
   /** replace the whole document as ONE undoable step — how a copilot run is reverted or reapplied */
   restoreProject: (p: Project, label?: string) => void;
   railTab: RailTab;
@@ -148,6 +151,8 @@ export interface Editor {
 
   /** A new mascot — a look, or a saved one by template id — selected. Returns its body id. */
   addMascot: (kind: MascotKind | { templateId: string }, opts?: { name?: string; x?: number; y?: number }) => string;
+  /** Shapes that spring out from behind a mascot and float round it, as a group you can tune together or one by one. Returns the group's id. */
+  addFloaters: (opts?: FloaterOptions) => string;
   /** make a layer its mascot's face (any shape or group), or an ordinary layer again */
   setFaceRole: (nodeId: string, on: boolean) => void;
   /** where a node sits in the state editor's graph (a state id, or ANY_STATE) */
@@ -509,6 +514,18 @@ export const useEditor = create<Editor>((set, get) => ({
     });
   },
 
+  // the text is all that changes, so nothing is copied: a drag writes it sixty times a second
+  setPuppet(text, label = '') {
+    const { project, past, lastLabel, lastAt } = get(), now = Date.now(), next = { ...project };
+    if (text === null) delete next.puppet;
+    else {
+      next.puppet = text;
+      fitCharacter(next);
+    }
+    autosave(next);
+    set({ project: next, past: label !== '' && label === lastLabel && now - lastAt < 700 ? past : [...past, project].slice(-HISTORY_LIMIT), future: [], lastLabel: label, lastAt: now });
+  },
+
   restoreProject(p, label = 'restore') {
     const { project, past } = get();
     autosave(p);
@@ -813,6 +830,13 @@ export const useEditor = create<Editor>((set, get) => ({
       if (tpl) id = addMascotIn(p, tpl, opts);
     });
     if (id) set({ selection: [id], selectedBlockId: null });
+    return id;
+  },
+
+  addFloaters(opts) {
+    let id = '';
+    get().commit((p) => { id = addFloatersIn(p, opts); });
+    set({ selection: [id] });
     return id;
   },
 
@@ -1168,7 +1192,7 @@ export const useEditor = create<Editor>((set, get) => ({
     const base = name?.trim() || `Timeline ${project.timelines.length + 1}`;
     const tl = makeTimeline(uniqueName(base, project.timelines.map((t) => t.name)));
     // a new timeline starts with the base mascot only; copyLayers brings every layer along
-    tl.rig = opts?.copyLayers ? structuredClone(project.rig) : baseRig(project.rig);
+    startLayers(project, tl, !!opts?.copyLayers);
     get().commit((p) => { p.timelines.push(tl); switchTimeline(p, tl.id); });
     // the same reset switching to an existing timeline does. Without it a clip and an
     // emitter from the OLD timeline stayed selected, so the clip inspector described
@@ -1625,6 +1649,7 @@ export const useEditor = create<Editor>((set, get) => ({
 
   loadProject(p, galleryId) {
     const next = { ...defaultProject(), ...migrate(p) };
+    if (next.puppet !== undefined) fitCharacter(next);
     setActiveId(galleryId ?? uidGallery());
     autosave(next);
     set({ project: next, past: [], future: [], selection: [], playhead: 0, selectedBlockId: null, selectedEmitterId: null, selectedTrackId: null, inputs: {}, previousTimelineId: null, pendingStateChange: null, stateTransition: null, activeLane: '' });
@@ -1634,6 +1659,13 @@ export const useEditor = create<Editor>((set, get) => ({
 
 // a face arriving changes how text is laid out, and nothing else would tell React
 onFonts(() => useEditor.setState((s) => ({ fontsVersion: s.fontsVersion + 1 })));
+
+/** The canvas and the length of a project are its character's. */
+function fitCharacter(p: Project) {
+  const { puppet } = film(p.puppet!), ms = lengthOf(puppet, {});
+  p.composition = { width: puppet.size[0], height: puppet.size[1] };
+  if (activeTimeline(p).timelineDurationMs !== ms) p.timelines = p.timelines.map((t) => (t.id === p.activeTimelineId ? { ...t, timelineDurationMs: ms } : t));
+}
 
 function upsertKeyframe(track: Track, time: number, value: KeyValue) {
   const existing = track.keyframes.find((k) => Math.abs(k.time - time) < 1);

@@ -24,7 +24,7 @@ export function BarChart<T extends Series>({ series, bars, label }: {
   return (
     <div>
       <div className="chart-total">
-        <span className="chart-num">{total.toLocaleString()}</span> {label} in this period
+        <span className="chart-num">{total.toLocaleString()}</span> {total === 1 ? label.replace(/s$/, '') : label} in this period
         {bars.length > 1 && <span className="chart-legend">{bars.map((b) => <span key={b.key} data-tone={b.tone ?? 'ink'}>{b.name}</span>)}</span>}
       </div>
       <div className="chart" role="img" aria-label={`${total} ${label} over ${series.length} days`}>

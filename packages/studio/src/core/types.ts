@@ -306,10 +306,19 @@ export interface RigNode {
   curve?: { type: CurveType };
   /** drawn in the editor as a guide, left out of every export — a path text follows */
   guide?: boolean;
+  /**
+   * How this one layer differs from the rest of the floating ring its group runs (the `ring`
+   * modifier): multipliers of the group's own numbers, plus an angle and a delay added to them —
+   * so the group's dials still move all of them, and each keeps its own character.
+   */
+  ring?: Partial<Record<RingItemKey, number>>;
 }
 
+export type RingItemKey = 'distance' | 'angle' | 'spin' | 'pulse' | 'delay' | 'stiffness' | 'damping';
+
 /** Every outline core/path.ts can generate. `custom` is what hand-editing produces. */
-export type ShapeKind = 'circle' | 'pill' | 'rect' | 'polygon' | 'star' | 'pebble' | 'capsule' | 'roundedRect' | 'blob' | 'octopus';
+export type ShapeKind = 'circle' | 'pill' | 'rect' | 'polygon' | 'star' | 'pebble' | 'capsule' | 'roundedRect' | 'blob' | 'octopus'
+  | 'flower' | 'softStar' | 'clover' | 'burst' | 'sunburst';
 
 export type BlendMode = 'normal' | 'screen' | 'multiply' | 'overlay' | 'add' | 'difference';
 export type EffectKind = 'glow' | 'blur' | 'shadow' | 'rgbSplit' | 'slices' | 'scanlines' | 'flicker' | 'jitter' | 'echo' | 'goo' | 'wave' | 'outline' | 'grain' | 'hueShift';
@@ -342,7 +351,12 @@ export type EasingCurve =
   | { type: 'linear' }
   /** `hold` keeps the value until the next keyframe and then cuts — a shape switch */
   | { type: 'preset'; name: 'easeIn' | 'easeOut' | 'easeInOut' | 'bounce' | 'elastic' | 'hold' | 'spring' | 'anticipate' | 'overshoot' }
-  | { type: 'bezier'; p1: Vec2; p2: Vec2 };
+  | { type: 'bezier'; p1: Vec2; p2: Vec2 }
+  /** a real spring, in real time between the two keys: the numbers an app's own springs take */
+  | { type: 'spring' } & Spring;
+
+/** stiffer is faster; less damping overshoots more. 210 / 20 / 1 passes its target by 5%. */
+export interface Spring { stiffness: number; damping: number; mass?: number }
 
 /** A string value is an SVG path `d` — see core/path.ts, which morphs between two. */
 export type KeyValue = number | ColorStop | Vec2 | string;
@@ -414,6 +428,10 @@ export const MODIFIERS = {
   jelly: { label: 'Jelly', maxFrequency: 8, defaults: { amount: 100, frequency: 4, amplitude: 70, phase: 0 },
     blurb: 'Soft-body deformation: the outline stretches with speed, splats flat on impact and wobbles back.',
     help: 'Soft body on a MASCOT or shape: its OUTLINE deforms from its own vertical motion \u2014 stretched when moving fast, flattened and widened at the bottom when it lands (volume kept), then wobbles. amplitude 20-100 (strength), frequency 3-6 Hz (wobble).' },
+  ring: { label: 'Floating ring', maxFrequency: 3,
+    defaults: { amount: 100, frequency: 0.1, amplitude: 200, phase: 0, spin: 72, pulse: 15, pulseHz: 0.6, sway: 12, staggerMs: 50, stiffness: 210, damping: 20, mass: 1 },
+    blurb: 'Shapes spring out from the middle one after another, then circle it, each turning and pulsing on its own beat.',
+    help: 'Floats a GROUP\'s layers in a ring round it: they spring out from the middle one after another, then circle, spin and pulse. add_floaters makes the shapes, the group and this in one call. frequency laps a second (0.1 = one in 10s, negative runs anticlockwise), amplitude the distance out in px. Tune it with set_property on the group (fx.spin, fx.pulse, fx.sway, fx.staggerMs, fx.stiffness, fx.damping), one shape with ring.* on that shape.' },
 } as const;
 
 /** Which single property a pendulum swings. Rotation is the one that reads as a pendulum. */
@@ -448,6 +466,11 @@ export interface Modifier {
    */
   startMs?: number;
   endMs?: number;
+  /** ring only — see MODIFIERS.ring.defaults for what each reads as when absent. Turn of each layer,
+   *  °/s; size pulse, %; its beats a second; px it breathes in and out; ms between arrivals; the
+   *  spring each arrives on (stiffness 0: no arrival, they are simply there) */
+  spin?: number; pulse?: number; pulseHz?: number; sway?: number; staggerMs?: number;
+  stiffness?: number; damping?: number; mass?: number;
   /** walk only: a finished walk keeps the mascot where it got to until here (same clock as
    *  startMs) instead of for the rest of its scope — how a walk inside a longer sequence ends */
   holdUntilMs?: number;
@@ -899,6 +922,9 @@ export interface Project {
   importedAnimations?: Record<string, unknown>;
   /** mascots saved for reuse from "+ Mascot" */
   mascotTemplates?: MascotTemplate[];
+  /** a rule-based character, as the text of its .bloobypuppet file (src/puppet/doc.ts). A project that has
+   *  one is that character: every picture and export of it is the puppet, not the rig above. */
+  puppet?: string;
 }
 
 export const CAMERA_ID = '__camera';

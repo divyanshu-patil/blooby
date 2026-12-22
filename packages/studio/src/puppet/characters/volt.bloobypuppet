@@ -1,0 +1,156 @@
+// Volt, a robot with a rig: hips, knees, ankles, shoulders, elbows and wrists. The clips only move the hands
+// and feet; ik= works out the knees and elbows. Fills its battery with `progress`, and at 100 throws it, catches it and cheers.
+puppet Volt 480x720
+colors shell=#a5dbb9 shade=#7fc09a leaf=#3f7d58 deep=#2b5a3f ink=#1f2a24 visor=#22332a glow=#b9f5c8 amber=#ffb92e charge=#4fc47a glass=#fffdf6
+
+ground ellipse 210x20 at=0,330 fill=#1f2a24 o=.13
+bot group at=0,140 pivot=0,180
+  footB group at=-31,158 z=-4
+    bootB rect 70x34 r=18,20,8,8 at=11,10 fill=leaf
+      soleB rect 76x11 r=5 at=2,14 fill=ink
+    cuffB rect 34x17 r=7 at=0,-6 fill=deep
+  footF group at=31,158 z=-2
+    bootF rect 70x34 r=18,20,8,8 at=11,10 fill=leaf
+      toeF rect 34x34 r=6,20,8,4 at=18,0 fill=shell mask=^
+      soleF rect 76x11 r=5 at=2,14 fill=ink
+    cuffF rect 36x17 r=7 at=0,-6 fill=deep
+  torso group at=0,-34 pivot=0,100
+    thighB rect 30x78 r=15 at=-28,130 pivot=0,-24 fill=shade z=-3
+      shinB rect 26x74 r=13 at=0,48 pivot=0,-24 fill=shade ik=footB
+      kneeB ellipse 31x31 at=0,24 fill=deep
+        capB ellipse 13x13 fill=shade
+    thighF rect 32x80 r=16 at=28,130 pivot=0,-24 fill=shell z=-1
+      shinF rect 28x74 r=14 at=0,48 pivot=0,-24 fill=shell ik=footF
+        stripeF rect 28x9 r=0 at=0,8 fill=shade mask=^
+      kneeF ellipse 34x34 at=0,24 fill=leaf
+        capF ellipse 14x14 fill=shell
+    hips rect 116x50 r=14,14,25,25 at=0,96 fill=deep z=-1
+    neck rect 60x40 r=8 at=2,-34 fill=deep
+    armL rect 30x82 r=15 at=-88,34 pivot=0,-26 fill=shade z=-1 twin=armR
+      foreL rect 28x80 r=14 at=0,52 pivot=0,-26 fill=shell ik=handL,-1
+        ringL rect 28x9 r=0 at=0,8 fill=shade mask=^
+      elbowL ellipse 32x32 at=0,26 fill=leaf
+        capL ellipse 13x13 fill=shell
+    body rect 176x136 r=46,46,40,40 at=0,38 fill=shell
+      belly rect 176x34 r=0 at=0,56 fill=shade mask=^
+    padL ellipse 46x46 at=-86,10 fill=leaf twin=padR
+      boltL ellipse 17x17 fill=shell
+    head group at=6,-30 pivot=0,0 z=1 look=3,2,4 lag=260,17,10
+      use antennae y=-138 gap=84 h=56 color=deep ball=amber size=28
+      earL rect 26x58 r=12 at=-112,-74 fill=leaf z=-1 look=-3,0 twin=earR
+      skull rect 220x152 r=62 at=0,-74 fill=shell
+        chin rect 220x34 r=0 at=0,66 fill=shade mask=^
+      visor rect 172x98 r=42 at=8,-74 fill=visor look=5,3
+        use dots x=4 y=-8 gap=70 size=24 ink=glow
+        mouth arc 30x11 at=4,24 line=glow,6 look=3,2
+        yell drop 32x26 taper=-.2 at=4,28 fill=glow o=0 look=3,2
+    carry group at=6,60 z=2
+      battery group at=0,0
+        cap rect 20x38 r=7 at=98,0 fill=ink
+        case rect 184x86 r=24 at=0,0 fill=ink
+        well rect 164x66 r=15 at=0,0 fill=glass
+          low rect 164x66 at=0,0 fill=amber mask=^ drive=progress,x,-164,0
+          full rect 164x66 at=0,0 fill=charge mask=^ drive=progress,x,-164,0;progress,o,0,1,1
+      handL group at=-92,36 rot=72 twin=handR
+        fingA rect 14x32 r=7 at=-12,-25 rot=-8 fill=leaf
+        fingB rect 14x35 r=7 at=1,-28 fill=leaf
+        fingC rect 14x31 r=7 at=14,-24 rot=9 fill=leaf
+        palm rect 42x34 r=15 at=1,-8 fill=leaf
+        thumb rect 14x27 r=7 at=22,-10 rot=44 fill=deep
+        wristL rect 32x15 r=6 at=0,6 fill=deep
+sparks group at=0,-90
+  sp1 star 60x60 n=4 depth=.62 r=3 at=0,0 fill=amber o=0
+  sp2 star 42x42 n=4 depth=.62 r=3 at=0,0 fill=leaf o=0
+  sp3 star 60x60 n=4 depth=.62 r=3 at=0,0 fill=charge o=0
+  sp4 star 42x42 n=4 depth=.62 r=3 at=0,0 fill=amber o=0
+  sp5 star 60x60 n=4 depth=.62 r=3 at=0,0 fill=amber o=0
+  sp6 star 42x42 n=4 depth=.62 r=3 at=0,0 fill=charge o=0
+  sp7 star 60x60 n=4 depth=.62 r=3 at=0,0 fill=leaf o=0
+  sp8 star 42x42 n=4 depth=.62 r=3 at=0,0 fill=amber o=0
+
+input progress 0..100 spring=140,22
+blink every=2..4.5
+
+pose watch eye*.blink=0
+pose joy eye*.shape=happy mouth.o=0 yell.o=1
+
+clip walk 800 loop
+  footF.x=36@0,-36@400/linear,36@800/io
+  footF.y=0@0,0@400,-40@590/out,0@800/in
+  footF.rot=-16@0,0@70/out,0@330,26@430,14@600,-16@800
+  footB.x=-36@0,36@400/io,-36@800/linear
+  footB.y=0@0,-40@190/out,0@400/in,0@800
+  footB.rot=18@0,26@30,14@200,-16@400,0@470/out,0@730,18@800
+  torso.y=4@0,11@80/out,-4@280/io,4@400/in,11@480/out,-4@680/io,4@800/in
+  torso.rot=2.5@0,-1.5@400,2.5@800
+  carry.y=0@0,6@130,-5@330,0@400,6@530,-5@730,0@800
+  carry.rot=-2@0,2@400,-2@800
+  ground.s=1@0,.95@280,1@400,.95@680,1@800
+
+clip toss 1660
+  handL.x=0@0,0@300,-62@460/out,-62@1160,0@1300
+  handL.y=0@0,0@300,-134@460/out,-128@800,-128@1160,0@1300
+  handL.rot=0@0,0@300,-90@460/out,-84@1160,0@1300
+  handR.x=0@0,0@300,62@460/out,62@1160,0@1300
+  handR.y=0@0,0@300,-134@460/out,-128@800,-128@1160,0@1300
+  handR.rot=0@0,0@300,90@460/out,84@1160,0@1300
+  eye*.y=0@0,0@300,-14@560/out,-14@900,4@1300,0@1600
+  torso.y=0@0,30@260/out,-6@420/out,0@640,0@1240,30@1370/out,-3@1520/out,0@1660
+  footF.rot=0@0,0@330,12@420/out,0@640,0@1660
+  footB.rot=0@0,0@330,12@420/out,0@640,0@1660
+  battery.y=0@0,0@260,-356@800/out,0@1300/in
+  battery.rot=0@0,0@280,360@1290/linear,0@1300/hold
+  carry.y=0@0,10@260/out,-24@420/out,-10@700,-10@1240,12@1360/out,-4@1520/out,0@1660
+  look.y=0@0,.4@240,-1@600,-1@900,.6@1300,0@1660
+  head.rot=0@0,-5@640,0@1300
+  mouth.o=1@0,0@400/hold,0@1660/hold
+  yell.o=0@0,1@400/hold,1@1660/hold
+
+clip cheer 1400 loop
+  bot.y=0@0,0@160,-52@400/out,0@640/in,0@1400
+  torso.y=0@0,24@150/out,-8@330/out,0@460,26@700/out,0@900/back,0@1400
+  footF.x=0@0,0@180,12@380/out,0@620,0@1400
+  footF.y=0@0,0@180,-20@400/out,0@620/in,0@1400
+  footF.rot=0@0,24@260,30@400,-8@600,0@680,0@1400
+  footB.x=0@0,0@180,-12@380/out,0@620,0@1400
+  footB.y=0@0,0@180,-28@400/out,0@620/in,0@1400
+  footB.rot=0@0,24@260,34@400,-8@600,0@680,0@1400
+  ground.s=1@0,1@160,.8@400/out,1@640/in,1@1400
+  carry.y=0@0,6@140,-14@400/out,8@680,0@880,0@1400
+  head.rot=0@0,6@400,-4@760,0@1100,0@1400
+
+clip burst 1400 loop
+  sp1.x=0@0,-190@700/out,-200@1400
+  sp1.y=0@0,-60@700/out,-30@1400
+  sp1.o=0@0,1@80,1@600,0@1000,0@1400
+  sp1.rot=0@0,120@1400
+  sp2.x=0@0,-120@700/out,-126@1400
+  sp2.y=0@0,-140@700/out,-110@1400
+  sp2.o=0@0,1@80,1@600,0@1000,0@1400
+  sp3.x=0@0,-40@700/out,-42@1400
+  sp3.y=0@0,-176@700/out,-150@1400
+  sp3.o=0@0,1@80,1@600,0@1000,0@1400
+  sp3.rot=0@0,-120@1400
+  sp4.x=0@0,46@700/out,50@1400
+  sp4.y=0@0,-150@700/out,-120@1400
+  sp4.o=0@0,1@80,1@600,0@1000,0@1400
+  sp5.x=0@0,124@700/out,130@1400
+  sp5.y=0@0,-150@700/out,-120@1400
+  sp5.o=0@0,1@80,1@600,0@1000,0@1400
+  sp5.rot=0@0,120@1400
+  sp6.x=0@0,196@700/out,204@1400
+  sp6.y=0@0,-60@700/out,-30@1400
+  sp6.o=0@0,1@80,1@600,0@1000,0@1400
+  sp7.x=0@0,200@700/out,208@1400
+  sp7.y=0@0,50@700/out,90@1400
+  sp7.o=0@0,1@80,1@600,0@1000,0@1400
+  sp7.rot=0@0,-120@1400
+  sp8.x=0@0,-196@700/out,-204@1400
+  sp8.y=0@0,56@700/out,96@1400
+  sp8.o=0@0,1@80,1@600,0@1000,0@1400
+
+state walking play=walk mix=220
+state tossing pose=watch play=toss then=cheering mix=140
+state cheering pose=joy play=cheer,burst mix=100 emit=celebrate
+on progress>=100 in walking -> tossing
+on progress<100 in tossing|cheering -> walking

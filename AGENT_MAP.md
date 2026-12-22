@@ -76,12 +76,17 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   (types.ts — parks/unparks rigs). Draw/export another state with `asTimeline(p,id)` / `rigOf(p,tl)`, never
   `{...p, activeTimelineId}` (that would pair its tracks with the wrong layers). New timeline = the first mascot only
   (`baseRig`; `emptyRig`, rootId '' until `addMascot`, is the fallback); `addTimeline(name,{copyLayers})`, `duplicateTimeline`.
-  Copilot `add_timeline` copies layers unless `copyLayers:false`. Migration 11 gave old timelines copies.
+  Copilot `add_timeline` copies layers unless `copyLayers:false`. Both go through `layers.startLayers`, which brings the
+  whole-state ranges along too: without them a copied `ranged` layer is in the new state and never on screen. Migration 11 gave old timelines copies.
 - Layer ops in layers.ts touch only the active timeline's tracks; `showLayerIn(...,'everywhere')` copies
   the layer into every other timeline's rig.
 - Visibility per timeline: `appearanceAt(tl,node,t)` — no entry → visible unless `node.ranged`.
   A range touching its scope's start/end is stored WITHOUT that number (`layers.openEnded`) so it follows the clip/timeline
   length; `setAppearance(null)` = Reset → a ranged layer gets one open whole-timeline range (never zero, which hides it).
+- Floating shapes = `addFloaters` → a world `group` + a `ring` modifier on it. `scene.ts floatRing` moves the group's children
+  (index = place and arrival order), times each child's `node.ring`; it writes flatOffset/scale/rotation, so a child's own keys add on top.
+  A timeline-scoped ring is left out of clip-seam blends. Spring = `EasingCurve {type:'spring'}` / `easing.ts springAt`, in real ms.
+- Badge shapes (flower, softStar, clover, burst, sunburst) = `BADGES` in path.ts; also `MASCOT_KINDS`.
 - `core/layers.ts` = every layer op (store + copilot both call it). `removeLayer` cleans
   tracks/appearances/links in the active timeline (the others have their own layers).
 - NEW layers are owned by the active state: `ownLayer()` (store.addLayer + copilot add_*)
@@ -138,7 +143,32 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   caps), `workspace.ts` (cached session per user+project, saved before every mutating call answers, `sync` vs stored version,
   proposals), `auth.service.ts`. Open project/run/jobs/proposals/live feed are in `utils/sharedState.ts` (Redis or memory), so
   any instance serves any call — same code on Render and Vercel. Undo/checkpoints/transactions stay per instance.
+- `blooby` (packages/cli) signs in through the same OAuth and calls `project_pull` / `project_push` (host.ts) through `invoke`:
+  whole documents, never the "open project", push is compare-and-set on the version the file came from. Which file is
+  which project is remembered in the person's config folder (`links.json`), not in the document.
 - Editor: `useMcpLive` polls `/api/mcp/live`; CloudEditor adopts a newer AI save via `useAutosave().adoptRemote`.
+
+## Blooby Puppet (packages/studio/src/puppet/)
+- `Project.puppet` (text) → `parse` (doc.ts) → `compile` → `Doc` → `start`/`tick`/`markup` (runtime.js). Same path in the Studio,
+  the CLI, MCP renders and every export; exports carry `runtime.js` + the `Doc` as they are.
+- One `tick`: inputs (spring) → state machine per layer → pose + clip channels `[part, slot]` (−1 = an input, so clips move
+  `look`/`turn`) → rules (look, swing, lag, limit, aim, drive) → matrices → pins and hoses → `st.d` (outlines) and `st.m`.
+- Twins (`twin=eyeR`) are made in compile, not in the document. `names(p)` lists them, `baseOf` finds the part one mirrors,
+  `targets` resolves `eye*` / `a+b`. Any edit that removes or renames a part goes through `forget` / `renamePart` so nothing
+  is left pointing at a name that is gone.
+- `ik=hand` on the lower bone makes it and its parent reach `hand` (`tick`, after the rules, parents first). The hand hangs from the body, never from
+  the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach.
+- A `hose` with `thick=a,b` is a filled limb (`hose` → `limb` in `runtime.js`): always the same number of points, so it exports as one shape. `side=±2` is an arm:
+  the bow flips from outside to below as the hand rises, passing through straight.
+- Eyes shut as one outline: variants `/happy` and `/shut` are `arc … thick=` (16 pieces, as an ellipse is split into, so the lids meet evenly) and `blink=shut[,colour]`
+  is a weight on them, taken only from what a pose has left (`tick`). `kits.ts` has them; never fade an eye out over a line.
+- Gaze: `point()` measures from the parts that blink; those (and what is on them) take `look` at once, every other part has `late: 1` and takes it
+  through a second spring (`st.late`), for `look=` and `drive=look.x`. A character where nothing blinks has one spring, as before.
+- `nodesToPath` rounds corners beside curves too (`fit` is measured along the curve). A pen handle that doubles back is reported by `review.ts`, not corrected.
+- `hover` and `press` exist as inputs only when something asks for them (`compile` → `asks`). dotLottie sets them with PointerEnter/Exit/Down/Up.
+- Reduced motion: `settle` runs it to where it stops and shows that; web and React Native both.
+- Words are outlines (`shape.ts lettering`), so a font must be loaded first: `ensureFonts` / CLI `loadFonts`; `film` forgets its frames when one lands.
+- Agent reports: CLI `report.ts` or MCP `report_issue` → `POST /api/reports` (no account, rate-limited) → `agent_reports` → admin Reports.
 
 ## Latency (why the API is shaped this way)
 - One round trip to the Supabase pooler measures ~580ms from the deployment; an S3 GET ~270ms;
@@ -175,7 +205,7 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   via `sceneAt` + `MascotThumb` (same renderer as the editor).
 
 ## UI conventions added
-- Design system: DESIGN.md (M3 Expressive, #FBBF79 — a light fill; strokes use --accent). Right rail = Design, Effects, Eyes, States, AI
+- Design system: DESIGN.md (dark, #FBBF79 as the one warm mark). Right rail = Design, Effects, Eyes, States, AI
   (`railTab` 'ai' and 'mcp' both show the AI tab, with a Copilot / Connect AI apps switch). Inspector
   order: Transform → Fill → content (text/curve/rig/limb/shape) → Stroke → Effects → "More options"
   (nested folds). Project-file actions live in Editor.tsx `MoreMenu`. `Panel fold={{storageKey}}`

@@ -56,11 +56,18 @@ async function gzipBody(body: string): Promise<{ body: BodyInit; encoding?: stri
  * A file the API pointed at rather than sent — a project's JSON in the bucket, behind a
  * presigned link. It carries its own auth in the query string, so no header of ours may
  * ride along, and the browser inflates the gzipped object on its own.
+ *
+ * `onBytes` hears how much has arrived, inflated: compare it with the row's `sizeBytes`, never
+ * with Content-Length, which is the size of the gzip.
  */
-export async function fetchDataUrl<T>(url: string): Promise<T> {
+export async function fetchDataUrl<T>(url: string, onBytes?: (n: number) => void): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) throw new ApiError(res.status, "Could not load this project's data.");
-  return (await res.json()) as T;
+  if (!onBytes || !res.body) return (await res.json()) as T;
+  let n = 0;
+  return (await new Response(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, out) { onBytes(n += chunk.byteLength); out.enqueue(chunk); },
+  }))).json()) as T;
 }
 
 async function request<T>(

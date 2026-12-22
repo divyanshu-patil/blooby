@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router';
 import {
-  Avatar, BloobyMark, EmptyState, GoogleMark, Icon, LegalPage, Shell, auth, consumeAuthError, startTour,
+  Avatar, EmptyState, FrontDoor, GoogleMark, Icon, LegalPage, Opening, Shell, auth, consumeAuthError, startTour,
   startTourWhenReady, usePageViews, useSession,
   type DriveStep, type NavGroup, type SessionUser,
 } from '@blooby/studio';
@@ -11,6 +11,7 @@ import { Mcp } from './features/Mcp';
 import { Users } from './features/Users';
 import { Projects } from './features/Projects';
 import { Moderation } from './features/Moderation';
+import { Reports } from './features/Reports';
 import { OfficialEditor } from './features/OfficialEditor';
 import { Splashscreens } from './features/Splashscreens';
 import { Copilot } from './features/Copilot';
@@ -33,6 +34,7 @@ const NAV: NavGroup[] = [
     { id: '/splashscreens', label: 'Splashscreen', glyph: '◐', icon: 'splash' },
   ] },
   { title: 'System', items: [
+    { id: '/reports', label: 'Reports', glyph: '⚑', icon: 'flag' },
     { id: '/copilot', label: 'Copilot', glyph: '◇', icon: 'bot' },
   ] },
 ];
@@ -46,6 +48,7 @@ const ADMIN_TOUR: DriveStep[] = [
   { element: '[data-tour="/community"]', popover: { title: 'Community review', description: 'Submissions from users. Approve to publish, or reject with a reason the creator sees. Nothing is deleted — statuses keep the history.' } },
   { element: '[data-tour="/editor"]', popover: { title: 'Editor', description: 'The same editor users have. Build an animation, then publish it as official content or save it as a splashscreen.' } },
   { element: '[data-tour="/splashscreens"]', popover: { title: 'Splashscreen', description: 'Publish the animation everyone sees when the app opens. Only one is live at a time, and swapping it needs no redeploy.' } },
+  { element: '[data-tour="/reports"]', popover: { title: 'Reports', description: 'What AI agents could not do with Blooby, from the command line and over MCP: what they wanted, what happened, what they did instead. Mark one as done once it is dealt with.' } },
   { element: '[data-tour="/copilot"]', popover: { title: 'Copilot', description: 'Ollama Cloud keys for the AI copilot, rotated across on failure, and the switch for whether users may use their own instead. Keys live here rather than in an environment variable, so rotating one is not a redeploy.' } },
 ];
 
@@ -53,7 +56,7 @@ export function App() {
   const { user, ready, isAdmin } = useSession();
   usePageViews(useLocation().pathname, 'admin');
 
-  if (!ready) return <main className="auth"><p className="state-note">Loading…</p></main>;
+  if (!ready) return <main className="app-opening"><Opening label="Just a moment…" tip={false} /></main>;
 
   return (
     <Routes>
@@ -75,6 +78,7 @@ export function App() {
           <Route path="/projects" element={<Projects />} />
           <Route path="/community" element={<Moderation />} />
           <Route path="/splashscreens" element={<Splashscreens />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/copilot" element={<Copilot />} />
           <Route path="/emails" element={<Mail />} />
         </Route>
@@ -182,20 +186,17 @@ function SignIn() {
   };
 
   return (
-    <main className="auth">
-      <div className="auth-inner">
-        <div className="auth-brand"><BloobyMark size={28} /><span>blooby admin</span></div>
-        <div className="auth-card">
-          <h1 className="auth-title">Sign in</h1>
-          <p className="auth-sub">This area is restricted to administrators.</p>
-          <button className="auth-oauth" onClick={() => void signIn()} disabled={busy}>
-            <GoogleMark />
-            {busy ? 'Taking you to Google…' : 'Continue with Google'}
-          </button>
-          {error && <p className="auth-msg" data-tone="bad">{error}</p>}
-        </div>
+    <FrontDoor brand="blooby admin" mood={error ? 'cross' : busy ? 'happy' : 'calm'} line="The back office." note="People, projects, reviews and what everyone sees first.">
+      <div className="auth-card">
+        <h1 className="auth-title">Sign in</h1>
+        <p className="auth-sub">This area is restricted to administrators.</p>
+        <button className="auth-oauth" onClick={() => void signIn()} disabled={busy}>
+          <GoogleMark />
+          {busy ? 'Taking you to Google…' : 'Continue with Google'}
+        </button>
+        {error && <p className="auth-msg" data-tone="bad" role="alert">{error}</p>}
       </div>
-    </main>
+    </FrontDoor>
   );
 }
 

@@ -72,7 +72,7 @@ const LINE_CAP = { butt: 1, round: 2, square: 3 } as const;
 const LINE_JOIN = { miter: 1, round: 2, bevel: 3 } as const;
 
 /** Drop every frame a straight line between its neighbours already predicts. */
-function reduce(frames: Vec[], eps: number): number[] {
+export function reduce(frames: Vec[], eps: number): number[] {
   const n = frames.length;
   if (n <= 2) return frames.map((_, i) => i);
   const keep = [0];
@@ -103,7 +103,7 @@ const same = (frames: Vec[]) =>
  * a layer that vanishes on one frame and comes back somewhere else was drawn sliding from
  * the old spot to the new one, half faded in, for a split second.
  */
-function prop(frames: Vec[], eps: number, startFrame: number, cuts: number[] = []) {
+export function prop(frames: Vec[], eps: number, startFrame: number, cuts: number[] = []) {
   if (same(frames)) return { a: 0, k: frames[0].length === 1 ? frames[0][0] : frames[0] };
   const hold = new Set(cuts);
   const keep = [...new Set([...reduce(frames, eps), ...cuts.flatMap((i) => [i, i + 1])])].sort((a, b) => a - b);

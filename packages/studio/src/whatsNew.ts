@@ -38,6 +38,101 @@ const step = (element: string, title: string, description: string): DriveStep =>
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.22',
+    date: '22 December 2026',
+    title: 'Blooby Puppet: characters that look back',
+    items: [
+      {
+        id: 'character-studio', surface: 'dashboard',
+        title: 'Characters made of layers, each with a rule of its own',
+        body: 'New project now asks which kind: Blooby Classic, the round mascot with ready-made animations, or Blooby Puppet, a character of your own on an empty stage. Draw parts with real shape tools, down to a radius for every corner, a pen and points you can drag. Then give each part a rule: how far it goes with the gaze, how it trails behind, swings, stops, blinks, or follows a number from your app. Animate clips and poses with keys and curves, wire up the states, and try it alive at any moment. A step-by-step tour comes with it.',
+        tour: [step('new-project', 'Start one', 'Choose Blooby Puppet, name it and create.')],
+      },
+      {
+        id: 'examples', surface: 'dashboard',
+        title: 'Finished characters to take apart',
+        body: 'Examples in the sidebar holds eleven, from bearded Bram to Volt the robot, alive and watching your pointer. Three of them play a whole scene: Mika pulls a rabbit out of her hat, Dex drops the beat, Suki eats her ramen. Open one and it becomes a copy in your projects: change anything.',
+      },
+      {
+        id: 'studio-look', surface: 'dashboard',
+        title: 'One dark room for all of Blooby',
+        body: 'The dashboard, both editors, sign in and the rest now share the character Studio’s look: dark, tighter and quieter, so the character is the brightest thing on the screen. Opening a project shows how far it really is.',
+      },
+      {
+        id: 'character-rig', surface: 'editor',
+        title: 'Handles on every joint',
+        body: 'In a character, Rig shows each joint on the stage. Drag one to move the part and everything it carries, turn it with the round arrow, and drag the joint itself to change what it turns about. A click takes the whole character; click again to go further in.',
+      },
+      {
+        id: 'character-pointer', surface: 'editor',
+        title: 'You decide how much it follows the mouse',
+        body: 'Pointer in a character’s Rig page turns following on or off, and sets how strongly, how far away and how quickly it looks. The same settings are in the code you export: a pointer prop in React and React Native, m.pointer() on a web page.',
+      },
+      {
+        id: 'character-words', surface: 'editor',
+        title: 'Words, hovers and glances in a character',
+        body: 'Draw words in any Google font; your app does not need the font. A state can wait for hover or press, with nothing to wire up. And clips and poses can move the gaze and turn the whole character like a card: pick nothing on the Animate page and look for Gaze and turn.',
+      },
+      {
+        id: 'character-pins', surface: 'editor',
+        title: 'Pin a beard, a cheek or a hat, and it stretches from there',
+        body: 'In a character, choose Pin (N) and click a shape at the points you want hold of. A pin can stay on another part, so the sides of a beard keep to the head, or trail, swing and be animated on its own while the outline stretches after it. Bram’s beard is made this way.',
+      },
+      {
+        id: 'character-reach', surface: 'editor',
+        title: 'Arms that bend by themselves',
+        body: 'Give a lower arm or a shin the IK rule and say which hand or foot it reaches for. Move the hand and the elbow finds its place; Flip bend turns it the other way. Volt the robot in Examples has two of each.',
+      },
+      {
+        id: 'character-limbs', surface: 'editor',
+        title: 'Soft arms and legs',
+        body: 'A hose can have a thickness now: give it a Start and an End width in Draw and it is one smooth limb from the shoulder to the hand, however it bends. Elbow says how much it turns in the middle, and “Like a left arm” keeps the elbow out at rest and low in a wave.',
+      },
+      {
+        id: 'character-eyes', surface: 'editor',
+        title: 'Eyes that curve shut',
+        body: 'A blink, a laugh and sleep now close the eye itself: the lids come together into one curve, instead of a flat eye that is swapped for a line. The Eyes and Dots kits do it by themselves; for your own, draw a second shape and pick it under Blink.',
+      },
+      {
+        id: 'character-gaze', surface: 'editor',
+        title: 'Characters turn to the pointer',
+        body: 'A character looks from its own eyes now, not from the middle of the picture, and notices a pointer that is close much sooner. The eyes go first and the head comes after them. Give a head a lean with the third number of its Look rule.',
+      },
+      {
+        id: 'character-deliver', surface: 'editor',
+        title: 'A character goes into your app alive',
+        body: 'Deliver turns a character into one small file for React Native, React or any web page, 55 to 75 KB (about 20 KB zipped) with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',
+      },
+      {
+        id: 'floating-shapes', surface: 'editor',
+        title: 'Shapes that spring out and float round your mascot',
+        body: 'Add a layer → Floating puts six bright shapes round your mascot: they pop out one after another, then circle, spin and pulse. Select the group and its card in Effects moves them all together, from the distance and the lap to the spring they arrive on. Select one shape and give it its own distance, spin, delay or spring. For the whole moment ready-made, place the new Thanks preset and change the word, or Thanks Loop to have it stay.',
+        tour: [
+          step('rail-left', 'Add floating shapes', 'Open Add a layer, then Floating.'),
+          step('tab-fx', 'Move them together', 'With the group selected, its Floating ring card has the distance, lap, pulse and spring.'),
+          step('tab-node', 'Or one at a time', 'Select a single shape and look for In the floating ring.'),
+        ],
+      },
+      {
+        id: 'badge-faces', surface: 'editor',
+        title: 'Five new faces: flower, soft star, clover, burst and sunburst',
+        body: 'Pick one when you add a mascot, or turn the one you have into it under Look in Design. They are in the shape picker for every other layer too, with a dial for how many points and how deep, and they morph into one another between keyframes.',
+        tour: [step('tab-node', 'Change its shape', 'Select the mascot and open Look.')],
+      },
+      {
+        id: 'spring-easing', surface: 'editor',
+        title: 'Springs you can tune',
+        body: 'Any keyframe can now leave on a real spring. Select a key, choose spring in its easing popover and set its stiffness, damping and mass: less damping bounces more, and it runs in real time however far away the next key is.',
+        tour: [step('curve', 'Pick spring', 'Its three numbers appear above the curve.')],
+      },
+      {
+        id: 'state-copy-keeps-layers', surface: 'editor',
+        title: 'A state the AI adds starts with every layer you can see',
+        body: 'Ask the copilot or a connected AI app for a “Happy” state and it now begins as a true copy of the one you are on. Before, a hat, glasses or a hand you had added was missing from the new state until you switched it back on in Layers.',
+      },
+    ],
+  },
+  {
     version: '2026.12.04',
     date: '4 December 2026',
     title: 'A front door for blooby',

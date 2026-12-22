@@ -3,7 +3,8 @@
  * showcase of presets (docs/readme/preset-*.gif, and the README's table between the
  * `showcase` markers), each played straight off the renderer and captioned from its own data.
  *
- *   pnpm --filter @blooby/api readme:hero        (needs ffmpeg on PATH for the GIF)
+ *   pnpm --filter @blooby/api readme:hero          (needs ffmpeg on PATH for the GIF)
+ *   pnpm --filter @blooby/api readme:hero thanks   only the pictures with that in their name
  *
  * A drawing of the editor's frame — layers, stage, inspector, timeline — around things that
  * are NOT drawn: the mascot on the stage is the real renderer's output (frameSvg), the layer
@@ -184,7 +185,9 @@ mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, 'editor.svg'), editor(STILL_MS));
 
 /** Render `n` frames of `svgAt` and encode them as one looping GIF. */
+const ONLY = process.argv.slice(2);
 function gif(file: string, width: number, svgAt: (ms: number) => string, dur: number, fps = FPS) {
+  if (ONLY.length && !ONLY.some((o) => file.includes(o))) return;
   const n = Math.round((dur / 1000) * fps);
   const frames = mkdtempSync(join(tmpdir(), 'readme-hero-'));
   for (let i = 0; i < n; i++) {
@@ -203,11 +206,11 @@ console.log('wrote docs/readme/editor.svg and editor.gif');
 
 // --- the showcase: the complex presets, each captioned with what it is made of ------------
 
-const SHOWCASE = ['p_cine_portal', 'p_cine_walk', 'p_cine_particles', 'p_cine_morph', 'p_cine_liquid', 'p_cine_glitch',
+const SHOWCASE = ['p_cr_thanks', 'p_cr_love', 'p_cr_dizzy', 'p_cine_portal', 'p_cine_walk', 'p_cine_particles', 'p_cine_morph', 'p_cine_liquid', 'p_cine_glitch',
   'p_cine_doodle', 'p_cine_title', 'p_cine_flip', 'p_friends', 'p_dance', 'p_txt_curved'];
 const SIDE = 300;
 
-const MODS: Record<string, string> = { shake: 'shake', follow: 'follow-through', jelly: 'jelly', walk: 'walk cycle', float: 'float', pendulum: 'pendulum', stretch: 'stretch' };
+const MODS: Record<string, string> = { shake: 'shake', follow: 'follow-through', jelly: 'jelly', walk: 'walk cycle', float: 'float', pendulum: 'pendulum', stretch: 'stretch', ring: 'floating shapes on springs' };
 /** What a preset is made of, read off its data: the systems its layers use, then its keyed properties. */
 function madeOf(p: Preset): { uses: string[]; keys: string[] } {
   const uses = new Set<string>();
@@ -234,7 +237,7 @@ const cells: string[] = [];
 for (const id of SHOWCASE) {
   const p = [...builtinPresets(), ...mascotKitPresets()].find((x) => x.id === id)!;
   const proj = presetPreviewProject(defaultProject(), p);
-  const file = `preset-${id.replace(/^p_(cine_|txt_)?/, '')}.gif`;
+  const file = `preset-${id.replace(/^p_(cine_|txt_|cr_)?/, '')}.gif`;
   // the frame as the renderer writes it: resvg cannot draw some of them nested in another <svg>
   gif(file, SIDE, (ms) => frameSvg(proj, ms, C.stage), p.durationMs, 15);
   const { uses, keys } = madeOf(p);

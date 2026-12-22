@@ -1,0 +1,254 @@
+import { pathBounds } from '../core/path';
+import { isGaze, targets, twinId, type Paint, type Part, type Puppet, type Test, type Value } from './doc';
+import type { Doc, DocNode, DocPart } from './runtime';
+import { cubics, isOpen, matched, shapePath, type Shape } from './shape';
+
+/**
+ * The document as the runtime wants it: names become numbers, twins become parts, a shape or a
+ * colour that changes becomes a weight, so all a player ever does is arithmetic.
+ */
+
+const SLOT: Record<string, number> = { x: 0, y: 1, rot: 2, s: 3, sx: 4, sy: 5, q: 6, o: 7, dash: 8, trim: 9, blink: 10 };
+const WEIGHTS = 11;
+const OPS = ['=', '!=', '>', '<', '>=', '<='];
+const r2 = (v: number) => Math.round(v * 100) / 100 || 0;
+type Full = Part & { /** the part it is the mirror image of */ mirrored?: string };
+
+/** Every part, with each twin written out as the mirror image it is, stacked right after the one it mirrors. */
+export function withTwins(p: Puppet): Full[] {
+  const out: Full[] = [...p.parts], has = (id: string) => p.parts.some((x) => x.id === id);
+  const kids = (id: string): Part[] => p.parts.filter((x) => x.parent === id).flatMap((x) => [x, ...kids(x.id)]);
+  for (const root of p.parts.filter((x) => x.twin)) {
+    const group = [root, ...kids(root.id)], made: Full[] = [], name = (id: string) => (group.some((x) => x.id === id) ? twinId(root, id) : id);
+    for (const x of group) {
+      if (has(twinId(root, x.id))) continue;
+      const other = (id?: string) => { if (!id || id === '^') return id; const own = name(id); if (own !== id) return own; const r = p.parts.find((y) => y.twin && (y.id === id || kids(y.id).some((z) => z.id === id))); return r ? twinId(r, id) : id; };
+      const side = (s: Shape): Shape => (s.kind === 'hose' ? { ...s, side: -(s.side ?? 1), tx: s.tx && -s.tx, target: other(s.target) } : { ...s, flip: !s.flip });
+      const neg = (prop: string, v: number) => (prop === 'x' || prop === 'rot' ? -v : v);
+      const y: Full = structuredClone({ ...x, id: twinId(root, x.id), parent: x === root ? x.parent : name(x.parent!), mirrored: x.id, at: [-x.at[0], x.at[1]] as [number, number] });
+      delete y.twin;
+      if (x.shape) y.shape = side(x.shape);
+      if (x.variants) y.variants = Object.fromEntries(Object.entries(x.variants).map(([k, v]) => [k, side(v)]));
+      if (x.pivot) y.pivot = [-x.pivot[0], x.pivot[1]];
+      if (x.rot) y.rot = -x.rot;
+      y.move = x.move?.map((m) => ({ ...m, amp: neg(m.prop, m.amp) }));
+      y.drive = x.drive?.map((m) => ({ ...m, values: m.values.map((v) => neg(m.prop, v)) }));
+      y.limit = x.limit?.map((m) => (m.prop === 'x' || m.prop === 'rot' ? { ...m, min: -m.max, max: -m.min } : m));
+      y.mask = other(x.mask); y.cut = other(x.cut); y.on = other(x.on);
+      if (x.ik) y.ik = { part: other(x.ik.part)!, side: x.ik.side < 0 ? 1 : -1 };
+      if (x.aim) y.aim = { ...x.aim, part: other(x.aim.part)! };
+      made.push(y);
+    }
+    out.splice(Math.max(...group.map((x) => out.indexOf(x))) + 1, 0, ...made);
+  }
+  return out;
+}
+
+/** how long an outline is */
+const measure = (subs: number[][]) => {
+  let all = 0;
+  for (const s of subs) for (let i = 1; i + 7 < s.length; i += 6) {
+    let x = s[i], y = s[i + 1];
+    for (let j = 1; j <= 8; j++) {
+      const t = j / 8, u = 1 - t, at = (k: number) => u * u * u * s[i + k] + 3 * u * u * t * s[i + 2 + k] + 3 * u * t * t * s[i + 4 + k] + t * t * t * s[i + 6 + k];
+      all += Math.hypot(at(0) - x, at(1) - y); x = at(0); y = at(1);
+    }
+  }
+  return all;
+};
+type M = number[];
+const times = (a: M, b: M): M => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+const back = ([a, b, c, e, x, y]: M): M => { const q = a * e - b * c || 1e-6; return [e / q, -b / q, -c / q, a / q, (c * y - e * x) / q, (b * x - a * y) / q]; };
+/** where a part is drawn on the one it hangs from, before anything moves */
+const placed = (x: Part): M => { const r = ((x.rot ?? 0) * Math.PI) / 180, [sx, sy] = x.s ?? [1, 1], [px, py] = x.pivot ?? [0, 0], a = Math.cos(r) * sx, b = Math.sin(r) * sx, c = -Math.sin(r) * sy, e = Math.cos(r) * sy; return [a, b, c, e, x.at[0] + px - a * px - c * py, x.at[1] + py - b * px - e * py]; };
+/** the same outlines in shorter pieces, with a point at each pin that is on the line, so there is something to bend there */
+function pieces(all: number[][][], pins: number[][]): number[][][] {
+  const b = all[0].flatMap((s) => s.slice(1)), xs = b.filter((_, i) => !(i % 2)), ys = b.filter((_, i) => i % 2), long = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 6 || 1;
+  const cuts = all[0].map((s) => Array.from({ length: (s.length - 3) / 6 }, (_, i) => {
+    const q = s.slice(1 + i * 6, 9 + i * 6), on = (t: number, k: number) => { const u = 1 - t; return u * u * u * q[k] + 3 * u * u * t * q[2 + k] + 3 * u * t * t * q[4 + k] + t * t * t * q[6 + k]; }, n = Math.min(8, Math.max(1, Math.ceil(measure([[0, ...q]]) / long)));
+    const own = pins.flatMap(([x, y]) => { let best = long * 0.6, at = 0; for (let j = 1; j < 32; j++) { const far = Math.hypot(on(j / 32, 0) - x, on(j / 32, 1) - y); if (far < best) { best = far; at = j / 32; } } return at ? [at] : []; });
+    return [...own, ...Array.from({ length: n - 1 }, (_, j) => (j + 1) / n).filter((t) => own.every((o) => Math.abs(o - t) > 0.5 / n))].sort((c, d) => c - d);
+  }));
+  return all.map((subs) => subs.map((s, k) => {
+    const out = [s[0], s[1], s[2]];
+    cuts[k].forEach((ts, i) => {
+      let q = s.slice(1 + i * 6, 9 + i * 6), was = 0;
+      for (const at of ts) { if (at <= was) continue; const t = (at - was) / (1 - was), mid = (u: number[], v: number[]) => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t], P = [0, 2, 4, 6].map((j) => q.slice(j, j + 2)), A = mid(P[0], P[1]), B = mid(P[1], P[2]), C = mid(P[2], P[3]), D = mid(A, B), E = mid(B, C), F = mid(D, E); out.push(...A, ...D, ...F); q = [...F, ...E, ...C, ...P[3]]; was = at; }
+      out.push(...q.slice(2));
+    });
+    return out.map((v, i) => (i ? r2(v) : v));
+  }));
+}
+const COLOR = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
+const CSS: Record<string, string> = { white: '#ffffff', black: '#000000', red: '#ff0000', none: 'none', transparent: '#0000' };
+
+export function compile(p: Puppet): Doc {
+  const flat = withTwins(p), sorted: Full[] = [], met = new Set<Full>(), called = (id?: string) => flat.find((x) => x.id === id && !x.hidden);
+  const kidsOf = (id: string | undefined) => flat.filter((x) => x.parent === id && !x.hidden).map((x, i) => ({ x, i })).sort((a, b) => (a.x.z ?? 0) - (b.x.z ?? 0) || a.i - b.i).map((k) => k.x);
+  // each after what it depends on: the part it is on, the pins there, what a pin is held to, what it points at, and the hand its arm reaches for
+  const before = (id?: string) => { for (let y = called(id); y; y = called(y.parent)) if (met.has(y) && !sorted.includes(y)) return; visit(called(id)); };
+  const visit = (x: Full | undefined) => {
+    if (!x) return;
+    visit(called(x.parent));
+    if (met.has(x)) return;
+    met.add(x);
+    if (!x.pin && x.parent !== undefined) kidsOf(x.parent).filter((y) => y.pin).forEach(visit);
+    before(x.on); before(x.aim?.part);
+    for (const y of kidsOf(x.id)) if (y.ik) before(y.ik.part);
+    sorted.push(x); kidsOf(x.id).forEach(visit);
+  };
+  kidsOf(undefined).forEach(visit);
+  const index = new Map(sorted.map((x, i) => [x.id, i])), order: number[] = [];
+  const node = (x: Full): DocNode => { const k = kidsOf(x.id), back = k.filter((y) => (y.z ?? 0) < 0).map(node); order.push(index.get(x.id)!); return [index.get(x.id)!, back, k.filter((y) => (y.z ?? 0) >= 0).map(node)]; };
+  const tree = kidsOf(undefined).map(node);
+
+  // colours: each one once, the palette's by name so a player can change them
+  const cols: Doc['cols'] = [], seen = new Map<string, number>(), names: Record<string, number> = {};
+  const hex = (c: string): string => { const v = p.colors[c] ?? CSS[c] ?? c; return v !== c && p.colors[v] ? hex(v) : COLOR.test(v) || v === 'none' ? v : '#d9d9d9'; };
+  const color = (q: Paint | string): number => {
+    const x = typeof q === 'string' ? { color: q } : q, key = JSON.stringify(x);
+    if (seen.has(key)) return seen.get(key)!;
+    if (x.color !== undefined) { const v = hex(x.color); cols.push(v === 'none' ? { none: 1 } : v); if (p.colors[x.color]) names[x.color] = cols.length - 1; }
+    else cols.push(x.linear ? { a: x.linear.angle, s: x.linear.stops.map(hex) } : { s: x.radial!.map(hex) });
+    seen.set(key, cols.length - 1);
+    return cols.length - 1;
+  };
+
+  // inputs, all plain numbers from here on
+  const spring = [170, 24];
+  const inputs: Doc['in'] = ['look', 'turn'].flatMap((n) => { const own = p.inputs.find((i) => i.name === n); return ['x', 'y'].map((a) => ({ n: `${n}.${a}`, t: 'n' as const, a: n === 'turn' ? -4 : -1, b: n === 'turn' ? 4 : 1, v: 0, k: own?.spring ?? (n !== 'look' ? [120, 13] : p.parts.some((x) => x.blink) ? [420, 37] : [140, 18]) })); });
+  for (const i of p.inputs) {
+    if (i.name === 'look' || i.name === 'turn') continue;
+    const k = i.spring ?? spring;
+    if (i.type === 'number') inputs.push({ n: i.name, t: 'n', a: i.min, b: i.max, v: i.value, k });
+    else if (i.type === 'boolean') inputs.push({ n: i.name, t: 'b', a: 0, b: 1, v: +i.value, k });
+    else if (i.type === 'choice') inputs.push({ n: i.name, t: 'c', a: 0, b: i.options.length - 1, v: Math.max(0, i.options.indexOf(i.value)), k, o: i.options });
+    else if (i.type === 'trigger') inputs.push({ n: i.name, t: 't', a: 0, b: 1, v: 0, k });
+    else for (const a of ['x', 'y']) inputs.push({ n: `${i.name}.${a}`, t: 'n', a: -1, b: 1, v: 0, k });
+  }
+  const uses = (n: string) => p.parts.some((x) => x.drive?.some((d) => d.input === n));
+  // the pointer over it, and down on it: every player sets these, so they are only there when something asks
+  const asks = (n: string) => uses(n) || p.parts.some((x) => x.show?.input === n) || p.layers.some((l) => l.moves.some((m) => m.when.some((t) => t.input === n)));
+  for (const n of ['hover', 'press']) if (asks(n) && !inputs.some((i) => i.n === n)) inputs.push({ n, t: 'b', a: 0, b: 1, v: 0, k: spring });
+  if (uses('blink')) inputs.push({ n: 'blink', t: 'n', a: 0, b: 1, v: 0, k: [0, 0] });
+  const inAt = (n: string) => inputs.findIndex((i) => i.n === n);
+  const test = (t: Test): [number, number, number] => {
+    if (t.input === 'done') return [-1, 0, 0];
+    if (t.input === 'after') return [-2, OPS.indexOf(t.op), Number(t.value)];
+    const i = inAt(t.input), q = inputs[i];
+    if (!q) return [-1, 0, 0];
+    return q.t === 't' ? [i, 6, 0] : [i, OPS.indexOf(t.op), q.t === 'c' && typeof t.value === 'string' ? q.o!.indexOf(t.value) : Number(t.value)];
+  };
+
+  // the other shapes and colours each part turns to, one weight each
+  const weights = sorted.map((x) => ({ shape: Object.keys(x.variants ?? {}), fill: [] as string[], line: [] as string[] }));
+  const wanted = (i: number, prop: string, v: Value) => { if ((prop === 'fill' || prop === 'line') && v !== 'rest' && !weights[i][prop].includes(String(v))) weights[i][prop].push(String(v)); };
+  const each = (target: string, prop: string, f: (i: number, prop: string) => void) => { for (const id of targets(sorted, target)) f(index.get(id)!, prop); };
+  const note = (i: number, prop: string, v: Value) => { const w = /^(fill|line)\/(.+)$/.exec(prop); if (w) wanted(i, w[1], w[2]); else wanted(i, prop, v); };
+  for (const s of p.poses) for (const q of s.set) each(q.target, q.prop, (i, prop) => note(i, prop, q.value));
+  for (const c of p.clips) for (const t of c.tracks) for (const k of t.keys) each(t.target, t.prop, (i, prop) => note(i, prop, k.v));
+  sorted.forEach((x, i) => { x.drive?.forEach((q) => note(i, q.prop, 0)); if (x.blink?.fill) wanted(i, 'fill', x.blink.fill); });
+  const slotOf = (i: number, prop: string): number => {
+    if (prop in SLOT) return SLOT[prop];
+    const [, kind, name] = /^(shape|fill|line)\/(.+)$/.exec(prop) ?? [], w = weights[i], at = kind ? w[kind as 'shape'].indexOf(name) : -1;
+    return at < 0 ? -1 : WEIGHTS + at + (kind === 'shape' ? 0 : w.shape.length) + (kind === 'line' ? w.fill.length : 0);
+  };
+
+  const ch: [number, number][] = [], chAt = new Map<string, number>();
+  const channel = (i: number, slot: number) => { const key = `${i}.${slot}`; if (!chAt.has(key)) { chAt.set(key, ch.length); ch.push([i, slot]); } return chAt.get(key)!; };
+  /** a value on a target → the channels it sets. Said of both sides at once, it mirrors on the twin, as everything else does. */
+  /** opacity is said as it is, and kept as the difference from how the part was drawn */
+  const drawn = (i: number, slot: number) => (slot === 7 ? sorted[i].o ?? 1 : 0);
+  const spread = (target: string, prop: string, f: (channel: number, value: (v: Value) => number) => void) => { const all = targets(sorted, target); if (!all.length && isGaze(target, prop)) return f(channel(-1, -1 - inAt(`${target}.${prop}`)), Number); return each(target, prop, (i) => {
+    const flip = all.includes(sorted[i].mirrored ?? '') && (prop === 'x' || prop === 'rot');
+    if (prop === 'shape' || prop === 'fill' || prop === 'line') { for (const name of weights[i][prop]) f(channel(i, slotOf(i, `${prop}/${name}`)), (v) => (v === name ? 1 : 0)); return; }
+    const slot = slotOf(i, prop);
+    if (slot >= 0) f(channel(i, slot), (v) => (flip ? -Number(v) : Number(v) - drawn(i, slot)));
+  }); };
+  const easing = (e?: string): string | number[] | null => (!e || e === 'io' ? null : e.startsWith('b(') ? e.slice(2, -1).split(',').map(Number) : e);
+  const poses = p.poses.map((s) => { const out: number[] = []; for (const q of s.set) spread(q.target, q.prop, (c, val) => out.push(c, val(q.value))); return out; });
+  const clips: Doc['clips'] = p.clips.map((c) => {
+    const k: Doc['clips'][0]['k'] = [];
+    for (const t of c.tracks) spread(t.target, t.prop, (at, val) => { const keys = t.keys.map((q) => { const e = easing(q.ease); return (e ? [q.t, val(q.v), e] : [q.t, val(q.v)]) as [number, number, (string | number[])?]; }); if (keys.length) k.push([at, keys]); });
+    return { n: c.name, ms: c.ms, ...(c.loop ? { loop: 1 as const } : {}), k };
+  });
+  const mix = (m?: { ms: number; ease?: string }) => (m ? { mix: [m.ms, easing(m.ease)] as [number, string | number[] | null] } : {});
+  const layers: Doc['layers'] = p.layers.filter((l) => l.states.length).map((l) => {
+    const at = (n?: string) => l.states.findIndex((s) => s.name === n), known = (a: string[], b: { name: string }[]) => a.map((n) => b.findIndex((x) => x.name === n)).filter((i) => i >= 0);
+    return {
+      n: l.name,
+      states: l.states.map((s) => { const c = known(s.play ?? [], p.clips); return { n: s.name, p: known(s.pose ?? [], p.poses), c, ms: Math.max(0, ...(c.some((i) => !p.clips[i].loop) ? c.filter((i) => !p.clips[i].loop) : c).map((i) => p.clips[i].ms)), ...(s.for ? { for: s.for } : {}), then: at(s.then), ...mix(s.mix), ...(s.emit ? { emit: s.emit } : {}) }; }),
+      moves: l.moves.filter((m) => at(m.to) >= 0).map((m) => ({ ...(m.from ? { f: m.from.map(at).filter((i) => i >= 0) } : {}), to: at(m.to), w: m.when.map(test), ...mix(m.mix) })),
+    };
+  });
+
+  const world = (i: number): M => { const x = sorted[i], up = x.parent === undefined ? -1 : index.get(x.parent)!; return up < 0 ? placed(x) : times(world(up), placed(x)); };
+  const slots = new Set(ch.map(([i, s]) => `${i}.${s}`)), masks = new Set<number>(), cuts = new Set<number>();
+  const parts: DocPart[] = sorted.map((x, i) => {
+    const s = x.shape, w = weights[i], q: DocPart = { id: x.id, p: x.parent === undefined ? -1 : index.get(x.parent)!, at: x.at, w: w.shape.length + w.fill.length + w.line.length };
+    if (x.pivot && (x.pivot[0] || x.pivot[1])) q.pv = x.pivot;
+    if (x.rot) q.rot = x.rot;
+    if (x.s) q.s = x.s;
+    if (x.o !== undefined) q.o = x.o;
+    if (x.lift) q.lift = x.lift;
+    const ref = (id?: string) => (id === '^' ? q.p : id ? index.get(id) ?? -1 : -1);
+    let subs: number[][] | undefined;
+    if (s?.kind === 'hose') { const to = ref(s.target); if (to >= 0) q.hose = [to, s.tx ?? 0, s.ty ?? 0, s.length ?? 90, s.side ?? 1, ...(s.thick || s.elbow ? [s.thick?.[0] ?? 0, s.thick?.[1] ?? 0, s.elbow ?? 0] : [])]; } else if (s) {
+      const d = shapePath(s);
+      if (w.shape.length) { q.v = matched([d, ...w.shape.map((n) => shapePath(x.variants![n]))]); subs = q.v[0]; } else { q.d = d; subs = cubics(d); }
+      const pins = sorted.filter((y) => y.pin && y.parent === x.id);
+      if (pins.length) { q.pins = pins.map((y) => y.at); q.v = pieces(q.v ?? [subs], q.pins); delete q.d; subs = q.v[0]; }
+      const b = pathBounds(d);
+      if (b) q.box = [b.x0, b.y0, b.x1, b.y1].map(r2);
+    }
+    if (x.pin && q.p >= 0) {
+      q.pin = [sorted.filter((y) => y.pin && y.parent === x.parent).indexOf(x), ...back(placed(x))];
+      const on = ref(x.on); if (on >= 0) q.on = [on, ...times(back(world(on)), world(q.p))];
+      if (x.grab || x.tap) q.box = [-26, -26, 26, 26];     // somewhere to take hold of it
+    }
+    // what is not said is drawn grey, so it is seen; a line on its own has nothing in it
+    const solid = !!s && (s.kind === 'hose' ? !!s.thick : !isOpen(s));
+    if (s && (s.kind !== 'hose' || s.thick) && (x.fill || !x.line) && (solid || x.fill)) q.f = [color(x.fill ?? '#d9d9d9'), ...w.fill.map(color)];
+    if (s && (x.line || (!x.fill && !solid))) { q.l = [color(x.line?.color ?? '#24100a'), ...w.line.map(color)]; q.lw = x.line?.width ?? 6; if (x.cap) q.cap = x.cap; }
+    const trims = slots.has(`${i}.9`) || x.drive?.some((d) => d.prop === 'trim') || x.move?.some((d) => d.prop === 'trim');
+    if (x.dash) q.dash = x.dash.length % 2 ? [...x.dash, ...x.dash] : x.dash;
+    if (trims) { q.trim = 1; q.len = r2(measure(subs ?? [])); }
+    if (x.blend) q.blend = x.blend;
+    if (ref(x.mask) >= 0) masks.add(q.mask = ref(x.mask));
+    if (ref(x.cut) >= 0) cuts.add(q.cut = ref(x.cut));
+    if (x.sticker) q.st = [x.sticker.width, hex(x.sticker.color), ...(x.sticker.edge ? [hex(x.sticker.edge)] : [])] as DocPart['st'];
+    if (x.look) q.look = x.look as number[];
+    if (x.lag) q.lag = x.lag as number[];
+    if (x.swing) q.swing = x.swing as number[];
+    if (x.move?.length) q.move = x.move.map((m) => [slotOf(i, m.prop), m.amp, m.hz, m.phase ?? 0]).filter((m) => m[0] >= 0);
+    if (x.limit?.length) q.limit = x.limit.map((m) => [slotOf(i, m.prop), m.min - drawn(i, slotOf(i, m.prop)), m.max - drawn(i, slotOf(i, m.prop))]).filter((m) => m[0] >= 0);
+    const drives = (x.drive ?? []).map((m) => [inAt(m.input), slotOf(i, m.prop), m.values.map((v) => v - drawn(i, slotOf(i, m.prop)))] as [number, number, number[]]).filter((m) => m[0] >= 0 && m[1] >= 0);
+    if (drives.length) q.drive = drives;
+    if (x.blink && slotOf(i, x.blink.prop) >= 0) q.blink = [slotOf(i, x.blink.prop), x.blink.value - drawn(i, slotOf(i, x.blink.prop)), ...(x.blink.fill ? [slotOf(i, `fill/${x.blink.fill}`), 1] : [])];
+    if (x.show) q.show = test(x.show);
+    if (x.aim && ref(x.aim.part) >= 0) q.aim = [ref(x.aim.part), x.aim.amount];
+    const low = sorted.find((y) => y.ik && y.parent === x.id), hand = low && ref(low.ik!.part);
+    if (low && hand! >= 0) {
+      // from its own joint to the next, and from there to the far end of the lower bone: its joint, seen from the other side
+      const pv = x.pivot ?? [0, 0], lp = low.pivot ?? [0, 0];
+      q.ik = [hand!, ...(sorted[hand!].pivot ?? [0, 0]), index.get(low.id)!, low.at[0] + lp[0] - pv[0], low.at[1] + lp[1] - pv[1], -2 * lp[0], -2 * lp[1], low.ik!.side].map(r2);
+    }
+    if (x.tap) q.tap = x.tap;
+    if (x.grab) q.grab = x.grab;
+    if (q.aim || q.swing) {
+      // the way it points: from its pivot to the far side of what it is
+      const kid = sorted.find((y) => y.parent === x.id), b = q.box, pv = x.pivot ?? [0, 0], mid = b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2] : kid ? kid.at : [0, 40], v = [(mid[0] - pv[0]) * 2, (mid[1] - pv[1]) * 2];
+      q.tip = Math.hypot(v[0], v[1]) < 4 ? [0, 40] : v.map(r2);
+    }
+    return q;
+  });
+  // eyes are what blinks, and what is on them: they look first, and everything else comes after
+  const ofEye = (i: number): boolean => i >= 0 && (!!parts[i].blink || ofEye(parts[i].p));
+  if (parts.some((q) => q.blink)) parts.forEach((q, i) => { if ((q.look || q.drive?.some((x) => x[0] < 2)) && !ofEye(i)) q.late = 1; });
+  for (const i of cuts) if (parts[i].d) parts[i].c = cubics(parts[i].d!);
+  for (const n of Object.keys(p.colors)) color(n);
+  return {
+    v: 1, n: p.name, w: p.size[0], h: p.size[1], ...(p.bg ? { bg: hex(p.bg) } : {}), cols, names, parts, tree, order, masks: [...masks], cuts: [...cuts], ch, in: inputs, poses, clips, layers,
+    ...(p.blink || p.parts.some((x) => x.blink) ? { blink: p.blink ?? { every: [2.4, 5] as [number, number], close: 70, open: 130, double: 0.15 } } : {}), blinkIn: inAt('blink'), ...(p.pointer ? { ptr: p.pointer } : {}),
+  };
+}

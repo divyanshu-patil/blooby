@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import {
-  Dialog, Editor, ErrorState, SaveIndicator, projectsApi, useAutosave, useEditor, useMcpLive,
+  Dialog, Opening, Editor, ErrorState, SaveIndicator, projectsApi, useAutosave, useEditor, useMcpLive,
   type Project, type ProjectRow,
 } from '@blooby/studio';
 
@@ -17,6 +17,7 @@ export function CloudEditor({ projectId, onExit }: { projectId: string; onExit: 
   const loadProject = useEditor((s) => s.loadProject);
 
   const [loading, setLoading] = useState(true);
+  const [done, setDone] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const loadedFor = useRef<string | null>(null);
@@ -62,10 +63,12 @@ export function CloudEditor({ projectId, onExit }: { projectId: string; onExit: 
   useEffect(() => {
     let live = true;
     setLoading(true);
+    setDone(0);
     setError(null);
 
     projectsApi
-      .getData(projectId)
+      // the last twentieth is the editor itself
+      .getData(projectId, (p) => { if (live) setDone(p * 0.95); })
       .then(({ project: meta, data, canEdit: may, isOwner: mine }) => {
         if (!live) return;
         setMeta(meta);
@@ -91,7 +94,7 @@ export function CloudEditor({ projectId, onExit }: { projectId: string; onExit: 
   }, [projectId, loadProject, setBaseVersion]);
 
   if (loading) {
-    return <div className="state"><div className="state-title">Opening {name || 'project'}…</div></div>;
+    return <div className="cloud-editor"><Opening label={name ? `Opening ${name}…` : undefined} value={done} /></div>;
   }
   if (error) {
     return <ErrorState message={error} onRetry={onExit} />;

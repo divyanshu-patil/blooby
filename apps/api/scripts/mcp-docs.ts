@@ -69,7 +69,7 @@ const args = (c: Capability) => {
   const s = c.inputSchema as { properties?: Record<string, { type?: unknown; enum?: string[]; description?: string }>; required?: string[] };
   const rows = Object.entries(s.properties ?? {}).filter(([k]) => !['requestId', 'dryRun', 'expectedRevision'].includes(k));
   if (!rows.length) return '_no arguments_';
-  return rows.map(([k, v]) => `\`${k}\`${s.required?.includes(k) ? '' : '?'}${v.enum ? ` — one of ${v.enum.slice(0, 12).map((e) => `\`${e}\``).join(', ')}${v.enum.length > 12 ? '…' : ''}` : v.type ? ` (${String(v.type)})` : ''}`).join(' · ');
+  return rows.map(([k, v]) => `\`${k}\`${s.required?.includes(k) ? '' : '?'}${v.enum ? ` — one of ${v.enum.slice(0, 12).map((e) => `\`${e}\``).join(', ')}${v.enum.length > 12 ? '…' : ''}` : v.type ? ` (${String(v.type)})` : v.description ? ` — ${v.description}` : ''}`).join(' · ');
 };
 
 const categories = [...new Set(list.map((c) => c.category))];

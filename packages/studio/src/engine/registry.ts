@@ -72,13 +72,13 @@ const NUMBER_ARGS = new Set([
   'letterSpacing', 'length', 'thickness', 'bend', 'roundness', 'taper', 'footAngle', 'footLength', 'footWidth', 'points',
   'innerRatio', 'cornerRadius', 'vertexRadius', 'count', 'fadeStart', 'spin', 'wobble', 'radiusX', 'radiusY', 'velocity',
   'velocityJitter', 'angle', 'spread', 'drag', 'gravity', 'turbulence', 'fromX', 'fromY', 'toX', 'toY', 'bow', 'fps',
-  'openness', 'distanceFromCenter', 'scaleX', 'scaleY', 'limit', 'time', 'speed',
+  'openness', 'distanceFromCenter', 'scaleX', 'scaleY', 'limit', 'time', 'speed', 'distance', 'lapSeconds', 'pulse', 'sway', 'stiffness', 'damping', 'mass',
 ]);
 const BOOL_ARGS = new Set([
   'loop', 'copyLayers', 'visible', 'locked', 'clear', 'enabled', 'closed', 'guide', 'reverse', 'flip', 'underneath',
-  'pinned', 'face', 'everywhere', 'italic', 'remove', 'rubberHose', 'keyed', 'on', 'force',
+  'pinned', 'face', 'everywhere', 'italic', 'remove', 'rubberHose', 'keyed', 'on', 'force', 'follow',
 ]);
-const ARRAY_ARGS = new Set(['tracks', 'glyphs', 'parts', 'conditions', 'keyframes', 'times', 'nodeIds', 'properties', 'ids', 'trackIds', 'eyeIds']);
+const ARRAY_ARGS = new Set(['shapes', 'tracks', 'glyphs', 'parts', 'conditions', 'keyframes', 'times', 'nodeIds', 'properties', 'ids', 'trackIds', 'eyeIds']);
 const OBJECT_ARGS = new Set(['snapshot', 'attract', 'params', 'shoulder', 'hand', 'hip', 'knee', 'ankle', 'patch', 'opts']);
 const COLOR_ARGS = new Set(['color', 'fill', 'colorTo']);
 
@@ -92,8 +92,12 @@ const ENUMS: Record<string, Record<string, readonly string[]>> = {
   set_shape_morph: { mode: MORPH_MODE_NAMES },
 };
 
+/** The words an argument takes, whether they are all it takes or one of its forms (an easing may also be a spring). */
+export const wordsOf = (p: { enum?: string[]; anyOf?: unknown[] }): string[] | undefined => p.enum ?? (p.anyOf as { enum?: string[] }[] | undefined)?.find((x) => x.enum)?.enum;
+
 function typeFor(tool: string, name: string, hint: string): JsonSchema {
   const e = ENUMS[tool]?.[name] ?? ENUMS['*'][name];
+  if (name === 'easing') return { anyOf: [{ type: 'string', enum: [...e] }, { type: 'object', description: 'a spring: { stiffness, damping, mass? }' }], description: `${e.join(' | ')} | { stiffness, damping, mass? }` };
   if (e) return { type: 'string', enum: [...e] };
   // "a"|"b"|"" — alternatives split on the bar, so an empty string stays one value
   const alts = hint.split('|').map((x) => x.trim());
@@ -103,6 +107,7 @@ function typeFor(tool: string, name: string, hint: string): JsonSchema {
   if (COLOR_ARGS.has(name)) return { anyOf: [{ type: 'string', description: '#rrggbb' }, { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 4, description: '[r,g,b] 0-255' }] };
   if (hint.trim().startsWith('[') || ARRAY_ARGS.has(name)) return { type: 'array' };
   if (hint.trim().startsWith('{') || OBJECT_ARGS.has(name)) return { type: 'object' };
+  if (name === 'default') return { description: 'the value it starts with: true or false, a number, or a word' };
   if (name === 'value') return { description: 'a number for numeric properties; a colour, a word or a path for the rest' };
   if (name === 'block') return { anyOf: [{ type: 'string' }, { type: 'number' }], description: 'clip id, name, or 0-based index' };
   if (name === 'to') return { anyOf: [{ type: 'string' }, { type: 'number' }] };

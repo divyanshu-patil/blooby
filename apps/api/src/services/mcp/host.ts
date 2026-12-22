@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import {
-  activeTimeline, bakeLottie, buildDotLottie, buildRuntimePack, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession,
-  presetData, presetTags, registerCapabilities, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
+  activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, LIFE, presetData, presetTags,
+  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
+import { createReportDto } from '../../dtos/reports/index.js';
 import { assetsService } from '../assets.service.js';
 import { projectsService } from '../projects.service.js';
+import { reportsService } from '../reports.service.js';
 import { putExport } from '../storage.service.js';
 import { HttpError } from '../../utils/httpError.js';
 import { sharedState } from '../../utils/sharedState.js';
@@ -108,13 +110,8 @@ function asCapabilityError(e: unknown): never {
 // ---------------------------------------------------------------------------
 // rendering
 
-const QUALITY = { preview: 360, medium: 720, final: 1440 } as const;
-type Quality = keyof typeof QUALITY;
-
-export function png(svg: string, width: number): Buffer {
-  return new Resvg(svg, { fitTo: { mode: 'width', value: Math.round(Math.min(2400, Math.max(64, width))) }, font: { loadSystemFonts: true }, background: 'rgba(0,0,0,0)' })
-    .render().asPng();
-}
+/** SVG → PNG, through the same rasteriser the command line uses (engine/output.ts). */
+export const png = (svg: string, width: number) => Buffer.from(rasterizer(Resvg)(svg, width));
 
 // ---------------------------------------------------------------------------
 // jobs
@@ -232,7 +229,16 @@ export const editorUrl = (projectId: string) => `${env.appUrl}/projects/${projec
 type Handler = (conn: Conn, a: Record<string, unknown>) => Promise<HostResult>;
 const obj = (properties: Record<string, JsonSchema>, required: string[] = []): JsonSchema => ({ type: 'object', properties, required, additionalProperties: false });
 const str = { type: 'string' }, num = { type: 'number' }, bool = { type: 'boolean' };
-const quality = { type: 'string', enum: Object.keys(QUALITY), description: 'preview 360px (cheap, for iterating), medium 720px, final 1440px' };
+
+/** By id, or by name: exact first, then contains. */
+async function projectIdOf(conn: Conn, a: Record<string, unknown>): Promise<string> {
+  if (typeof a.projectId === 'string') return a.projectId;
+  if (typeof a.name !== 'string') throw new CapabilityError('MISSING_ARGUMENT', 'Give projectId or name.', { field: 'projectId' });
+  const { items } = await projectsService.list(conn.principal.userId, { limit: 50, q: a.name, sort: 'recent' });
+  const hit = items.find((p) => p.name.toLowerCase() === String(a.name).toLowerCase()) ?? items[0];
+  if (!hit) throw new CapabilityError('NOT_FOUND', `No project named "${a.name}".`, { suggestion: 'project_list shows them; project_create makes one.' });
+  return hit.id;
+}
 
 const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { handler: Handler; requires?: Capability['requires']; destructive?: boolean })[] = [
   // --- projects ---------------------------------------------------------------------
@@ -250,14 +256,7 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
     description: 'Opens a project for this connection — every editing capability then works on it. By id, or by name (exact first, then contains). Shared with the Blooby editor: your edits autosave, and the person sees them.',
     inputSchema: obj({ projectId: str, name: str }), examples: [{ name: 'Product intro' }],
     handler: async (conn, a) => {
-      let id = typeof a.projectId === 'string' ? a.projectId : null;
-      if (!id && typeof a.name === 'string') {
-        const { items } = await projectsService.list(conn.principal.userId, { limit: 50, q: a.name, sort: 'recent' });
-        const hit = items.find((p) => p.name.toLowerCase() === String(a.name).toLowerCase()) ?? items[0];
-        if (!hit) throw new CapabilityError('NOT_FOUND', `No project named "${a.name}".`, { suggestion: 'project_list shows them; project_create makes one.' });
-        id = hit.id;
-      }
-      if (!id) throw new CapabilityError('MISSING_ARGUMENT', 'Give projectId or name.', { field: 'projectId' });
+      const id = await projectIdOf(conn, a);
       const o = await workspace.open(conn.principal.userId, id).catch(asCapabilityError);
       await setProject(conn, id);
       const state = (await o.session.invoke('editor_get_state', { level: 'standard' })).result;
@@ -343,6 +342,39 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
       await workspace.open(conn.principal.userId, copy.id);
       await setProject(conn, copy.id);
       return { summary: `Duplicated as “${copy.name}” and opened it`, data: { projectId: copy.id, name: copy.name, url: editorUrl(copy.id) } };
+    },
+  },
+  // Whole documents, for a program that keeps a copy (packages/cli's push and pull). Neither one
+  // opens the project: which project is open is shared by every AI app the person has connected.
+  {
+    id: 'project_pull', title: 'Download a project', category: 'project', mutates: false, scope: 'project:read',
+    description: 'For a program that keeps its own copy, such as the blooby command line: the project\'s version, and documentUrl, a link to the whole document that works for an hour. To work on a project here, use project_open instead.',
+    inputSchema: obj({ projectId: str, name: str }),
+    handler: async (conn, a) => {
+      const { project, dataUrl, canEdit } = await projectsService.getDataUrl(await projectIdOf(conn, a), conn.principal.userId).catch(asCapabilityError);
+      return { summary: `“${project.name}”, version ${project.currentVersion}`, data: { projectId: project.id, name: project.name, version: project.currentVersion, canEdit, url: editorUrl(project.id), documentUrl: dataUrl } };
+    },
+  },
+  {
+    id: 'project_push', title: 'Upload a project', category: 'project', mutates: true, scope: 'project:write',
+    description: 'For a program that keeps its own copy: stores a whole project document. Without projectId it becomes a new project called name. With projectId it replaces that project, only if it is still at expectedVersion (from project_pull); force: true replaces it whatever is there. To edit a project here, use project_open instead.',
+    inputSchema: obj({ project: { type: 'object' }, name: str, projectId: str, expectedVersion: num, force: bool }, ['project']),
+    handler: async (conn, a) => {
+      const { userId, mode } = conn.principal;
+      const project = a.project as unknown as Project & Record<string, unknown>;
+      if ((project.schemaVersion ?? 0) > SCHEMA_VERSION) throw new CapabilityError('NEWER_FILE', 'This project was saved by a newer Blooby than this server runs.');
+      if (!project.rig?.nodes || !Array.isArray(project.timelines) || !project.timelines.length) throw new CapabilityError('INVALID_ARGUMENT', 'That is not a Blooby project.', { field: 'project' });
+      if (typeof a.projectId !== 'string') {
+        const row = await projectsService.create(userId, { name: String(a.name ?? project.name ?? 'Untitled mascot').slice(0, 120), project }).catch(asCapabilityError);
+        return { summary: `Created “${row.name}”`, data: { projectId: row.id, name: row.name, version: row.currentVersion, url: editorUrl(row.id) } };
+      }
+      if (mode === 'suggest') throw new CapabilityError('NOT_IN_SUGGEST_MODE', 'Replacing a whole project is not available in "ask me first" mode.');
+      if (typeof a.expectedVersion !== 'number' && a.force !== true) throw new CapabilityError('MISSING_ARGUMENT', 'Say which version this replaces.', { field: 'expectedVersion', suggestion: 'project_pull gives the version.' });
+      const saved = await projectsService.save(a.projectId, userId, { project, ...(a.force === true ? {} : { expectedVersion: a.expectedVersion as number }) }).catch(asCapabilityError);
+      // an editor that has it open takes the new version in, as it does an AI app's edit
+      const summary = `Replaced from a file (version ${saved.version})`, at = Date.now();
+      await workspace.record({ userId, projectId: a.projectId, name: String(project.name ?? ''), baseVersion: saved.version, lastUsed: at, session: { dirty: false } }, { at: new Date(at).toISOString(), client: conn.principal.clientName, capability: 'project_push', summary, ok: true });
+      return { summary, data: { projectId: a.projectId, version: saved.version, url: editorUrl(a.projectId) } };
     },
   },
   {
@@ -509,41 +541,24 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
 
   // --- seeing it ----------------------------------------------------------------------
   {
-    id: 'render_frame', title: 'Render a frame', category: 'render', mutates: false, scope: 'render:read',
-    description: 'Renders the open project at atMs (default: the playhead) and returns the IMAGE — the same renderer as the editor\'s stage. Use it after every meaningful change: look, then fix. quality "preview" is cheap. viewport: true renders what viewport_set framed. background: a CSS colour (default transparent over white).',
-    inputSchema: obj({ atMs: num, quality, background: str, viewport: bool }), examples: [{ atMs: 2400, quality: 'preview' }],
+    ...RENDER_FRAME,
     handler: async (conn, a) => {
       const { o, warning } = await current(conn);
-      const at = typeof a.atMs === 'number' ? a.atMs : await o.session.read((ed) => ed.playhead);
-      const q = (a.quality as Quality) ?? 'preview';
-      const svg = await o.session.frameSvg(at, { background: (a.background as string) ?? '#ffffff', viewport: a.viewport === true });
-      const comp = compOf(o.session.project);
-      const image = png(svg, QUALITY[q]);
+      const { atMs, width, png: image } = await renderFrame(o.session, a, png);
       const state = await o.session.read((ed) => ({ selection: ed.selection, playheadMs: Math.round(ed.playhead), state: activeTimeline(ed.project).name }));
       return {
-        summary: `Frame at ${(at / 1000).toFixed(2)}s`, images: [{ data: image.toString('base64'), mimeType: 'image/png' }],
-        data: { atMs: at, width: QUALITY[q], composition: comp, projectId: o.projectId, revision: o.session.revision, viewport: a.viewport ? { ...o.session.viewport, window: o.session.window() } : null, ...state },
+        summary: `Frame at ${(atMs / 1000).toFixed(2)}s`, images: [{ data: Buffer.from(image).toString('base64'), mimeType: 'image/png' }],
+        data: { atMs, width, composition: compOf(o.session.project), projectId: o.projectId, revision: o.session.revision, viewport: a.viewport ? { ...o.session.viewport, window: o.session.window() } : null, ...state },
         warnings: warning ? [warning] : [],
       };
     },
   },
   {
-    id: 'render_sequence', title: 'Render a contact sheet', category: 'render', mutates: false, scope: 'render:read',
-    description: 'Several moments of the animation in ONE image, each labelled with its time — how to see motion (a jump\'s arc, a squash, a loop closing) in a single look. frames 2-16 evenly from fromMs to toMs (default the whole timeline), or exact times.',
-    inputSchema: obj({ fromMs: num, toMs: num, frames: num, times: { type: 'array', items: num }, columns: num, quality }), examples: [{ fromMs: 0, toMs: 1200, frames: 8 }],
+    ...RENDER_SEQUENCE,
     handler: async (conn, a) => {
       const { o } = await current(conn);
-      const dur = activeTimeline(o.session.project).timelineDurationMs;
-      const times = Array.isArray(a.times) && a.times.length
-        ? (a.times as number[]).slice(0, 16)
-        : (() => {
-          const from = Number(a.fromMs ?? 0), to = Number(a.toMs ?? dur), n = Math.min(16, Math.max(2, Number(a.frames) || 8));
-          return Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
-        })();
-      const cols = Math.min(times.length, Math.max(1, Number(a.columns) || 4));
-      const svg = await o.session.contactSheet(times, { columns: cols });
-      const perCell = { preview: 240, medium: 400, final: 720 }[(a.quality as Quality) ?? 'preview'];
-      return { summary: `${times.length} frames`, images: [{ data: png(svg, perCell * cols).toString('base64'), mimeType: 'image/png' }], data: { times: times.map(Math.round), columns: cols, durationMs: dur } };
+      const { png: image, ...sheet } = await renderSequence(o.session, a, png);
+      return { summary: `${sheet.times.length} frames`, images: [{ data: Buffer.from(image).toString('base64'), mimeType: 'image/png' }], data: sheet };
     },
   },
 
@@ -566,37 +581,14 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
   {
     id: 'export_start', title: 'Export', category: 'export', mutates: false, scope: 'export:write', async: true,
     description: 'Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)',
-    inputSchema: obj({ format: { type: 'string', enum: ['lottie', 'dotlottie', 'runtime', 'png', 'svg'] }, fromMs: num, toMs: num, atMs: num, background: str, wait: bool }, ['format']),
+    inputSchema: obj({ format: { type: 'string', enum: [...FILE_FORMATS] }, fromMs: num, toMs: num, atMs: num, background: str, target: { type: 'string', enum: ['react-native', 'react', 'web', 'html'], description: 'runtime, of a character: what it is for' }, ...LIFE, wait: bool }, ['format']),
     examples: [{ format: 'lottie' }, { format: 'dotlottie' }],
     handler: async (conn, a) => {
       const { o } = await current(conn);
-      const project: Project = structuredClone(o.session.project);
-      const at = typeof a.atMs === 'number' ? a.atMs : 0;
-      const base = (project.name || 'blooby').replace(/[^\w-]+/g, '-').toLowerCase();
-      const background = (a.background as string | undefined) ?? null;
-      const svgAt = () => o.session.frameSvg(at, { background });
       const job = await runJob(conn.principal.userId, `${a.format} of “${o.name}”`, async (j) => {
-        switch (a.format) {
-          case 'lottie': {
-            const r = bakeLottie(project, { background, name: base, ...(typeof a.fromMs === 'number' ? { from: a.fromMs } : {}), ...(typeof a.toMs === 'number' ? { to: a.toMs } : {}) });
-            j.progress = 0.9;
-            return { filename: `${base}.json`, mimeType: 'application/json', bytes: Buffer.from(JSON.stringify(r.json)), warnings: [...r.warnings, ...r.skipped.map((s) => `skipped: ${s}`)], info: { frames: r.frames, keyframes: r.keyframeCount } };
-          }
-          case 'dotlottie': {
-            const r = await buildDotLottie(project, { background });
-            return { filename: `${base}.lottie`, mimeType: 'application/zip', bytes: Buffer.from(await r.blob.arrayBuffer()), warnings: [], info: { animations: r.animations, states: project.timelines.map((t) => t.name) } };
-          }
-          case 'runtime': {
-            const r = await buildRuntimePack(project, { background });
-            return { filename: `${base}-react-native.zip`, mimeType: 'application/zip', bytes: Buffer.from(await r.blob.arrayBuffer()), warnings: [], info: {} };
-          }
-          case 'png': {
-            const comp = compOf(project);
-            return { filename: `${base}-${Math.round(at)}ms.png`, mimeType: 'image/png', bytes: png(await svgAt(), comp.width * 2), warnings: [], info: { atMs: at } };
-          }
-          case 'svg': return { filename: `${base}-${Math.round(at)}ms.svg`, mimeType: 'image/svg+xml', bytes: Buffer.from(await svgAt()), warnings: [], info: { atMs: at } };
-          default: throw new CapabilityError('INVALID_VALUE', `Unknown format "${a.format}".`);
-        }
+        const { bytes, ...file } = await exportFile(o.session, a, png);
+        j.progress = 0.9;
+        return { ...file, bytes: Buffer.from(bytes) };
       });
       return {
         summary: job.status === 'done' ? `Exported ${job.result!.filename}` : `Export ${job.status}`,
@@ -656,6 +648,16 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
       const o = conn.projectId ? workspace.get(conn.principal.userId, conn.projectId) : undefined;
       const r = conn.run;
       return { summary: `${r.ops.length} operation(s)`, data: { runId: r.runId, goal: r.goal, startedAt: r.startedAt, projects: [...r.projects], created: r.created, changed: r.changed, errors: r.errors, checkpoints: o ? [...o.session.checkpoints.keys()] : [], operations: r.ops.slice(-200) } };
+    },
+  },
+  {
+    id: 'report_issue', title: 'Tell Blooby what went wrong', category: 'agent', mutates: false, scope: 'project:read',
+    description: REPORT_HELP,
+    inputSchema: REPORT_SCHEMA,
+    handler: async (conn, a) => {
+      const got = createReportDto.safeParse({ ...a, source: 'mcp', agent: conn.principal.clientName.slice(0, 60) });
+      if (!got.success) throw new CapabilityError('INVALID_VALUE', got.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '), { field: String(got.error.issues[0]!.path[0]) });
+      return { summary: 'Reported. Thank you: the people who make Blooby read these.', data: await reportsService.create(got.data) };
     },
   },
   {

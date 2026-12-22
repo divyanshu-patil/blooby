@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 
@@ -34,7 +34,7 @@ beforeEach(() => { h.api = {}; h.saves.length = 0; useSession.mockReset(); signO
 it('waits for the session rather than flashing the sign-in form', () => {
   useSession.mockReturnValue({ user: null, ready: false });
   at('/projects');
-  expect(screen.getByText(/loading/i)).toBeInTheDocument();
+  expect(screen.getByText(/just a moment/i)).toBeInTheDocument();
 });
 
 it('sends a signed-out visitor to sign in', () => {
@@ -153,4 +153,14 @@ it('opens a project from the dashboard and leaves the editor on error', async ()
   await userEvent.click(await screen.findByText('Nine'));
   await userEvent.click(await screen.findByRole('button', { name: /try again|back/i }));
   expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+});
+
+it('makes a copy of an example and opens it', async () => {
+  useSession.mockReturnValue({ user: { id: 'u1', email: 'a@b.c' }, ready: true });
+  const create = vi.fn(() => Promise.resolve({ id: 'copy' }));
+  h.api = { create };
+  at('/examples');
+  await userEvent.click(await screen.findByRole('button', { name: /Bram/ }));
+  expect(create).toHaveBeenCalledWith({ name: 'Bram', project: { puppet: expect.stringContaining('puppet Bram') } });
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Examples' })).not.toBeInTheDocument());
 });

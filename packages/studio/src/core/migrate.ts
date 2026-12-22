@@ -3,7 +3,7 @@ import { showcasePresets } from './showcase';
 import { textPresets } from './textPresets';
 import { appPresets } from './appPresets';
 import { cinematicPresets } from './cinematicPresets';
-import { creativePresets } from './creativePresets';
+import { creativePresets, thanks } from './creativePresets';
 import { mascotKitPresets } from './mascotKit';
 import { sailorsPresets } from './sailorsPresets';
 import { slug } from './stateMachine';
@@ -33,7 +33,7 @@ import type { Block, Modifier, Project, Track } from './types';
  */
 
 /** Bump this with every new entry in MIGRATIONS. `defaultProject()` stamps it. */
-export const SCHEMA_VERSION = 16;
+export const SCHEMA_VERSION = 18;
 
 interface Migration {
   /** the version this step produces */
@@ -352,6 +352,23 @@ const MIGRATIONS: Migration[] = [
         }
       }
     },
+  },
+  {
+    to: 17,
+    label: 'thanks preset and floating shapes',
+    /** The two Thanks presets, ahead of the other characters. Rings, springs and the badge shapes are all optional: nothing to convert. */
+    run(p) {
+      if (!Array.isArray(p.presets)) return;
+      const fresh = [thanks(), thanks(true)].filter((t) => !p.presets.some((x) => x?.id === t.id));
+      const first = p.presets.findIndex((x) => x?.id === 'p_cartoon');
+      p.presets.splice(first < 0 ? p.presets.length : first, 0, ...fresh);
+    },
+  },
+  {
+    to: 18,
+    label: 'rule-based characters',
+    /** `puppet` is optional text; anything else under that name was never ours. */
+    run(p) { if ('puppet' in p && typeof p.puppet !== 'string') delete p.puppet; },
   },
 ];
 

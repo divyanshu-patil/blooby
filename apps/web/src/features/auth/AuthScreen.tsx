@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BloobyMark, GoogleMark, auth, consumeAuthError } from '@blooby/studio';
+import { FrontDoor, GoogleMark, auth, consumeAuthError } from '@blooby/studio';
 
 type Mode = 'signin' | 'signup' | 'forgot';
 
@@ -19,6 +19,7 @@ export function AuthScreen() {
   const [mode, setMode] = useState<Mode>(() => new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [secret, setSecret] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -55,13 +56,9 @@ export function AuthScreen() {
   const copy = COPY[mode];
 
   return (
-    <main className="auth">
-      <div className="auth-inner">
-        <div className="auth-brand">
-          <BloobyMark size={28} />
-          <span>blooby</span>
-        </div>
-
+    // he shuts his eyes while you type your password, and frowns at a wrong one
+    <FrontDoor brand="blooby" mood={secret ? 'sleepy' : error ? 'cross' : note ? 'happy' : 'calm'}
+      line="Characters that look back." note="Draw one, give every part a rule, and ship it alive in your app.">
         <div className="auth-card">
           <h1 className="auth-title">{copy.title}</h1>
           <p className="auth-sub">{copy.sub}</p>
@@ -90,7 +87,8 @@ export function AuthScreen() {
                 </div>
                 <input id="password" type="password" required minLength={8} placeholder="At least 8 characters"
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  value={password} onChange={(e) => setPassword(e.target.value)} />
+                  value={password} onChange={(e) => setPassword(e.target.value)}
+                  onFocus={() => setSecret(true)} onBlur={() => setSecret(false)} />
               </div>
             )}
 
@@ -112,7 +110,6 @@ export function AuthScreen() {
         <p className="auth-legal">
           By continuing you agree to the <a href="/terms">Terms of use</a> and <a href="/privacy">Privacy policy</a>.
         </p>
-      </div>
-    </main>
+    </FrontDoor>
   );
 }

@@ -1,4 +1,4 @@
-import { applyEasing } from './easing';
+import { applyEasing, springAt } from './easing';
 import { effectOf, hash01 } from './effects';
 import { lerpColor } from './color';
 import { lerpPath, mapPath, morphPath, pathBounds, pathSampler, primitivePath } from './path';
@@ -14,7 +14,7 @@ import { metricsFor, snapWeight } from './fonts';
 /** The outlines a plain ellipse and a plain stadium offer text that follows them. */
 const CIRCLE = primitivePath('circle');
 const PILL = primitivePath('pill');
-import { activeTimeline, CAMERA_ID } from './types';
+import { activeTimeline, CAMERA_ID, MODIFIERS } from './types';
 import { activeTransitionAt, blockAt, blockStarts, lanesOf } from './timeline';
 import { laneOf } from './mascot';
 import type { Anchor, Appearance, BlendMode, ColorStop, LayerEffect, LimbRig, EasingCurve, Emitter, FontRef, KeyValue, LineCap, LineJoin, Modifier, ModifierAxis, Project, Rig, RigNode, TextStyle, Timeline, Track, Vec2, VectorPath } from './types';
@@ -54,7 +54,7 @@ export function sampleTrack(track: Track, t: number): KeyValue | undefined {
   const raw = (t - a.time) / span; // span > 0: b is the first key after t, a is at or before it
   // words and font names switch at the keyframe: there is nothing halfway between them
   if (PROPS[track.property]?.discrete) return a.value;
-  const e = applyEasing(a.easingOut, raw);
+  const e = applyEasing(a.easingOut, raw, span);
   if (track.property.endsWith('rotation') && typeof a.value === 'number' && typeof b.value === 'number')
     return lerpAngle(a.value, b.value as number, e);
   return lerpValue(a.value, b.value, e);
@@ -374,6 +374,33 @@ const PENDULUM_AXIS: Record<ModifierAxis, string> = {
 /** a property's keyframed value at an absolute time in seconds — what velocity-driven drivers look back through */
 type Past = (nodeId: string, path: string, tSec: number) => number;
 
+/**
+ * A floating ring: the layers of a group (or one layer on its own) spring out from where they sit,
+ * one after another, and circle it. The group's numbers move all of them; each layer's own `ring`
+ * is what makes it differ. `here` is 1 while it runs, falling to 0 as a range that ends closes.
+ */
+function floatRing(rig: Rig, m: Modifier, tSec: number, here: number) {
+  const host = rig.nodes[m.nodeId];
+  if (!host) return;
+  const items = host.kind === 'group' ? Object.values(rig.nodes).filter((n) => n.parentId === host.id) : [host];
+  const g = (key: 'spin' | 'pulse' | 'pulseHz' | 'sway' | 'staggerMs' | 'stiffness' | 'damping' | 'mass') => m[key] ?? MODIFIERS.ring.defaults[key];
+  items.forEach((n, i) => {
+    const own = { distance: 1, angle: 0, spin: 1, pulse: 1, delay: 0, stiffness: 1, damping: 1, ...n.ring };
+    const out = here * springAt(tSec - (i * g('staggerMs') + own.delay) / 1000,
+      { stiffness: g('stiffness') * own.stiffness, damping: g('damping') * own.damping, mass: g('mass') });
+    // two radians apart: neighbours are never on the same beat, and no two of the first dozen share one
+    const beat = Math.sin(2 * Math.PI * g('pulseHz') * tSec + i * 2) * own.pulse;
+    const a = 2 * Math.PI * (m.frequency * tSec + i / items.length - 0.25) + (m.phase ?? 0) + (own.angle * Math.PI) / 180;
+    const d = ((m.amount / 100) * m.amplitude * own.distance + g('sway') * beat) * out;
+    const s = Math.max(0, out) * (1 + (g('pulse') / 100) * beat);
+    const o = n.surface.flatOffset ?? { x: 0, y: 0 };
+    n.surface.flatOffset = { x: o.x + Math.cos(a) * d, y: o.y + Math.sin(a) * d };
+    n.transform.scale = { x: n.transform.scale.x * s, y: n.transform.scale.y * s };
+    n.transform.rotation += g('spin') * own.spin * tSec;
+    if (s <= 0) n.opacity = 0; // not out yet, or gone again
+  });
+}
+
 function applyModifier(rig: Rig, m: Modifier, tSec: number, past?: Past, absSec = tSec) {
   const gain = (m.amount / 100) * m.amplitude;
   if (gain === 0) return;
@@ -675,6 +702,13 @@ function evaluateRigRaw(project: Project, timeMs: number): Rig {
     // into neighboring clips. The effect's own phase runs from the clip's start, too, so
     // dragging the clip elsewhere on the timeline can't change how it looks internally.
     const local = scopeTime(tl, m, timeMs);
+    if (m.kind === 'ring') {
+      // its shapes are only there while it runs — unless another clip's ring has them right now
+      const free = local === null && tl.modifiers.some((x) => x !== m && x.kind === 'ring' && x.nodeId === m.nodeId && scopeTime(tl, x, timeMs) !== null);
+      const left = m.endMs === undefined || local === null ? 1 : (m.endMs - (m.startMs ?? 0) - local) / SETTLE_MS;
+      if (!free) floatRing(rig, effectAt(project, tl, m, timeMs), (local ?? 0) / 1000, local === null ? 0 : smooth(left));
+      continue;
+    }
     if (local === null) {
       // a walk that has finished leaves the mascot where it walked to, for the rest of its scope
       if (m.kind === 'walk' && m.endMs !== undefined) {
@@ -833,6 +867,7 @@ function blendRigInto(to: Rig, from: Rig, amount: number, only?: (id: string) =>
 export function evaluateRig(project: Project, timeMs: number): Rig {
   const tl = activeTimeline(project);
   const rig = evaluateRigRaw(project, timeMs);
+  const floating = new Set(tl.modifiers.filter((m) => m.kind === 'ring' && !m.blockId).map((m) => m.nodeId));
   // each mascot's lane has its own seams: the second mascot changing clip blends the
   // second mascot, and the first carries on untouched
   for (const lane of lanesOf(tl)) {
@@ -845,11 +880,12 @@ export function evaluateRig(project: Project, timeMs: number): Rig {
     // sides of the blend and producing no visible morph at all. Step fractionally back so
     // this reads as the outgoing clip's own last instant, not the incoming clip's first.
     const outgoing = evaluateRigRaw(project, active.boundaryMs - 1e-3);
-    const progress = applyEasing(active.transition.easing, (timeMs - active.boundaryMs) / active.transition.durationMs);
+    const progress = applyEasing(active.transition.easing, (timeMs - active.boundaryMs) / active.transition.durationMs, active.transition.durationMs);
     // amount=progress: blendRigInto(to, from, amount) resolves toward `from` at amount=0
     // and `to` at amount=1 — at the seam (progress 0) that must read as 100% outgoing,
     // sliding to 100% incoming (`rig`, already evaluated live above) as progress reaches 1.
-    blendRigInto(rig, outgoing, progress, (id) => laneOf(project.rig, tl, id) === lane, lane === '');
+    // shapes floating round for the whole timeline do not change clips: holding them at the seam would stall their lap
+    blendRigInto(rig, outgoing, progress, (id) => laneOf(project.rig, tl, id) === lane && !floating.has(id) && !floating.has(rig.nodes[id].parentId!), lane === '');
   }
   return rig;
 }
@@ -1680,7 +1716,7 @@ export function emitterItems(
        * other thing `u` drove. Easing shapes the journey; life is always linear.
        */
       const u = age / life;
-      const travel = e.easing ? applyEasing(e.easing, u) : u;
+      const travel = e.easing ? applyEasing(e.easing, u, life) : u;
 
       let x: number, y: number;
       if (e.path === 'burst') {

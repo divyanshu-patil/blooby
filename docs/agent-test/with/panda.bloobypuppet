@@ -1,0 +1,157 @@
+// Panda, the red panda. Canvas middle = the middle of his body; feet on y=249. Measured from reference.png, 1 px = 1 px.
+puppet Panda 560x560
+colors fur=#c8553d deep=#9c3d2a dark=#4a2a22 cream=#fff1dc ink=#2c1712 green=#3fa37a pine=#2f8463 pad=#d98a78 tongue=#e8776b shade=#c7d0d6
+
+shadow ellipse 208x18 at=0,249 fill=shade
+panda group pivot=0,249 look=2,0,.7
+  tail pen -20,214 -102,231~-26,0 -161,212~-20,-15 -201,164~-10,-20 -214,104~0,-22 -206,52~4,-18 -181,-11~9,-19 -134,-45~24,0 -92,-10~2,18 -96,36~-6,16 -106,102~0,20 -102,138 -20,126 fill=fur
+    p0 pin at=-20,214
+    p1 pin at=-161,212 on=b1
+    p2 pin at=-201,164 on=b1
+    p3 pin at=-214,104 on=b2
+    p4 pin at=-206,52 on=b3
+    p5 pin at=-181,-11 on=b4
+    p6 pin at=-134,-45 on=b4
+    p7 pin at=-92,-10 on=b4
+    p8 pin at=-96,36 on=b3
+    p9 pin at=-106,102 on=b2
+    p10 pin at=-20,126
+  b1 group pivot=-70,205 swing=70,8,8 move=rot,1.3,.28
+    s4 path "M-147 240 C-149 190 -132 168 -96 144 L-80 154 C-118 172 -127 196 -110 250 Z" fill=deep mask=tail
+    s3 path "M-206 182 C-176 144 -160 130 -84 131 L-84 137 C-138 141 -156 156 -186 214 Z" fill=deep mask=tail
+    b2 group pivot=-160,140 swing=70,7.5,8 move=rot,1.5,.28,.88
+      s2 path "M-226 108 C-180 82 -142 82 -96 105 L-96 121 C-136 105 -166 109 -222 140 Z" fill=deep mask=tail
+      b3 group pivot=-158,75 swing=65,7,9 move=rot,1.8,.28,.76
+        s1 path "M-216 32 C-168 20 -136 26 -92 66 L-92 89 C-142 52 -166 50 -222 64 Z" fill=deep mask=tail
+        b4 group pivot=-148,25 swing=65,6.5,10 move=rot,2.2,.28,.64
+          tip path "M-196 -11 C-146 -15 -126 -8 -88 36 L-60 20 L-70 -80 L-200 -80 Z" fill=dark mask=tail
+  legL path "M-68 170 L-12 170 L-12 238 Q-12 249 -23 249 L-61 249 C-73 249 -76 240 -72 230 C-69 221 -68 214 -68 200 Z" fill=dark twin=legR
+  torso group pivot=0,219
+    body path "M-40 40 C-66 84 -77 120 -77 150 C-77 190 -45 219 0 219 C45 219 77 190 77 150 C77 120 66 84 40 40 Z" fill=fur
+      belly ellipse 100x124 at=0,151 fill=dark
+    armL hose reach=handL length=104 thick=40,34 elbow=.35 side=2 at=-45,66 fill=dark
+    armR hose reach=handR length=104 thick=40,34 elbow=.35 side=-2 at=45,66 fill=dark
+    handL group at=-84,153
+      palmL ellipse 38x38 fill=dark
+    handR group at=84,153
+      palmR ellipse 38x38 fill=dark
+      pads group
+        pad1 ellipse 16x14 at=0,3 fill=pad
+        pad2 ellipse 7.6 at=-10,-9 fill=pad
+        pad3 ellipse 7.6 at=0,-13 fill=pad
+        pad4 ellipse 7.6 at=10,-9 fill=pad
+    collar ellipse 124x34 at=0,38 fill=pine
+    end rect 38x76 r=3,3,8,8 at=29,75 rot=-9 pivot=0,-32 fill=pine swing=90,6,24
+      band rect 42x9.4 at=0,17 fill=cream mask=^
+    scarf path "M-70 32 Q0 50 70 32 C79 42 79 52 70 63 Q0 83 -70 63 C-79 52 -79 42 -70 32 Z" fill=green
+    head group pivot=0,40 look=6,5,4
+      earL ellipse 72x80 at=-71,-133 rot=-18 pivot=10,34 fill=fur look=-3,-2 swing=120,8,14 twin=earR
+        inL ellipse 43x52 at=2,5 fill=cream
+      skull path "M0 -139 C66 -139 112 -98 116.5 -57 C118 -44 128 -36 128 -20 C128 10 60 38 0 38 C-60 38 -128 10 -128 -20 C-128 -36 -118 -44 -116.5 -57 C-112 -98 -66 -139 0 -139 Z" fill=fur
+        // a hair wider than the skull, so no fur shows along its edge
+        cheekL path "M-116.9 -57.6 C-118.6 -44 -128.8 -36 -128.8 -20 C-128.8 1.5 -95 21.9 -54.3 32.1 C-70 10 -80 0 -81 -20 C-82 -36 -92 -52 -116.9 -57.6 Z" fill=cream twin=cheekR
+      face group look=8,6
+        browL ellipse 40x23 at=-48,-93 rot=-12 fill=cream look=-1,-1 twin=browR
+        eyeL ellipse 26x32 at=-49,-51 fill=ink blink=shut look=4,3
+          glintL ellipse 9.6 at=-4,-6 fill=#fff blink=o,0 mask=^
+        eyeL/happy path "M-20.9 6.4 A21.3 21.3 0 0 1 20.9 6.4 A3.5 3.5 0 0 1 14.06 7.65 A14.3 14.3 0 0 0 -14.06 7.65 A3.5 3.5 0 0 1 -20.9 6.4 Z"
+        eyeL/shut path "M-20.7 -4.1 A22.57 22.57 0 0 0 20.7 -4.1 A3.5 3.5 0 0 0 14.3 -6.9 A15.57 15.57 0 0 1 -14.3 -6.9 A3.5 3.5 0 0 0 -20.7 -4.1 Z"
+        eyeR ellipse 26x32 at=49,-51 fill=ink blink=shut look=4,3
+          glintR ellipse 9.6 at=-4,-6 fill=#fff blink=o,0 mask=^
+        eyeR/happy path "M-20.9 6.4 A21.3 21.3 0 0 1 20.9 6.4 A3.5 3.5 0 0 1 14.06 7.65 A14.3 14.3 0 0 0 -14.06 7.65 A3.5 3.5 0 0 1 -20.9 6.4 Z"
+        eyeR/shut path "M-20.7 -4.1 A22.57 22.57 0 0 0 20.7 -4.1 A3.5 3.5 0 0 0 14.3 -6.9 A15.57 15.57 0 0 1 -14.3 -6.9 A3.5 3.5 0 0 0 -20.7 -4.1 Z"
+        muzzle ellipse 94x66 at=0,-1 fill=cream look=3,2
+          smile path "M-20 -2 C-17 5 -3 5 0 -8 C3 5 17 5 20 -2" line=ink,4.6 look=1,1
+          mouth path "M-16.5 3 Q0 6 16.5 3 C17.5 17 10 29 0 29 C-10 29 -17.5 17 -16.5 3 Z" pivot=0,-13 fill=ink look=1,1
+            tongue ellipse 18x13 at=0,24 fill=tongue mask=^
+          nose path "M-10 -28 L10 -28 C16 -28 17 -21 13 -17 L4 -9 Q0 -6 -4 -9 L-13 -17 C-17 -21 -16 -28 -10 -28 Z" fill=ink look=4,2
+zs group
+  z1 path "M-10 -10.5 L10 -10.5 L-10.5 10.5 L10.5 10.5" line=green,7 at=160,-200 move=rot,7,.35
+  z2 path "M-10 -10.5 L10 -10.5 L-10.5 10.5 L10.5 10.5" line=green,7 at=160,-200 move=rot,7,.35
+  z3 path "M-10 -10.5 L10 -10.5 L-10.5 10.5 L10.5 10.5" line=green,7 at=160,-200 move=rot,7,.35
+
+input poke trigger
+input mood awake|asleep
+blink every=2.2..5.5
+pointer sensitivity=1.4 amount=1 smooth=.6 near=3 touch=off
+
+pose zstart zs.o=0 z*.x=-72 z*.y=62 z*.s=.35
+pose zgone zs.o=0 z*.x=16 z*.y=-34
+pose calm mouth.o=0 mouth.sy=.2 pads.o=0
+pose glad eye*.shape=happy glint*.o=0 eye*.y=-2
+pose dozing eye*.shape=shut glint*.o=0 eye*.y=6 mouth.o=0 mouth.sy=.2 pads.o=0 head.y=14 head.rot=8 ear*.rot=-3 eye*.blink=0
+
+clip breathe 2800 loop
+  torso.q=1@0,1.018@1300,1@2800
+  hand*.y=0@0,1.5@1450,0@2800
+clip snore 4500 loop
+  torso.q=1@0,1.034@2000,1@4500
+  head.y=0@0,-3@2100,0@4500
+  head.rot=0@0,-1.2@2200,0@4500
+  hand*.y=0@0,2.5@2200,0@4500
+
+// crouch, hop, wave three times
+clip greet 1960
+  torso.y=0@0,17@140/out,-3@300/out,0@440,14@640/out,0@860/back,0@1900
+  torso.q=1@0,.95@140/out,1.05@300/out,1@460,.95@640/out,1@860/back
+  b1.y=0@0,10@150/out,0@320,0@570,8@660/out,0@880
+  panda.y=0@0,0@140,-40@370/out,0@580/in,0@1900
+  leg*.sy=1@0,1@150,1.05@300,1@570
+  shadow.s=1@0,1@150,.76@370/out,1@580/in
+  handL.x=0@0,-5@140/out,-16@370/out,-3@640,0@860
+  handL.y=0@0,-3@140/out,-22@370/out,3@640,0@860
+  handR.x=0@0,5@140/out,24@400/out,50@620,25@800/out,47@950,17@1100,47@1250,17@1400,47@1540,28@1710,0@1960
+  handR.y=0@0,-3@140/out,-22@400/out,-60@620,-99@800/out,-91@950,-97@1100,-91@1250,-97@1400,-91@1540,-64@1710,0@1960
+  handR.rot=0@0,0@500,-4@800,16@950,-12@1100,16@1250,-12@1400,16@1540,0@1800
+  pads.o=0@0,0@560,1@740,1@1600,0@1760
+  mouth.o=0@0,0@100,1@170,1@1700,0@1780
+  mouth.sy=.12@0,.12@120,1@320/back,1@1520,.12@1740
+  smile.o=1@0,1@110,0@190,0@1690,1@1770
+  head.rot=0@0,2@140,-1@370,-4.5@820/back,-3.5@1100,-5@1400,-4@1600,0@1900
+  head.y=0@0,4@170,-2@380,0@560,5@690,0@900
+
+// the first three z's leave one after another; then they keep coming. Each lives 4.5 s, 1.5 s apart
+clip zfirst 4500
+  z1.x=-72@0,-60@700/linear,-33@2200/linear,0@3700/linear,14@4500/linear
+  z1.y=62@0,47@700/linear,24@2200/linear,0@3700/linear,-13@4500/linear
+  z1.s=0.35@0,0.55@700/linear,0.75@2200/linear,1@3700/linear,1.07@4500/linear
+  z1.o=0@0,1@700/linear,1@2200/linear,1@3700/linear,0@4500/linear
+  z2.x=-72@0,-72@1500/linear,-60@2200/linear,-33@3700/linear,-15.4@4500/linear
+  z2.y=62@0,62@1500/linear,47@2200/linear,24@3700/linear,11.2@4500/linear
+  z2.s=0.35@0,0.35@1500/linear,0.55@2200/linear,0.75@3700/linear,0.883@4500/linear
+  z2.o=0@0,0@1500/linear,1@2200/linear,1@3700/linear,1@4500/linear
+  z3.x=-72@0,-72@3000/linear,-60@3700/linear,-45.6@4500/linear
+  z3.y=62@0,62@3000/linear,47@3700/linear,34.733@4500/linear
+  z3.s=0.35@0,0.35@3000/linear,0.55@3700/linear,0.657@4500/linear
+  z3.o=0@0,0@3000/linear,1@3700/linear,1@4500/linear
+clip zloop 4500 loop
+  z1.x=-72@0,-60@700/linear,-33@2200/linear,0@3700/linear,14@4500/linear
+  z1.y=62@0,47@700/linear,24@2200/linear,0@3700/linear,-13@4500/linear
+  z1.s=0.35@0,0.55@700/linear,0.75@2200/linear,1@3700/linear,1.07@4500/linear
+  z1.o=0@0,1@700/linear,1@2200/linear,1@3700/linear,0@4500/linear
+  z2.x=-15.4@0,0@700/linear,14@1500/linear,-72@1501/linear,-60@2200/linear,-33@3700/linear,-15.4@4500/linear
+  z2.y=11.2@0,0@700/linear,-13@1500/linear,62@1501/linear,47@2200/linear,24@3700/linear,11.2@4500/linear
+  z2.s=0.883@0,1@700/linear,1.07@1500/linear,0.35@1501/linear,0.55@2200/linear,0.75@3700/linear,0.883@4500/linear
+  z2.o=1@0,1@700/linear,0@1500/linear,0@1501/linear,1@2200/linear,1@3700/linear,1@4500/linear
+  z3.x=-45.6@0,-33@700/linear,0@2200/linear,14@3000/linear,-72@3001/linear,-60@3700/linear,-45.6@4500/linear
+  z3.y=34.733@0,24@700/linear,0@2200/linear,-13@3000/linear,62@3001/linear,47@3700/linear,34.733@4500/linear
+  z3.s=0.657@0,0.75@700/linear,1@2200/linear,1.07@3000/linear,0.35@3001/linear,0.55@3700/linear,0.657@4500/linear
+  z3.o=1@0,1@700/linear,1@2200/linear,0@3000/linear,0@3001/linear,1@3700/linear,1@4500/linear
+
+state rest pose=calm play=breathe mix=280
+state waves pose=glad play=greet then=rest mix=100
+state sleeps pose=dozing play=snore mix=700
+on poke in rest -> waves
+on mood=asleep in rest|waves -> sleeps
+on mood=awake in sleeps -> rest mix=520
+
+// the z's by themselves: they start once his eyes are shut, and drift off when he wakes
+layer zzz
+state none pose=zstart mix=1
+state nods pose=zstart for=450 then=drifts mix=1
+state drifts play=zfirst then=dreams mix=1
+state dreams play=zloop mix=1
+state gone pose=zgone for=320 then=none mix=300
+on mood=asleep in none -> nods
+on mood=awake in nods -> none
+on mood=awake in drifts|dreams -> gone

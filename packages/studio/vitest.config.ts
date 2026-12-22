@@ -22,6 +22,8 @@ export default defineConfig({
         'src/ui/**/*.tsx',
         'src/cloud/**/*.tsx',
         'src/kit/**',
+        'src/puppet/studio/**',
+        'src/puppet/Picture.tsx',
         // network / browser / process glue: a test would assert that fetch, Supabase,
         // canvas or window was called. Each is a thin wrapper; the logic they feed is in.
         'src/cloud/{api,auth,client,useAsync,useAutosave,useMcpConsole,useMcpLive,usePageViews}.ts',

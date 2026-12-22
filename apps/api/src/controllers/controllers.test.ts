@@ -15,14 +15,17 @@ vi.mock('../services/users.service.js', () => ({
     publicNames: vi.fn(() => Promise.resolve(new Map([['u1', { name: 'N', avatarUrl: 'A' }]]))),
   }),
 }));
-for (const m of ['analytics', 'traffic', 'assets', 'projects', 'copilot', 'splashscreen'])
+for (const m of ['analytics', 'traffic', 'assets', 'projects', 'copilot', 'splashscreen', 'reports', 'mail'])
   vi.doMock(`../services/${m}.service.js`, () => ({ [`${m}Service`]: svc() }));
 
 const { adminController } = await import('./admin.controller.js');
 const { assetsController } = await import('./assets.controller.js');
 const { authController, compareVersions } = await import('./auth.controller.js');
 const { copilotController } = await import('./copilot.controller.js');
+const { mailController } = await import('./mail.controller.js');
+const { mailService } = await import('../services/mail.service.js');
 const { projectsController } = await import('./projects.controller.js');
+const { reportsController } = await import('./reports.controller.js');
 const { splashscreensController } = await import('./splashscreens.controller.js');
 
 const res = () => {
@@ -38,7 +41,7 @@ const run = async (fn: unknown, over?: Record<string, unknown>) => {
 };
 
 it('every thin controller method calls through and answers', async () => {
-  for (const c of [assetsController, copilotController, projectsController, splashscreensController, adminController]) {
+  for (const c of [assetsController, copilotController, projectsController, splashscreensController, reportsController, adminController]) {
     for (const [name, fn] of Object.entries(c)) {
       if (['listProjects', 'moderationQueue'].includes(name)) continue;
       const r = await run(fn);
@@ -75,4 +78,28 @@ it('admin lists projects and the queue, paged or not, filtered or not', async ()
 
 it('serves a signed link to a signed-out reader', async () => {
   await run(projectsController.getData, { user: undefined, query: {} });
+});
+
+it('mail: the thin ones answer, Google comes back to a redirect, and a link opened by a scanner unsubscribes nobody', async () => {
+  for (const k of ['status', 'connect', 'disconnect', 'draft', 'send'] as const) {
+    const r = await run(mailController[k]);
+    expect(r.json.mock.calls.length + r.end.mock.calls.length, k).toBeGreaterThan(0);
+  }
+  const page = async (fn: unknown, query: object) => {
+    const r = res(); r.type = vi.fn(() => r); r.send = vi.fn(() => r); r.redirect = vi.fn(() => r);
+    await (fn as (a: unknown, b: unknown) => unknown)(req({ query }), r);
+    return r;
+  };
+  const undo = vi.fn(() => Promise.resolve(true));
+  Object.assign(mailService, { callback: vi.fn(() => Promise.resolve('/emails')), unsubscribe: undo });
+  expect((await page(mailController.callback, { code: 'c', state: ['x'] })).redirect).toHaveBeenCalledWith('/emails');
+  expect(mailService.callback).toHaveBeenCalledWith({ code: 'c', state: '', error: undefined });
+
+  const asked = await page(mailController.unsubscribePage, { t: 'u1."><script>' });
+  expect(asked.send.mock.calls[0]![0]).not.toContain('<script>');
+  expect(undo).not.toHaveBeenCalled();
+  const done = await page(mailController.unsubscribe, { t: 'u1.sig' });
+  expect(done.status).toHaveBeenCalledWith(200);
+  undo.mockResolvedValueOnce(false);
+  expect((await page(mailController.unsubscribe, {})).status).toHaveBeenCalledWith(400);
 });

@@ -192,7 +192,7 @@ export const workspace = {
   },
 
   /** One call, for the editor's MCP tab: who is working, what they did, the version to adopt. */
-  async record(o: OpenProject, a: Activity) {
+  async record(o: Pick<OpenProject, 'userId' | 'projectId' | 'name' | 'baseVersion' | 'lastSaveError' | 'lastUsed'> & { session: { dirty: boolean } }, a: Activity) {
     o.lastUsed = Date.now();
     const prev = await sharedState.hget<LiveEntry>(keys.live(o.userId), o.projectId);
     const entry: LiveEntry = {

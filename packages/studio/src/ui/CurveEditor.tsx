@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { applyEasing, curveHandles, EASING_NAMES, easingLabel, namedEasing } from '../core/easing';
+import { applyEasing, curveHandles, EASING_NAMES, easingLabel, namedEasing, SPRING } from '../core/easing';
+import { NumberField } from './bits';
 import type { EasingCurve, Vec2 } from '../core/types';
 
 const SIZE = 168;
@@ -89,6 +90,20 @@ export function CurveEditor({ value, onChange }: { value: EasingCurve; onChange:
           custom
         </button>
       </div>
+
+      {easingLabel(value) === 'spring' && (
+        <div className="grid grid-cols-3 gap-1" title="A real spring, running in real time from this key towards the next. The preview gives it one second.">
+          {(['stiffness', 'damping', 'mass'] as const).map((key) => {
+            const now = { ...SPRING, ...(value.type === 'spring' ? value : {}) };
+            return (
+              <label key={key} className="flex flex-col gap-0.5 text-[10px] capitalize text-muted">{key}
+                <NumberField value={now[key]} step={key === 'stiffness' ? 5 : key === 'mass' ? 0.1 : 0.5}
+                  onChange={(v) => onChange({ type: 'spring', stiffness: now.stiffness, damping: now.damping, mass: now.mass, [key]: Math.max(key === 'damping' ? 0 : key === 'mass' ? 0.1 : 1, v) })} />
+              </label>
+            );
+          })}
+        </div>
+      )}
 
       <svg ref={svg} width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="cursor-crosshair rounded-md border border-line-soft bg-field"

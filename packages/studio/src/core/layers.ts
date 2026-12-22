@@ -1,19 +1,20 @@
 import { uid } from './id';
 import { compOf } from './comp';
-import { mapPath, pathSampler, primitivePath, SHAPE_LABEL } from './path';
+import { mapPath, pathSampler, primitivePath, SHAPE_LABEL, type ShapeParams } from './path';
+import { libraryOutline, shapeById } from './emitters';
 import { importSvg, parseSvg } from './svg';
 import { restLength } from './limb';
 import { screenToSurface } from './curvature';
 import { getProp, setProp } from './props';
 import { activeTrackFor, appearanceSpans, buildScene, evaluateRig, fromFrame, pinned, toFrame, valueAt, WORLD, type LayerFrame } from './scene';
 import { hoseInputOf, storedPin } from './limb';
-import { activeTimeline, emptyRig } from './types';
+import { activeTimeline, emptyRig, MODIFIERS } from './types';
 import { MORPH_MODES, type MorphMode } from './easing';
 import { blockAt, blockStarts, relayoutBlocks } from './timeline';
-import { faceOf, instantiateTemplate, laneOf, laneOfMascot, makeMascot, mascotOf, mascotsOf, nextMascotName, partOf, roleOf, type MascotKind } from './mascot';
+import { baseRig, faceOf, instantiateTemplate, laneOf, laneOfMascot, makeMascot, mascotOf, mascotsOf, nextMascotName, partOf, roleOf, type MascotKind } from './mascot';
 import { curveToPath, type CurvePoint } from './curve';
 import { TEXT_DEFAULTS } from './text';
-import type { Appearance, Block, ColorStop, CurveType, EasingCurve, Emitter, KeyValue, MascotTemplate, Modifier, Preset, Project, Rig, RigNode, ShapeKind, SvgAsset, TextStyle, Track, Transition, Vec2 } from './types';
+import type { Appearance, Block, ColorStop, CurveType, EasingCurve, Emitter, KeyValue, MascotTemplate, Modifier, Preset, Project, Rig, RigNode, RingItemKey, ShapeKind, SvgAsset, TextStyle, Timeline, Track, Transition, Vec2 } from './types';
 
 /**
  * Everything you can do TO a layer, as plain functions on a project.
@@ -257,6 +258,81 @@ export function makeGroup(parentId: string | null, over: Partial<RigNode> = {}):
     // zero size, so nothing mapped can ever be placed on a group's "sphere"
     size: { x: 0, y: 0 }, color: SHAPE_FILL, visible: true, zIndex: 0, ...over,
   };
+}
+
+// ---------------------------------------------------------------------------
+// floating shapes: a group, a few shapes in it, and the `ring` modifier that moves them
+
+/** One floating shape: a library shape with its dials, its look, and how it differs from the others in the ring. */
+export type Floater = { shape: string; name?: string; color?: ColorStop; size?: number } & ShapeParams & Partial<Record<RingItemKey, number>>;
+const RING_KEYS: RingItemKey[] = ['distance', 'angle', 'spin', 'pulse', 'delay', 'stiffness', 'damping'];
+
+const rgb = (r: number, g: number, b: number): ColorStop => ({ r, g, b, a: 1 });
+/** What floats when nothing is asked for: the badge shapes, a colour each. */
+export const FLOATERS: Floater[] = [
+  { shape: 'softStar', color: rgb(53, 208, 146) }, { shape: 'burst', color: rgb(88, 128, 249) },
+  { shape: 'flower', color: rgb(253, 184, 46) }, { shape: 'star', innerRatio: 0.53, vertexRadius: 0.2, color: rgb(254, 120, 108) },
+  { shape: 'clover', color: rgb(164, 138, 248) }, { shape: 'sunburst', color: rgb(35, 184, 210) },
+];
+
+/** The layers of a floating ring, group first. Every other shape turns the other way unless it says. */
+export function floaterLayers(shapes: Floater[], size: number, group: Partial<RigNode> = {}): RigNode[] {
+  const g = makeGroup(null, { name: 'Floating shapes', ...group });
+  return [g, ...shapes.map((f, i): RigNode => {
+    const dials = { points: f.points, innerRatio: f.innerRatio, cornerRadius: f.cornerRadius, vertexRadius: f.vertexRadius, rotation: f.rotation };
+    const s = f.size ?? size;
+    return makeShapeLayer('circle', {
+      id: `${g.id}.${i + 1}`, name: f.name ?? shapeById(f.shape)?.name ?? 'Shape', parentId: g.id,
+      shapePath: libraryOutline(f.shape, dials), shape: { kind: f.shape, ...dials },
+      surface: { yaw: 0, pitch: 0, mapped: false, flatOffset: { x: 0, y: 0 } },
+      size: { x: s, y: s }, color: f.color ?? FLOATERS[i % FLOATERS.length].color!, zIndex: g.zIndex, ranged: g.ranged,
+      ring: { spin: i % 2 ? 1 : -1, ...Object.fromEntries(RING_KEYS.filter((k) => f[k] !== undefined).map((k) => [k, f[k]])) },
+    });
+  })];
+}
+
+export interface FloaterOptions extends Partial<Pick<Modifier, 'spin' | 'pulse' | 'sway' | 'staggerMs' | 'stiffness' | 'damping' | 'mass' | 'startMs' | 'endMs'>> {
+  shapes?: Floater[]; name?: string;
+  /** whose middle they circle; the first mascot by default */
+  mascotId?: string;
+  /** ride the mascot (its moves, turns and squash) instead of holding still while it moves */
+  follow?: boolean;
+  /** px out from the middle, and across each shape; both sized to the mascot by default */
+  distance?: number; size?: number;
+  /** seconds for one lap, negative for anticlockwise */
+  lapSeconds?: number;
+  x?: number; y?: number;
+  /** no arrival, and laps, turns and beats rounded to whole ones over the timeline, so its end meets its start */
+  loop?: boolean;
+}
+
+/** Shapes that spring out from behind a mascot and float round it. Returns the group's id. */
+export function addFloaters(p: Project, o: FloaterOptions = {}): string {
+  const tl = activeTimeline(p), d = MODIFIERS.ring.defaults;
+  const m = p.rig.nodes[o.mascotId ?? p.rig.rootId] as RigNode | undefined;
+  const at = o.follow ? undefined : m?.surface.flatOffset;
+  const R = m ? ((m.size.x + m.size.y) / 2) * (o.follow ? 1 : m.transform.scale.x) : 148;
+  const nodes = floaterLayers(o.shapes?.length ? o.shapes : FLOATERS, o.size ?? Math.round(R * 0.5), {
+    parentId: o.follow && m ? m.id : null, zIndex: m ? m.zIndex - 0.5 : topZ(p.rig),
+    surface: { yaw: 0, pitch: 0, mapped: false, flatOffset: { x: (at?.x ?? 0) + (o.x ?? 0), y: (at?.y ?? 0) + (o.y ?? 0) } },
+  });
+  nodes[0].name = o.name?.trim() || nodes[0].name;
+  for (const n of nodes) {
+    // a name given is a name kept, so the next call can use it
+    if (Object.values(p.rig.nodes).some((x) => x.name === n.name)) n.name = nextName(p.rig, n.name);
+    p.rig.nodes[n.id] = n; ownLayer(p, n.id);
+  }
+  denseZ(p.rig);
+  const T = Math.max(0.1, tl.timelineDurationMs / 1000);
+  const whole = (perSec: number) => (o.loop && perSec ? (Math.sign(perSec) * Math.max(1, Math.round(Math.abs(perSec) * T))) / T : perSec);
+  tl.modifiers.push({
+    id: uid('m'), nodeId: nodes[0].id, kind: 'ring', amount: 100, phase: 0,
+    frequency: whole(o.lapSeconds ? 1 / o.lapSeconds : d.frequency), amplitude: o.distance ?? Math.round(R * 1.8),
+    spin: whole((o.spin ?? d.spin) / 360) * 360, pulse: o.pulse ?? d.pulse, pulseHz: whole(d.pulseHz), sway: o.sway ?? Math.round(R * 0.07),
+    staggerMs: o.staggerMs ?? d.staggerMs, stiffness: o.stiffness ?? (o.loop ? 0 : d.stiffness), damping: o.damping ?? d.damping, mass: o.mass ?? d.mass,
+    ...(o.startMs !== undefined ? { startMs: o.startMs } : {}), ...(o.endMs !== undefined ? { endMs: o.endMs } : {}),
+  });
+  return nodes[0].id;
 }
 
 // ---------------------------------------------------------------------------
@@ -721,6 +797,17 @@ export function ownLayer(p: Project, id: string): void {
   n.ranged = true;
   const tl = activeTimeline(p);
   if (!(tl.appearances ?? []).some((a) => a.nodeId === id)) (tl.appearances ??= []).push({ id: uid('ap'), nodeId: id });
+}
+
+/**
+ * What a new state starts from: a copy of the active state's layers, or the base mascot alone.
+ * Not its animation — but the whole-state ranges its layers are owned through come along, or a
+ * layer copied into the new state would be in it and never on screen.
+ */
+export function startLayers(p: Project, tl: Timeline, copy: boolean): void {
+  tl.rig = copy ? structuredClone(p.rig) : baseRig(p.rig);
+  const whole = copy ? (activeTimeline(p).appearances ?? []).filter((a) => !a.blockId && a.startMs === undefined && a.endMs === undefined) : [];
+  if (whole.length) tl.appearances = whole.map((a) => ({ ...a, id: uid('ap') }));
 }
 
 // ---------------------------------------------------------------------------

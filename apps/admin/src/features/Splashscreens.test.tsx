@@ -63,6 +63,13 @@ it('offers unpublish for the live one and delete for the rest', async () => {
   expect(screen.queryByRole('button', { name: /^delete$/i })).not.toBeInTheDocument();
 });
 
+it('turns the live one off from the top of the page', async () => {
+  splashscreens.mockResolvedValue([row({ status: 'published' })]);
+  render(<Splashscreens />);
+  await userEvent.click(await screen.findByRole('button', { name: /turn off splashscreen/i }));
+  await waitFor(() => expect(unpublishSplash).toHaveBeenCalledWith('s1'));
+});
+
 it('deletes a draft, then reloads', async () => {
   render(<Splashscreens />);
   await userEvent.click(await screen.findByText('Launch'));

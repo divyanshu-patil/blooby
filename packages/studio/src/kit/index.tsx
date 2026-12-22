@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { GITHUB_URL, GithubMark } from './TourMenu';
 import { Icon, type IconName } from '../ui/bits';
 import { Tooltips } from '../ui/Tooltips';
@@ -28,9 +28,8 @@ export interface NavGroup { title?: string; items: NavItem[] }
  * than fetched from a path, so this component carries its own asset instead of assuming
  * whatever app renders it is serving one at the right URL.
  *
- * It is the dark colourway, because every surface it appears on is paper: the sidebar, the
- * sign-in screen, the admin header. If a dark surface ever needs it, that is the moment to
- * take a `tone` prop and import the light one too — not before.
+ * It is the light colourway, because every surface it appears on is dark: the sidebar, the
+ * sign-in screen, the admin header.
  */
 export const BloobyMark = ({ size = 20 }: { size?: number }) => (
   <img className="brand-mark" src={markSrc} width={size} height={size} alt="" aria-hidden />
@@ -100,6 +99,27 @@ export function Shell({ nav, active, onNavigate, footer, brand, children }: {
         <button className="side-trigger" onClick={() => setOpen((v) => !v)} aria-label="Toggle navigation">☰</button>
         {children}
       </main>
+    </div>
+  );
+}
+
+const TIPS = [
+  'Space plays and stops.', 'Rest the pointer on any control to see what it does.', 'Everything can be undone: ⌘Z.',
+  'It saves by itself as you work.', 'The ? above has a tour of each part of the editor.', 'Drag a joint on the Rig page and all it carries comes along.',
+];
+
+/** While something opens: Blooby hops along the bar, filling it as it goes. It loops, since how long is not known. */
+export function Opening({ label = 'Opening your project…', tip = true, value }: { label?: string; tip?: boolean; /** how far it is, 0 to 1. Without it there is no bar: nothing here pretends to know */ value?: number }) {
+  const [say] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
+  return (
+    <div className="opening" role="status" aria-live="polite">
+      <div className="opening-track" data-bar={value === undefined ? undefined : true} style={{ '--at': value ?? 0.5 } as CSSProperties}
+        {...(value === undefined ? { 'aria-hidden': true } : { role: 'progressbar', 'aria-label': label, 'aria-valuenow': Math.round(value * 100), 'aria-valuemin': 0, 'aria-valuemax': 100 })}>
+        <span className="opening-fill" />
+        <span className="opening-ride"><span className="opening-hop"><span className="opening-face"><i /><i /></span></span><span className="opening-shade" /></span>
+      </div>
+      <strong>{label}</strong>
+      {tip && <span className="opening-tip">{say}</span>}
     </div>
   );
 }

@@ -1,0 +1,32 @@
+{
+  "name": "@blooby/cli",
+  "version": "0.1.0",
+  "description": "Design, animate and export mascots from the command line or a coding agent. Runs locally, no account needed.",
+  "keywords": ["mascot", "animation", "lottie", "dotlottie", "react-native", "mcp", "agent", "svg"],
+  "license": "MIT",
+  "homepage": "https://blooby.app",
+  "repository": { "type": "git", "url": "git+https://github.com/divyanshu-patil/blooby.git", "directory": "packages/cli" },
+  "bugs": "https://github.com/divyanshu-patil/blooby/issues",
+  "type": "module",
+  "bin": { "blooby": "dist/blooby.mjs" },
+  "files": ["dist", "skill"],
+  "publishConfig": { "access": "public" },
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs",
+    "lint": "oxlint src",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  },
+  "devDependencies": {
+    "@blooby/studio": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.30.0",
+    "@types/node": "^24.13.3",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.2"
+  }
+}

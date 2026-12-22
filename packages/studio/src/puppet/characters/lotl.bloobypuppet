@@ -1,0 +1,68 @@
+// An axolotl in a water drop: its gills swing, it blows a kiss of bubbles when tapped.
+puppet Lotl 480x520
+colors badge=#2f7ee6 thread=#a9d2ff skin=#ff9ec4 dark=#f277a8 gill=#e8467f ink=#33101f white=#fff
+
+badge drop 372x456 r=34 depth=.62 at=0,6 fill=badge sticker=13,#fff,#1c2c5a2e tap=poke
+  water ellipse 460x250 at=0,196 fill=#2468cc mask=^ look=-3,-2
+  stitch drop 318x392 r=30 depth=.62 at=0,8 line=thread,6 dash=17,13 lift=3
+  lotl group at=0,52 pivot=0,120 lift=26
+    tail pen 0,-20~-30,-30 -92,-48~-30,8 -108,6~10,34 -44,44~34,6 0,24~14,-8 at=74,84 rot=180 pivot=0,0 fill=dark z=-3 swing=120,7,26
+    gillL1 pen 10,10 -30,-34~-16,-10 -58,-30~-2,16 -34,-4~10,12 10,24 at=-92,-56 pivot=10,16 fill=gill z=-1 swing=130,7,30 twin=gillR1
+    gillL2 pen 10,-10 -40,-22~-18,-2 -66,-2~4,16 -40,14~14,4 10,14 at=-104,-16 pivot=10,2 fill=gill z=-1 swing=120,6.5,30 twin=gillR2
+    gillL3 pen 8,-14 -34,0~-16,6 -50,24~8,12 -24,24~12,-4 10,8 at=-96,22 pivot=8,-4 fill=gill z=-1 swing=110,6,30 twin=gillR3
+    bod pen 0,-60~46,0 66,16~10,44 58,110~-16,30 0,130~-36,0 -58,110~-16,-30 -66,16~10,-44 at=0,40 fill=skin z=-2
+      tum ellipse 84x110 at=0,64 fill=#ffd0e2 mask=^
+    armL hose reach=handL length=74 thick=30,24 elbow=.3 side=2 at=-44,54 fill=skin z=-1 twin=armR
+    handL ellipse 28 at=-82,96 fill=skin z=-1 lag=170,11,16 twin=handR
+    head rect 226x168 r=86 smooth=.8 at=0,-32 fill=skin look=4,3,3 lag=300,22,8
+      shine ellipse 120x34 at=-20,-62 fill=#ffc2db o=.8 rot=-6 look=-5,-2 mask=^
+      freckL ellipse 9 at=-86,-22 fill=dark twin=freckR
+      freckL2 ellipse 6 at=-74,-36 fill=dark twin=freckR2
+      face group at=0,8 look=9,6
+        eyeL ellipse 30x36 at=-58,-8 fill=ink blink=shut look=4,3 twin=eyeR
+        eyeL/happy arc 38x-18 thick=7.5
+        eyeL/shut arc 38x13 thick=7.5
+          glintL ellipse 10 at=-5,-9 fill=white blink=o,0
+          glint2L ellipse 5 at=6,8 fill=white o=.8 blink=o,0
+        cheekL ellipse 34x20 at=-78,22 fill=gill o=.45 twin=cheekR
+        mouth pen -26,-6~-3,8 0,14~20,0 26,-6~-3,-8 0,-1~-14,0 at=0,18 fill=#8f1c44
+        mouth/open pen -34,-10~-4,20 0,36~28,0 34,-10~-4,-20 0,-3~-18,0
+        mouth/kiss ellipse 18x20
+          tongue ellipse 34x26 at=0,20 fill=gill mask=^ look=2,2
+bubble1 ellipse 26 at=20,20 line=#d6ebff,5 o=0 lift=44
+bubble2 ellipse 17 at=34,10 line=#d6ebff,4 o=0 lift=44
+bubble3 ellipse 34 at=4,8 line=#d6ebff,5 o=0 lift=44
+
+input poke trigger
+blink every=2..4.4
+
+pose joy eye*.shape=happy glint*.o=0 mouth.shape=open
+pose kiss mouth.shape=kiss cheek*.o=.9
+clip float 3400 loop
+  lotl.y=0@0,-10@1700,0@3400
+  lotl.rot=0@0,2.5@850,0@1700,-2.5@2550,0@3400
+  hand*.rot=0@0,8@1700,0@3400
+  tail.rot=0@0,14@850,0@1700,-14@2550,0@3400
+clip wave 1700
+  handR.x=0@0,40@260,30@420,40@580,30@740,40@900,30@1060,38@1220,0@1600
+  handR.y=0@0,-54@260,-66@420,-54@580,-66@740,-54@900,-66@1060,-48@1220,0@1600
+  head.rot=0@0,-9@300/back,-5@800,-9@1200,0@1600
+  lotl.q=1@0,.93@110,1.04@280,1@460
+clip puff 1500
+  head.q=1@0,.93@180,1.05@420/back,1@700
+  bubble1.o=0@0,1@330,1@900,0@1300
+  bubble1.y=0@0,0@330,-170@1300/out
+  bubble1.x=0@0,0@330,34@800,12@1300
+  bubble2.o=0@0,0@420,1@480,1@1000,0@1400
+  bubble2.y=0@0,0@420,-210@1400/out
+  bubble2.x=0@0,0@420,-24@900,16@1400
+  bubble3.o=0@0,0@560,1@620,1@1050,0@1450
+  bubble3.y=0@0,0@560,-150@1450/out
+  bubble3.x=0@0,0@560,-40@1450
+
+state idle play=float
+state hello pose=joy play=wave,float then=idle mix=140
+state kiss pose=kiss play=puff,float then=idle mix=140
+on poke in idle -> hello
+on poke in hello -> kiss
+on poke in kiss -> hello

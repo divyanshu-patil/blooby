@@ -1,13 +1,13 @@
 import { uniqueName, useEditor, writeKeyframe } from '../core/store';
 import { attachPresetEffects, makeTimeline, uid } from '../core/defaults';
-import { namedEasing, EASING_NAMES } from '../core/easing';
+import { namedEasing, EASING_NAMES, SPRING } from '../core/easing';
 import { blockAt, blocksEnd, insertBlock, relayoutBlocks } from '../core/timeline';
 import { activeTrackFor, sceneAt, valueAt } from '../core/scene';
 import { setProp } from '../core/props';
 import { SQUISH_PRESETS, applySquish, squishPreset } from '../core/squish';
 import { applyPose, findPose, POSES } from '../core/poses';
 import { EFFECT_KINDS, EFFECTS, makeEffect } from '../core/effects';
-import { baseRig, faceOf, makeFace, laneOf, laneOfMascot, makeMascot, MASCOT_KINDS, mascotLabel, mascotOf, nextMascotName, type MascotKind } from '../core/mascot';
+import { faceOf, makeFace, laneOf, laneOfMascot, makeMascot, MASCOT_KINDS, mascotLabel, mascotOf, nextMascotName, type MascotKind } from '../core/mascot';
 import { curveFromPath, curveToPath, moveAnchor, nearestOnCurve, removePoint, reverseCurve, type Curve } from '../core/curve';
 import { layoutLines, TEXT_DEFAULTS } from '../core/text';
 import { metricsFor } from '../core/fonts';
@@ -16,10 +16,10 @@ import { presetTargets } from '../core/defaults';
 import { activeTimeline, ANY_STATE, CAMERA_ID, MODIFIER_KINDS, MODIFIERS, switchTimeline } from '../core/types';
 import { defaultValueFor, directTransition, machineOf, OPERATORS } from '../core/stateMachine';
 import { libraryOutline, shapeById, SHAPE_LIBRARY } from '../core/emitters';
-import { NUMERIC_PROPS, PROPS, resolveProp } from '../core/props';
+import { NUMERIC_PROPS, PROPS, resolveProp, writeEffectProp } from '../core/props';
 import {
-  addMascot, duplicateLayer, isInside, layerOrder, makeCurveLayer, makeGroup, makeLimb, makeShapeLayer, makeSvgLayer, makeTextLayer,
-  limbParent, nextName, ownLayer, pinLimbPoint, rolesFor, setRole, showLayerIn, pinLimb, placeUnder, removeLayer, reorderLayer, setAppearance, setAttachment, setFaceRole, setMorph, textName, topZ, writeValue,
+  addFloaters, addMascot, duplicateLayer, FLOATERS, type Floater, type FloaterOptions, isInside, layerOrder, makeCurveLayer, makeGroup, makeLimb, makeShapeLayer, makeSvgLayer, makeTextLayer,
+  startLayers, limbParent, nextName, ownLayer, pinLimbPoint, rolesFor, setRole, showLayerIn, pinLimb, placeUnder, removeLayer, reorderLayer, setAppearance, setAttachment, setFaceRole, setMorph, textName, topZ, writeValue,
   type AppearanceRange,
 } from '../core/layers';
 import { looksLikeSvg } from '../core/svg';
@@ -39,7 +39,7 @@ export const TOOL_NAMES = [
   'add_emitter', 'set_effect_range', 'set_shape', 'set_emitter_parts',
   'add_input', 'add_transition',
   // freeform layers, paint, shape morphs, limbs, the canvas and states — see TOOL_DOCS
-  'add_layer', 'add_svg', 'remove_layer', 'duplicate_layer', 'reorder_layer',
+  'add_layer', 'add_svg', 'add_floaters', 'remove_layer', 'duplicate_layer', 'reorder_layer',
   'set_layer_visibility', 'set_layer_lock', 'set_layer_attachment', 'set_layer_appearance_range',
   'set_svg_fill', 'set_svg_stroke', 'set_svg_stroke_width', 'set_shape_morph',
   'set_hand_points', 'set_hand_rig', 'set_leg_points', 'set_leg_rig',
@@ -80,8 +80,10 @@ export const RESPONSE_SCHEMA = {
 
 export const TOOL_DOCS = `
 set_eye_params        { nodeId, openness?, distanceFromCenter?, length?, scaleX?, scaleY?, rotation?, atMs? }
-set_property          { nodeId, property, value, atMs? }        // atMs writes a keyframe, otherwise the base pose
+set_property          { nodeId, property, value, atMs? }        // atMs writes a keyframe, otherwise the base pose.
+                      // fx.* sets an effect: nodeId is the layer it is on (or an emitter's name)
 add_keyframe          { nodeId, property, atMs, value, easing? }
+                      // easing anywhere: a name, or a spring { stiffness, damping, mass? } that runs in real time to the next key
 create_expression     { name, snapshot: { "<nodeId>.<property>": number } }
 apply_expression      { expression, atMs, easing? }             // expression = id or name
 create_preset         { name, durationMs, tracks: [{ nodeId, property, keyframes: [{ time, value, easing? }] }] }
@@ -131,7 +133,7 @@ set_effect_range      { effect, startMs?, endMs? }
 set_shape             { nodeId, shape, points?, innerRatio?, cornerRadius?, vertexRadius?, rotation?, atMs? }
                       // shape is any id from the shape library: ${SHAPE_LIBRARY.filter((s) => s.outline).map((s) => s.id).join(', ')},
                       // or any artwork id listed under set_emitter_parts. On the body this changes
-                      // the MASCOT's shape \u2014 pebble, capsule (the pill), roundedRect, blob, octopus.
+                      // the MASCOT's shape \u2014 pebble, capsule (the pill), roundedRect, blob, octopus, flower, softStar, clover, burst, sunburst.
                       // gives a layer an outline. With atMs it is a keyframe, and two keyframes
                       // holding different shapes MORPH \u2014 that is how an eye becomes a star.
                       // points: sides, or a star's points. innerRatio: a star's waist, 0.05-0.9.
@@ -172,6 +174,21 @@ add_layer             { type: "shape"|"hand"|"leg"|"group", shape?, name?, x?, y
                       // shape: a shape library id (see set_shape). fill: [r,g,b] or "#rrggbb".
                       // "hand" / "leg" add rubber-hose limbs to the body, both sides by default.
 add_svg               { markup, name?, x?, y?, attach? }       // a whole <svg>…</svg>; becomes vector paths
+add_floaters          { shapes?, mascot?, distance?, size?, lapSeconds?, spin?, pulse?, sway?, staggerMs?,
+                        stiffness?, damping?, mass?, startMs?, endMs?, follow?: true|false, loop?: true|false, name?, x?, y? }
+                      // shapes that spring out from behind a mascot one after another and float round it: thanks,
+                      // success, a reward. All optional: with nothing it is six badge shapes in six colours.
+                      // shapes: ids, or { shape, color, size, name } with that shape's own share of the motion:
+                      // distance, spin, pulse, stiffness, damping (times the group's), angle (deg), delay (ms).
+                      // distance and size are px, lapSeconds one trip round (negative: anticlockwise), spin deg/s,
+                      // pulse % of size, sway px in and out. stiffness/damping/mass is the spring they arrive on:
+                      // 210/20/1 passes the ring by 5%, damping 10 by 32%, stiffness 0 has them already out.
+                      // They hold still while the mascot moves unless follow. loop: seamless over the timeline
+                      // as long as it is now, so set the duration first.
+                      // Afterwards, together: set_property on the GROUP with fx.amplitude (distance), fx.frequency
+                      // (laps a second), fx.spin, fx.pulse, fx.sway, fx.staggerMs, fx.stiffness, fx.damping, or any
+                      // transform on it. One shape: ring.distance, ring.angle, ring.spin, ring.pulse, ring.delay,
+                      // ring.stiffness, ring.damping on that shape, or its own keyframes, on top of the ring.
 remove_layer          { nodeId }
 duplicate_layer       { nodeId }
 reorder_layer         { nodeId, to: "front"|"back"|"forward"|"backward" }  // the one draw order
@@ -183,8 +200,8 @@ set_layer_attachment  { nodeId, mode: "world"|"mascot", anchor? }
                       // Either way it keeps its place on screen.
 set_layer_appearance_range { nodeId, startMs?, endMs?, fadeInMs?, fadeOutMs?, clear? }
                       // absolute ms: when the layer EXISTS. Keyframe "opacity" for how it looks.
-set_svg_fill          { nodeId, color?, opacity?, enabled?, atMs? }
-set_svg_stroke        { nodeId, color?, width?, opacity?, enabled?, cap?, join?, atMs? }
+set_svg_fill          { nodeId, color?, opacity?, enabled?, atMs? }           // any layer's colour: body, eyes, shapes. color [r,g,b] or "#rrggbb"
+set_svg_stroke        { nodeId, color?, width?, opacity?, enabled?, cap?, join?, atMs? }  // any layer's outline
 set_svg_stroke_width  { nodeId, width, atMs? }
                       // fill and stroke are separate tracks: with atMs each writes a keyframe, so
                       // "fill blue -> pink while the stroke goes black -> white" is four calls.
@@ -306,11 +323,26 @@ trim.start/trim.end (how much of a curve's line is drawn — key trim.end 0 → 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 /** A property the copilot may write: on a node, and a number. */
 const numeric = (v: unknown) => { const p = resolveProp(v); return !!p && PROPS[p].on === 'node' && !!PROPS[p].range; };
-const badProp = (v: unknown) =>
-  `"${String(v)}" is not an animatable property. Use one of: ${NUMERIC_PROPS.filter((x) => PROPS[x].on === 'node').join(', ')}`;
+/** The few names nearest to what was asked for — or, when nothing is near, every one that is
+ *  not a numbered row (text.char.<i>.*, effect params), which would bury the rest. */
+const badProp = (v: unknown) => {
+  // a real property that is a colour or a path: its own help names the tool that sets it
+  const known = PROPS[v as keyof typeof PROPS];
+  if (known && !NUMERIC_PROPS.includes(v as (typeof NUMERIC_PROPS)[number])) return `"${String(v)}" takes no number. ${known.help}`;
+  const words = String(v).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1);
+  const all = NUMERIC_PROPS.filter((x) => PROPS[x].on === 'node');
+  const near = all.filter((x) => PROPS[x].group !== 'char' || words.includes('char')).map((x) => ({ x, n: words.filter((w) => x.toLowerCase().includes(w)).length }))
+    .filter((r) => r.n > 0).sort((a, b) => b.n - a.n).slice(0, 6).map((r) => r.x);
+  return `"${String(v)}" is not an animatable property. ${near.length ? `Closest: ${near.join(', ')}` : `Use one of: ${all.filter((x) => !PROPS[x].group).join(', ')}`}`;
+};
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 function easingOf(v: unknown): EasingCurve {
+  const s = v as Record<string, unknown> | null;
+  if (s && typeof s === 'object' && (num(s.stiffness) ?? num(s.damping)) !== undefined) {
+    const mass = num(s.mass);
+    return { type: 'spring', stiffness: Math.max(1, num(s.stiffness) ?? SPRING.stiffness), damping: Math.max(0, num(s.damping) ?? SPRING.damping), ...(mass !== undefined ? { mass: Math.max(0.05, mass) } : {}) };
+  }
   const n = str(v);
   return n && (EASING_NAMES as readonly string[]).includes(n) ? namedEasing(n) : { type: 'preset', name: 'easeInOut' };
 }
@@ -411,6 +443,13 @@ function findEffect(p: Project, ref: unknown) {
   if (emitter) return { kind: 'emitter' as const, id: emitter.id };
   const mod = tl.modifiers.find((m) => m.id === ref || m.kind.toLowerCase() === s);
   return mod ? { kind: 'modifier' as const, id: mod.id } : undefined;
+}
+
+/** The effect a `fx.*` property belongs to: named itself, or the newest one on a named layer that has such a number. */
+function effectOn(p: Project, ref: unknown, prop: string): string | undefined {
+  const tl = activeTimeline(p), layer = findNode(p, ref);
+  return tl.modifiers.findLast((m) => (m.id === ref || m.nodeId === layer) && prop.slice(3) in MODIFIERS[m.kind].defaults)?.id
+    ?? (tl.emitters ?? []).find((e) => e.id === ref || e.name.toLowerCase() === String(ref).toLowerCase())?.id;
 }
 
 /** Layer id, or a layer name in any casing — models reach for the visible name. */
@@ -556,6 +595,10 @@ export function normaliseCall(p: Project, call: ToolCall): ToolCall {
     delete a.name;
   }
 
+  // an effect's own numbers, by whatever names it: its id, an emitter's name, or the layer it is on
+  const fxProp = /keyframe$|^set_property$/.test(name) ? resolveProp(a.property) : undefined;
+  if (fxProp?.startsWith('fx.')) { a.property = fxProp; a.nodeId = effectOn(p, a.nodeId, fxProp) ?? a.nodeId; return { name, args: a }; }
+
   const id = findNode(p, a.nodeId);
   if (id) a.nodeId = id;
   else if (typeof a.nodeId === 'string' && a.nodeId.includes('.')) {
@@ -623,6 +666,13 @@ export function validateBatch(p: Project, calls: ToolCall[]): (string | null)[] 
     const problem = validate(view, call);
     if (problem) return problem;
     const a = call.args ?? {};
+    // the ring as well as its layers: "float some shapes, then loosen the spring" is one batch
+    if (call.name === 'add_floaters') {
+      const tl = activeTimeline(view);
+      tl.modifiers = [...tl.modifiers]; tl.appearances = [...(tl.appearances ?? [])];
+      view.rig = structuredClone(view.rig); // it renumbers the draw order, which must not reach the real layers
+      addFloaters(view, floatersOf(view, a));
+    }
     // "add a star, then make it fade in" names a layer the first call has not made yet
     for (const n of plannedLayers(view, call)) view.rig.nodes[n.id] = n;
     // and "key a shape, then say how it morphs" names a keyframe it has not made yet
@@ -697,6 +747,22 @@ function plannedLayers(p: Project, call: ToolCall): RigNode[] {
   return [placed(p, node, a)];
 }
 
+/** add_floaters' arguments as core/layers takes them: a shape may be just its id. */
+function floatersOf(p: Project, a: Record<string, unknown>): FloaterOptions {
+  const nums = (from: Record<string, unknown>, keys: string[]) => Object.fromEntries(keys.filter((k) => num(from[k]) !== undefined).map((k) => [k, num(from[k])]));
+  return {
+    ...nums(a, ['distance', 'size', 'lapSeconds', 'spin', 'pulse', 'sway', 'staggerMs', 'stiffness', 'damping', 'mass', 'startMs', 'endMs', 'x', 'y']),
+    name: str(a.name), mascotId: a.mascot === undefined ? undefined : mascotRef(p, a.mascot)?.id, follow: a.follow === true, loop: a.loop === true,
+    shapes: Array.isArray(a.shapes) ? a.shapes.map((raw): Floater => {
+      const f = (typeof raw === 'string' ? { shape: raw } : raw) as Record<string, unknown>, color = colorOf(f.color ?? f.fill);
+      return {
+        shape: String(f.shape), name: str(f.name), ...(color ? { color } : {}),
+        ...nums(f, ['size', 'points', 'innerRatio', 'vertexRadius', 'cornerRadius', 'rotation', 'distance', 'angle', 'spin', 'pulse', 'delay', 'stiffness', 'damping']),
+      };
+    }) : undefined,
+  };
+}
+
 /** Where a new layer goes: world by default, or on the mascot; x/y from that frame's centre. */
 function placed(p: Project, node: RigNode, a: Record<string, unknown>): RigNode {
   const onMascot = a.attach === 'mascot';
@@ -725,13 +791,21 @@ function checkTracks(p: Project, tracks: unknown, label: string): string | null 
 export function validate(p: Project, call: ToolCall): string | null {
   const a = call.args ?? {};
   const node = (id: unknown) => (str(id) && p.rig.nodes[str(id)!] ? null : `no layer "${String(id)}"`);
+  const e = a.easing as Record<string, unknown> | undefined;
+  if (e && typeof e === 'object' && num(e.stiffness) === undefined && num(e.damping) === undefined) return 'an easing is a name, or a spring: { "stiffness": 210, "damping": 20 }';
   switch (call.name) {
     case 'set_eye_params': return node(a.nodeId);
     case 'set_property':
     case 'add_keyframe': {
-      const bad = node(a.nodeId);
+      const fx = str(a.property)?.startsWith('fx.') && PROPS[String(a.property)];
+      const bad = fx ? null : node(a.nodeId);
       if (bad) return bad;
-      if (!numeric(a.property)) return badProp(a.property);
+      if (fx && !effectOn(p, a.nodeId, String(a.property))) {
+        const n = layerOf(p, a.nodeId);
+        return n?.ring ? `"${n.name}" floats in a ring: its own share is ${String(a.property).replace('fx.', 'ring.')} (a multiplier), and the ring itself is on "${p.rig.nodes[n.parentId!]?.name ?? n.name}"`
+          : `no effect on "${String(a.nodeId)}" has ${String(a.property)}`;
+      }
+      if (!fx && !numeric(a.property)) return badProp(a.property);
       if (num(a.value) === undefined) return 'value must be a number';
       if (call.name === 'add_keyframe' && num(a.atMs) === undefined) return 'atMs must be a number';
       return null;
@@ -835,6 +909,15 @@ export function validate(p: Project, call: ToolCall): string | null {
       if (a.shape !== undefined && !shapeById(String(a.shape))) return `no shape "${String(a.shape)}" — use a shape library id: ${SHAPE_LIBRARY.map((s) => s.id).join(', ')}`;
       if (a.attach !== undefined && a.attach !== 'world' && a.attach !== 'mascot') return 'attach must be "world" or "mascot"';
       if ((a.fill ?? a.color) !== undefined && !colorOf(a.fill ?? a.color)) return 'fill must be [r,g,b] or "#rrggbb"';
+      return null;
+    }
+    case 'add_floaters': {
+      if (a.mascot !== undefined && !mascotRef(p, a.mascot)) return noMascot(p, a.mascot);
+      if (a.shapes !== undefined && (!Array.isArray(a.shapes) || !a.shapes.length || a.shapes.length > 40)) return 'shapes must be a list of 1 to 40: "heart", or { shape: "heart", color: "#ff5577", distance: 1.2 }';
+      for (const f of (a.shapes ?? []) as (string | Record<string, unknown> | null)[]) {
+        const id = typeof f === 'string' ? f : f?.shape;
+        if (!shapeById(String(id))) return `no shape "${String(id)}" — use a shape library id: ${SHAPE_LIBRARY.map((s) => s.id).join(', ')}`;
+      }
       return null;
     }
     case 'add_svg':
@@ -1131,7 +1214,7 @@ export function describe(p: Project, call: ToolCall): string {
     case 'apply_expression': return `Apply "${named(findExpression(p, a.expression), a.expression)}" at ${at(a.atMs)}`;
     case 'create_preset': return `Create preset "${a.name}" (${(a.tracks as unknown[]).length} tracks, ${at(a.durationMs)})`;
     case 'add_preset_to_timeline': return `Add "${named(findPreset(p, a.preset), a.preset)}" to the strip${a.index !== undefined ? ` at slot ${a.index}` : ''}`;
-    case 'add_modifier': return `Add ${a.kind} to ${name(a.nodeId)} — amount ${a.amount ?? 100}%, ${a.frequency ?? 1} Hz`;
+    case 'add_modifier': return `Add ${a.kind} to ${name(a.nodeId)} — amount ${a.amount ?? 100}%, ${a.frequency ?? MODIFIERS[a.kind as ModifierKind].defaults.frequency} Hz`;
     case 'set_timeline': {
       const bits = [
         a.durationMs !== undefined ? `duration ${at(a.durationMs)}` : null,
@@ -1168,6 +1251,7 @@ export function describe(p: Project, call: ToolCall): string {
       if (type === 'group') return `Add a group${a.name ? ` "${a.name}"` : ''}`;
       return `Add a ${shapeById(String(a.shape ?? 'circle'))?.name.toLowerCase() ?? 'shape'} layer${a.name ? ` "${a.name}"` : ''}${a.attach === 'mascot' ? ' on the mascot' : ''}`;
     }
+    case 'add_floaters': return `Float ${Array.isArray(a.shapes) ? a.shapes.length : FLOATERS.length} shapes round ${a.mascot !== undefined ? mascotName(p, a.mascot) : 'the mascot'}`;
     case 'add_svg': return `Add an SVG layer${a.name ? ` "${a.name}"` : ''}${a.attach === 'mascot' ? ' on the mascot' : ''}`;
     case 'remove_layer': return `Remove ${name(a.nodeId)}`;
     case 'duplicate_layer': return `Duplicate ${name(a.nodeId)}`;
@@ -1305,6 +1389,7 @@ export function applyCalls(calls: ToolCall[]) {
           }
           break;
         }
+        case 'add_floaters': addFloaters(p, floatersOf(p, a)); break;
         case 'remove_layer': removeLayer(p, nid(a.nodeId)); break;
         case 'duplicate_layer': duplicateLayer(p, nid(a.nodeId)); break;
         case 'reorder_layer': reorderLayer(p, nid(a.nodeId), num(a.to) ?? (a.to as 'front')); break;
@@ -1394,12 +1479,12 @@ export function applyCalls(calls: ToolCall[]) {
           break;
         }
         case 'set_property':
-          if (num(a.atMs) !== undefined) writeKeyframe(p, String(a.nodeId), String(a.property), num(a.atMs)!, num(a.value)!, easingOf(a.easing));
-          else setBase(p, String(a.nodeId), String(a.property), num(a.value)!);
+        case 'add_keyframe': {
+          const prop = String(a.property), id = (prop.startsWith('fx.') && effectOn(p, a.nodeId, prop)) || String(a.nodeId);
+          if (num(a.atMs) !== undefined) writeKeyframe(p, id, prop, num(a.atMs)!, num(a.value)!, easingOf(a.easing));
+          else setBase(p, id, prop, num(a.value)!);
           break;
-        case 'add_keyframe':
-          writeKeyframe(p, String(a.nodeId), String(a.property), num(a.atMs)!, num(a.value)!, easingOf(a.easing));
-          break;
+        }
         case 'create_expression': {
           const snapshot: Record<string, number> = {};
           for (const [k, v] of Object.entries(a.snapshot as Record<string, unknown>)) {
@@ -1673,9 +1758,10 @@ export function applyCalls(calls: ToolCall[]) {
         }
         case 'add_modifier':
           activeTimeline(p).modifiers.push({
-            id: uid('m'), nodeId: a.nodeId === 'camera' ? CAMERA_ID : String(a.nodeId), kind: a.kind as 'shake',
-            amount: num(a.amount) ?? 100, frequency: num(a.frequency) ?? 6,
-            amplitude: num(a.amplitude) ?? 6, seed: num(a.seed), phase: num(a.phase),
+            // what is not said is what the editor's own button gives that kind
+            ...MODIFIERS[a.kind as ModifierKind].defaults,
+            ...Object.fromEntries(['amount', 'frequency', 'amplitude', 'seed', 'phase'].filter((k) => num(a[k]) !== undefined).map((k) => [k, a[k]])),
+            id: uid('m'), nodeId: a.nodeId === 'camera' ? CAMERA_ID : String(a.nodeId), kind: a.kind as ModifierKind,
           });
           break;
         case 'set_timeline': {
@@ -1801,7 +1887,7 @@ export function applyCalls(calls: ToolCall[]) {
         case 'add_timeline': {
           const tl = makeTimeline(uniqueName(String(a.name).trim(), p.timelines.map((t) => t.name)));
           // a state for the same mascot is what "add a Happy state" means — blank only when asked
-          tl.rig = a.copyLayers !== false ? structuredClone(p.rig) : baseRig(p.rig);
+          startLayers(p, tl, a.copyLayers !== false);
           p.timelines.push(tl);
           // anything the model emits after this belongs to the state it just made
           switchTimeline(p, tl.id);
@@ -1949,8 +2035,9 @@ function presetTracks(raw: unknown) {
 
 /** A property with a track can't be set statically — the track would just mask it. */
 function setBase(p: Project, nodeId: string, property: string, v: number) {
-  const track = activeTimeline(p).tracks.find((t) => t.nodeId === nodeId && t.property === property);
+  const tl = activeTimeline(p), track = tl.tracks.find((t) => t.nodeId === nodeId && t.property === property);
   if (track) { writeKeyframe(p, nodeId, property, 0, v, { type: 'preset', name: 'easeInOut' }); return; }
+  if (property.startsWith('fx.')) { writeEffectProp(tl, nodeId, property, v); return; }
   const node = p.rig.nodes[nodeId];
   if (node) setProp(node, property, v);
 }

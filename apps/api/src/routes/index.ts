@@ -9,6 +9,7 @@ import { copilotRoutes } from './copilot.routes.js';
 import { mcpManageRoutes } from './mcp.routes.js';
 import { eventsRoutes } from './events.routes.js';
 import { mailRoutes } from './mail.routes.js';
+import { reportsRoutes } from './reports.routes.js';
 
 export const routes = Router();
 
@@ -22,3 +23,4 @@ routes.use('/copilot', copilotRoutes);
 routes.use('/mcp', mcpManageRoutes);
 routes.use('/events', eventsRoutes);
 routes.use('/mail', mailRoutes);
+routes.use('/reports', reportsRoutes);

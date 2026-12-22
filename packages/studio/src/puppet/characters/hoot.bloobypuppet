@@ -1,0 +1,82 @@
+// Hoot, an owl for a sign-in form. Each wing is one shape that turns at the shoulder.
+// Reads along with what is typed, hides its eyes while "cover" is on, shakes its head on "nope", celebrates on "joy" and stays glad while "pleased".
+puppet Hoot 560x600
+colors fur=#a9714a dark=#7c4d31 wing=#8f5b3a cream=#f8e8cd sand=#e6c79b amber=#ffc13d beak=#f08a2c ink=#1f2a24 leaf=#3f7d58 blush=#f09a7c
+
+sparks group at=0,-40 z=-5
+  spA star 34x34 n=4 depth=.5 r=3,3 at=-150,-40 fill=amber o=0 twin=spB
+  spC ellipse 18x18 at=-190,30 fill=leaf o=0 twin=spD
+  spE star 24x24 n=4 depth=.5 r=3,3 at=-90,-110 fill=leaf o=0 twin=spF
+
+owl group at=0,60 pivot=0,212
+  body rect 236x250 r=112,112,96,96 at=0,86 fill=fur
+    belly ellipse 164x200 at=0,38 fill=cream mask=^ look=3,2
+      ftA arc 30x12 at=-34,-14 line=sand,7 twin=ftB
+      ftC arc 30x12 at=0,10 line=sand,7
+      ftD arc 30x12 at=-34,34 line=sand,7 twin=ftE
+      ftF arc 30x12 at=0,58 line=sand,7
+  footL group at=-46,204 twin=footR
+    toeA rect 22x40 r=11 at=-20,4 rot=8 fill=beak
+    toeC rect 22x40 r=11 at=20,4 rot=-8 fill=beak
+    toeB rect 24x44 r=12 at=0,6 fill=beak
+  head group at=0,-66 pivot=0,80 look=5,4,4 lag=240,17,12
+    tuftL poly 74x104 n=3 r=12 at=-92,-88 rot=-26 pivot=8,40 fill=dark z=-1 look=-5,-3 lag=170,10,10 twin=tuftR
+    skull rect 280x212 r=106 fill=fur
+      crown drop 58x80 r=10 rot=180 at=0,-78 fill=dark mask=^ look=6,5
+    discL ellipse 134x138 at=-56,8 fill=cream look=9,7 twin=discR
+      eyeL ellipse 88x88 at=4,-6 fill=amber look=2,2
+      eyeL/happy arc 72x-34 thick=11
+        pupilL ellipse 54x54 fill=ink look=15,14 mask=^
+          glintL ellipse 17x17 at=-10,-12 fill=#ffffff look=-3,-3
+        lidL rect 110x100 r=10 at=0,-98 fill=sand mask=^ blink=y,96
+      cheekL ellipse 34x20 at=-22,48 fill=blush o=0
+    browL rect 70x16 r=8 at=-62,-72 rot=-10 fill=dark look=10,8 twin=browR
+    beakLow drop 26x30 r=6 rot=180 at=0,46 z=2 fill=#c9641a look=13,11
+    beakTop drop 38x48 r=8 rot=180 at=0,34 z=3 fill=beak look=15,12
+  wingL pen 0,-74~36,0 45,-14~2,40 33,80:13 16,62:3 2,94:14 -13,62:3 -31,82:13 -45,-14~2,-40 at=-104,80 pivot=0,-48 fill=wing twin=wingR
+
+input cover off
+input pleased off
+input nope trigger
+input joy trigger
+blink every=2.5..5
+
+pose hiding wing*.rot=-146 lid*.y=96 head.y=8 brow*.y=6
+pose cross brow*.rot=30 brow*.y=14 lid*.y=26 lid*.blink=0
+pose glad eye*.shape=happy eye*.fill=ink glint*.o=0 cheek*.o=.8 brow*.y=-12 beakLow.y=12 tuft*.rot=-6
+clip breathe 2600 loop
+  body.q=1@0,1.02@1300,1@2600
+  head.y=0@0,-3@1300,0@2600
+clip hush 2600 loop
+  head.y=8@0,5@1300,8@2600
+clip shake 1050
+  look.x=0@0,-1@150/out,1@360,-1@570,.7@760,0@1000
+  head.x=0@0,-10@150/out,10@360,-10@570,6@760,0@1000
+  head.rot=0@0,-4@150/out,4@360,-4@570,2@760,0@1000
+  wing*.rot=0@0,16@200/out,11@760,0@1000/back
+clip cheer 1500
+  owl.y=0@0,8@110/out,-74@330/out,0@560/in,0@640,-40@820/out,0@1010/in,0@1500
+  owl.q=1@0,.88@110,1.08@300,1.04@480,.9@600,1.05@800,.94@1040,1@1250/back
+  wing*.rot=0@0,-6@110,132@300/out,86@420,136@540,86@680,130@820,60@980,0@1300/back
+  spA+spB.o=0@0,0@200,1@300,1@800,0@1100
+  spA+spB.s=.2@200,1.2@460/back,.6@1100
+  spA+spB.y=40@200,-50@620/out,-30@1100
+  spC+spD.o=0@0,0@260,1@340,1@800,0@1150
+  spC+spD.y=40@260,-60@660/out,-20@1150
+  spE+spF.o=0@0,0@220,1@320,1@780,0@1080
+  spE+spF.s=.2@220,1.3@480/back,.5@1080
+  spE+spF.y=50@220,-30@620/out,-20@1080
+
+state idle play=breathe mix=320
+state cover pose=hiding play=hush mix=300,back
+state no pose=cross play=shake mix=100
+state yes pose=glad play=cheer mix=90
+state proud pose=glad play=breathe mix=250
+on nope -> no
+on joy -> yes
+on cover in idle|proud -> cover
+on !cover in cover -> idle
+on done & cover in no -> cover
+on done & !cover in no -> idle
+on done in yes -> proud
+on !pleased in proud -> idle

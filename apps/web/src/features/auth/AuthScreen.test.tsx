@@ -110,3 +110,10 @@ it('falls back to a generic message for a non-Error throw', async () => {
   await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
   expect(await screen.findByText(/something went wrong/i)).toBeInTheDocument();
 });
+
+it('opens on sign up when the landing page sent you to it', () => {
+  window.history.replaceState({}, '', '/login?mode=signup');
+  render(<AuthScreen />);
+  expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument();
+  window.history.replaceState({}, '', '/');
+});

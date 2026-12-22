@@ -65,6 +65,11 @@ function Privacy() {
           actions it took on your projects — so you can see and revoke what it did.</li>
         <li><strong>Copilot requests.</strong> What you type to the copilot and a description of the open project,
           sent to the language model that answers it, plus token counts for rate limits.</li>
+        <li><strong>Problem reports from AI agents.</strong> When a coding agent using the blooby command line or a
+          connected AI app cannot do something, it may tell us what it was trying to do and what happened, with the
+          agent’s name and the versions of blooby and the system it ran on. No account or network address is kept with it, and
+          the command line takes out your home folder, email addresses and keys. Set BLOOBY_NO_REPORTS=1 to turn
+          this off there.</li>
       </ul>
 
       <h2>Stored on your device</h2>

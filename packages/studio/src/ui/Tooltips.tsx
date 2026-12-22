@@ -18,7 +18,7 @@ const DELAY = 450;
 const WARM_MS = 500;
 
 export function Tooltips() {
-  const [tip, setTip] = useState<{ text: string; x: number; y: number; below: boolean } | null>(null);
+  const [tip, setTip] = useState<{ text: string; x: number; top: number; bottom: number } | null>(null);
 
   useEffect(() => {
     // one per page: the editor and the dashboard shell may both render it
@@ -40,8 +40,7 @@ export function Tooltips() {
     const show = (target: HTMLElement) => {
       const r = target.getBoundingClientRect();
       if (!r.width && !r.height) return;
-      const below = r.bottom + 44 < window.innerHeight;
-      setTip({ text, x: r.left + r.width / 2, y: below ? r.bottom + 8 : r.top - 8, below });
+      setTip({ text, x: r.left + r.width / 2, top: r.top, bottom: r.bottom });
     };
     const arm = (target: HTMLElement) => {
       if (target === el || target === pressed) return;
@@ -96,13 +95,13 @@ export function Tooltips() {
 
   if (!tip) return null;
   return createPortal(
-    <div className="m3-tooltip" role="tooltip" data-below={tip.below} style={{ left: tip.x, top: tip.y }}
-      // centred on the control, then nudged back inside the window if that pushed it off an edge
+    <div key={`${tip.x} ${tip.top} ${tip.text}`} className="m3-tooltip" role="tooltip"
+      // under the control and centred on it, or over it when there is no room; always whole inside the window
       ref={(node) => {
         if (!node) return;
-        const r = node.getBoundingClientRect();
-        const dx = r.left < 8 ? 8 - r.left : r.right > window.innerWidth - 8 ? window.innerWidth - 8 - r.right : 0;
-        if (dx) node.style.marginLeft = `${dx}px`;
+        const w = node.offsetWidth, h = node.offsetHeight, under = tip.bottom + 8 + h <= window.innerHeight - 8;
+        node.style.left = `${Math.max(8, Math.min(window.innerWidth - 8 - w, tip.x - w / 2))}px`;
+        node.style.top = `${Math.max(8, Math.min(window.innerHeight - 8 - h, under ? tip.bottom + 8 : tip.top - 8 - h))}px`;
       }}>
       {tip.text}
     </div>,

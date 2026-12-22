@@ -1,0 +1,60 @@
+// A puffin on a scalloped badge. locked: grey and asleep. Unlocking wakes it; a tap makes it hop.
+puppet Pip 480
+colors badge=#63c1ff thread=#d8f1ff body=#27304f wing=#1b2239 white=#fff beak=#ff7a2f stripe=#ffc93d foot=#ff8f3a ink=#141829
+
+badge flower 392 n=16 depth=.07 fill=badge sticker=13,#fff,#1c3a5a2e tap=poke
+  stitch flower 344 n=16 depth=.07 line=thread,6 dash=17,13 drive=progress,trim,0,1 lift=3
+  glow ellipse 290 fill=radial(#b9e6ff,#b9e6ff00) at=0,-6 lift=4
+  bird group at=0,14 pivot=0,120 lift=26 look=3,0,2
+    legL pen 0,0 0,26 -20,34 open at=-28,112 line=foot,10 z=-2 twin=legR
+    footL ellipse 34x15 at=-40,148 fill=foot z=-2 twin=footR
+    wingR pen 2,-34~20,4 34,10~2,26 14,58~-16,8 -10,14~-4,-30 at=92,28 pivot=-6,-28 fill=wing z=-1 rot=-6
+    torso pen 0,-132~64,0 88,-48~2,44 90,56~-6,54 0,118~-56,0 -90,56~-6,-54 -88,-48~2,-40 fill=body
+      belly pen 0,-20~44,0 66,44~0,52 0,128~-60,0 -66,44~0,-52 fill=white mask=^ look=3,2
+      faceL pen -2,-104~-46,-6 -70,-52~0,38 -34,-6~24,10 -2,-22~0,-30 fill=white mask=^ look=5,3 twin=faceR
+    wingL pen -2,-34~-20,4 -34,10~-2,26 -14,58~16,8 10,14~4,-30 at=-92,28 pivot=6,-28 fill=wing rot=6 lag=240,16,8
+    face group at=0,-58 look=8,5
+      eyeL ellipse 24x31 at=-36,2 fill=ink blink=shut look=4,3 twin=eyeR
+      eyeL/happy arc 34x-16 thick=6.5
+      eyeL/shut arc 34x12 thick=6.5
+        glintL ellipse 8 at=-4,-8 fill=white blink=o,0
+      lineL arc 22x-6 at=-40,-24 rot=-14 line=ink,4 look=4,5 twin=lineR
+      cheekL ellipse 24x15 at=-48,26 fill=#ff9d8f o=.75 twin=cheekR
+      beak group at=0,18 look=5,4
+        lower pen -17,0:4 17,0:4 0,24:7 at=0,13 fill=#d9541a
+        upper pen -27,-15:9 0,-27:12 27,-15:9 25,8:8 0,24:9 -25,8:8 fill=beak
+          band pen -30,-22 -12,-26 -14,26 -30,20 fill=stripe mask=^
+          band2 pen 30,-22 12,-26 14,26 30,20 fill=stripe mask=^
+          nib pen -11,-30 11,-30 7,30 -7,30 fill=#ff9a4d mask=^ o=.55
+    crest pen 0,18 -18,-10~-3,-7 -5,-8 2,-26~3,-5 9,-7 21,-10~-2,8 at=2,-132 pivot=0,16 fill=body z=-1 swing=150,7,40
+
+input poke trigger
+input locked off
+input progress 0..1 start=1
+blink every=2.2..4.6
+
+pose asleep badge.fill=#cfcdca stitch.line=#efedea torso.fill=#8f8c89 wing*.fill=#7c7976 crest.fill=#8f8c89 belly.fill=#e9e7e4 face*.fill=#e9e7e4 upper.fill=#b1ada9 band*.fill=#c6c2be nib.fill=#bbb7b3 lower.fill=#96928e leg*.line=#9d9995 foot*.fill=#9d9995 cheek*.o=0 glow.o=0 eye*.shape=shut glint*.o=0 line*.o=0 face.y=9
+pose joy eye*.shape=happy glint*.o=0 lower.y=9 cheek*.o=1
+clip breathe 2600 loop
+  torso.q=1@0,1.02@1300,1@2600
+  face.y=0@0,-3@1300,0@2600
+  wing*.rot=0@0,5@1300,0@2600
+clip sleep 3200 loop
+  torso.q=1@0,.965@1600,1@3200
+  face.y=0@0,6@1600,0@3200
+clip flap 1400
+  bird.y=0@0,8@90/out,-26@330/out,0@560/in,0@700,-14@860/out,0@1040/in,0@1400
+  bird.q=1@0,.86@90,1.08@240,1@400,.86@600/out,1@740,1.05@860,.94@1080,1@1240
+  wing*.rot=0@0,86@180,-6@280,86@380,-6@480,74@580,0@760,70@880,0@1040
+  badge.s=1@0,.96@90,1.03@330/back,1@700
+clip wake 900
+  badge.s=1@0,.88@170,1.06@430/back,1@700
+  badge.rot=0@0,-7@170,5@380,-2@560,0@760
+
+state idle play=breathe
+state happy pose=joy play=flap then=idle mix=110
+state locked pose=asleep play=sleep mix=500
+state unlock play=wake then=happy mix=240 emit=unlocked
+on poke in idle -> happy
+on locked -> locked
+on !locked in locked -> unlock

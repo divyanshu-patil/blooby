@@ -15,3 +15,5 @@ dist-ssr
 
 # vitest coverage is reported in the terminal; nothing should be written to disk
 coverage/
+.codex
+.claude

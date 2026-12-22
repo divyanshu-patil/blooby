@@ -38,9 +38,11 @@ jobs:
       # One turbo invocation so a failure in any package fails the job, and so the task
       # graph builds packages/studio before the apps that typecheck against it.
       - name: Lint, typecheck and test
-        run: pnpm run ci
+        # two at a time: the runner is small, and the suites that draw frames starve each other
+        run: pnpm run ci --concurrency=2
 
       # Advisory: prints the per-file table in the log without gating the PR on a number.
       - name: Coverage
         if: always()
-        run: pnpm run test:coverage
+        continue-on-error: true
+        run: pnpm run test:coverage --concurrency=1

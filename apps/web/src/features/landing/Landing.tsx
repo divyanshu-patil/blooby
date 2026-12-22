@@ -1,25 +1,50 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AssetPreview, BloobyMark, EFFECTS, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
+import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
+import { Answers, Crowd, Scenes, useInView, type Place } from './Cast';
 
 /**
- * The public front door. Every animation on it is a built-in preset played live by the
- * editor's own preview, and every screen recording is the real editor, scripted through /harness.html.
+ * The public front door. The characters on it are the Studio's own examples, alive (Cast.tsx); every
+ * animation is a built-in preset played live by the editor's own preview, and every screen recording is the real editor, scripted through /harness.html.
  * The numbers are counted from the code, so they cannot drift from what ships.
  */
 
 /** Screen recordings of the real editor, in public/landing (mp4 + a jpg poster each). */
 const CLIP = (name: string) => `/landing/${name}.mp4`;
 
-/** The hero reel — Hii! first. */
-const REEL: { id: string; title: string }[] = [
-  { id: 'p_hii', title: 'Say hii' },
-  { id: 'p_txt_helloarc', title: 'Curved type' },
-  { id: 'p_cine_glitch', title: 'Layer effects' },
-  { id: 'p_txt_path', title: 'Text on a path' },
-  { id: 'p_shapeshift', title: 'Shape morphing' },
-  { id: 'p_cine_doodle', title: 'Drawn curves' },
-  { id: 'p_txt_scatter', title: 'Letter motion' },
+/** Everybody, for the top of the page: the ones who end at the waist stand behind the wall. */
+const EVERYBODY: Place[] = [
+  { id: 'otis', x: 272, y: 130, h: 292, back: true },
+  { id: 'bram', x: 592, y: 130, h: 300, back: true },
+  { id: 'mika', x: 806, y: 112, h: 402, back: true },
+  { id: 'juno', x: 1124, y: 130, h: 296, back: true },
+  { id: 'hoot', x: 112, y: 10, h: 300 },
+  { id: 'dex', x: 424, y: 0, h: 336 },
+  { id: 'pip', x: 698, y: 12, h: 186 },
+  { id: 'suki', x: 968, y: 0, h: 356 },
+  { id: 'volt', x: 1308, y: 6, h: 372 },
+  { id: 'streak', x: 96, y: 352, h: 146 },
+  { id: 'lotl', x: 1352, y: 396, h: 150 },
+];
+/** The ones who see you off. */
+const FAREWELL: Place[] = [
+  { id: 'juno', x: 404, y: 136, h: 336, back: true },
+  { id: 'bram', x: 806, y: 136, h: 344, back: true },
+  { id: 'otis', x: 1196, y: 136, h: 330, back: true },
+  { id: 'lotl', x: 190, y: 14, h: 296 },
+  { id: 'hoot', x: 614, y: 8, h: 300 },
+  { id: 'pip', x: 1012, y: 14, h: 260 },
+];
+
+/** What to ask for, and the preset that is the answer. */
+const REEL: { id: string; title: string; color: string }[] = [
+  { id: 'p_hii', title: 'Make it wave and say hi', color: '#2f62e8' },
+  { id: 'p_dance', title: 'Give it legs and let it dance', color: '#e8574f' },
+  { id: 'p_txt_helloarc', title: 'Write hello in an arc above it', color: '#6b4fd8' },
+  { id: 'p_shapeshift', title: 'Turn it into other shapes', color: '#1f8a63' },
+  { id: 'p_cr_melt', title: 'Melt it, then bring it back', color: '#d9653b' },
+  { id: 'p_cr_love', title: 'It just fell in love', color: '#3a2f6b' },
+  { id: 'p_txt_scatter', title: 'Let the letters fall into place', color: '#17161b' },
 ];
 
 const WORKFLOW = [
@@ -38,7 +63,7 @@ const CAPABILITIES: { clip?: string; preset?: string; paint: Paint; tall?: boole
   { preset: 'p_follow', paint: 'lime', tall: true, title: 'Motion without keyframes', body: 'Shake, float, pendulum, walk, jelly — dial in procedural motion on any layer.' },
 ];
 
-const FORMATS = ['Lottie', '.lottie', 'React Native', 'GIF', 'MP4', 'PNG'];
+const FORMATS = ['React', 'React Native', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
 
 const STEP_MS = 5000;
 
@@ -47,7 +72,7 @@ export function Landing() {
   const presets = useMemo(() => new Map(all.map((p) => [p.id, p])), [all]);
   const reel = useMemo(() => REEL.filter((r) => presets.has(r.id)), [presets]);
   const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(false), [cheer, setCheer] = useState(false);
 
   useEffect(() => {
     if (paused || reel.length < 2) return;
@@ -58,6 +83,7 @@ export function Landing() {
   const slide = reel[i];
   const pick = (id: string) => presets.get(id);
   const counts = [
+    { n: CHARACTERS.length, label: 'characters to take apart' },
     { n: all.length, label: 'ready-made presets' },
     { n: Object.keys(EFFECTS).length, label: 'layer effects' },
     { n: MODIFIER_KINDS.length, label: 'motion modifiers' },
@@ -71,6 +97,7 @@ export function Landing() {
         <div className="lp-rail">
           <Link to="/" className="lp-brand" title="blooby home"><BloobyMark size={26} /><span>blooby</span></Link>
           <nav className="lp-links" aria-label="Main">
+            <a href="#characters" title="Characters that answer your app">Characters</a>
             <a href="#workflow" title="How it works">How it works</a>
             <a href="#features" title="What blooby can do">Features</a>
             <a href="#presets" title="The preset library">Presets</a>
@@ -83,44 +110,22 @@ export function Landing() {
         </div>
       </header>
 
-      {/* 1 — promise beside a painted scene */}
-      <section className="lp-wrap lp-hero">
-        <div className="lp-hero-copy">
+      {/* 1 — the promise, and everybody who keeps it */}
+      <section className="lp-hero">
+        <div className="lp-wrap lp-hero-copy">
           <h1 className="lp-display">The mascot studio for your app’s best moments.</h1>
-          <p className="lp-lead">
-            Start from {all.length} ready-made animations or build your own on a timeline. Ship it as
-            Lottie with a real state machine — no After Effects, no handoff.
-          </p>
-          <div className="lp-actions">
-            <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
-            <a className="lp-btn lp-btn-outline" href="#workflow" title="See the editor at work">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M8 5.5v13l10.5-6.5z" /></svg>
-              Watch it work
-            </a>
+          <div>
+            <p className="lp-lead">
+              Characters that look at people, react to what they do, and ship as one small file. Start from one of
+              these, from {all.length} ready-made animations, or from nothing.
+            </p>
+            <div className="lp-actions">
+              <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
+              <a className="lp-btn lp-btn-outline" href="#characters" title="Try the characters">Play with them</a>
+            </div>
           </div>
-          <ul className="lp-reassure">
-            <li><Tick />Free, and it runs in your browser</li>
-            <li><Tick />Exports Lottie, .lottie, React Native, GIF and MP4</li>
-            <li><Tick />Works with Claude, ChatGPT and Cursor</li>
-          </ul>
         </div>
-
-        <div className="lp-painted lp-hero-scene" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-          <Paint kind="cobalt" />
-          <section className="lp-glass lp-hero-panel" aria-roledescription="carousel" aria-label="blooby animations">
-            <div className="lp-mini-stage">
-              {slide && <div className="lp-swap" key={slide.id}><AssetPreview kind="preset" data={pick(slide.id)} className="lp-svg" /></div>}
-            </div>
-            <div className="lp-panel-row">
-              <span className="lp-panel-title" aria-live="polite" key={`t${i}`}>{slide?.title}</span>
-              <div className="lp-dots" role="tablist">
-                {reel.map((r, n) => (
-                  <button key={r.id} role="tab" aria-selected={n === i} className="lp-dot" title={r.title} aria-label={r.title} onClick={() => setI(n)} />
-                ))}
-              </div>
-            </div>
-          </section>
-        </div>
+        <Crowd places={EVERYBODY} label="Eleven animated characters, watching your pointer. Click one and it performs." />
       </section>
 
       {/* 2 — what's in the box, counted from the code */}
@@ -136,7 +141,20 @@ export function Landing() {
         ))}
       </section>
 
-      {/* 3 — numbered workflow */}
+      {/* 3 — inputs you can try */}
+      <section id="characters" className="lp-wrap lp-chapter">
+        <h2 className="lp-heading">Your app talks. They answer.</h2>
+        <p className="lp-lead lp-center">Each one is a component with a few props. Try them: the line under each is all your app has to say.</p>
+        <Answers />
+      </section>
+
+      <section className="lp-wrap lp-chapter">
+        <h2 className="lp-heading">Some of them put on a show.</h2>
+        <p className="lp-lead lp-center">Six seconds with a beginning, a middle and an end, started by one line.</p>
+        <Scenes />
+      </section>
+
+      {/* 4 — numbered workflow */}
       <section id="workflow" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">From blank stage to shipped.</h2>
         <div className="lp-workflow">
@@ -150,7 +168,7 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 4 — staggered capabilities */}
+      {/* 5 — staggered capabilities */}
       <section id="features" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">Every control, close up.</h2>
         <div className="lp-stagger">
@@ -169,30 +187,34 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 5 — the library, all of it, a few at a time */}
+      {/* 6 — the library, all of it, a few at a time */}
       <section id="presets" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">{all.length} presets. Pick one, make it yours.</h2>
         <p className="lp-lead lp-center">Every tile below is the real preset, playing live. They change as you watch.</p>
         <PresetWall presets={all} />
       </section>
 
-      {/* 6 — the copilot, in context */}
+      {/* 7 — the copilot: a prompt, and what comes of it */}
       <section className="lp-wrap lp-chapter">
         <h2 className="lp-heading">Just ask.</h2>
         <p className="lp-lead lp-center">Describe the moment. The copilot — or Claude, ChatGPT and Cursor over MCP — uses the same tools you do, and you approve every change.</p>
-        <div className="lp-context">
-          <div className="lp-context-field" aria-hidden>
-            {all.slice(0, 10).map((p) => <div key={p.id} className="lp-context-card"><span />{p.name}</div>)}
-          </div>
-          <div className="lp-glow" aria-hidden />
+        <div className="lp-ask" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+          <section className="lp-ask-stage" style={{ background: slide?.color }} aria-roledescription="carousel" aria-label="blooby animations">
+            {slide && <div className="lp-swap" key={slide.id}><AssetPreview kind="preset" data={pick(slide.id)} className="lp-svg" /></div>}
+          </section>
           <div className="lp-capsule">
-            <span>Make it wave, then blink twice and look at the button</span>
+            <span aria-live="polite" key={`t${i}`}>{slide?.title}</span>
             <i aria-hidden><svg width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M12 19V5m-6 6 6-6 6 6" /></svg></i>
+          </div>
+          <div className="lp-dots" role="tablist">
+            {reel.map((r, n) => (
+              <button key={r.id} role="tab" aria-selected={n === i} className="lp-dot" title={r.title} aria-label={r.title} onClick={() => setI(n)} />
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 7 — assurances that are true by construction */}
+      {/* 8 — assurances that are true by construction */}
       <section className="lp-wrap lp-chapter">
         <h2 className="lp-heading">Built to ship, not just to demo.</h2>
         <div className="lp-trust">
@@ -212,7 +234,7 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 8 — questions */}
+      {/* 9 — questions */}
       <section id="faq" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">Questions.</h2>
         <div className="lp-faq">
@@ -223,7 +245,7 @@ export function Landing() {
             blooby is free and runs in your browser. <Link to="/login?mode=signup">Create an account</Link> and your projects save to the cloud as you work.
           </Faq>
           <Faq q="Will the animation work in my app?">
-            Yes — export Lottie JSON for the web, a .lottie with a working dotLottie state machine, or a React Native pack with a generated Mascot component. GIF, MP4 and PNG are there for everything else.
+            Yes. A character exports as one live file for React, React Native or any web page, 55 to 75 KB, with its inputs as props. An animation exports as Lottie, as a .lottie with a working dotLottie state machine, or as a React Native pack. GIF, MP4 and PNG are there for everything else.
           </Faq>
           <Faq q="Can Claude or ChatGPT edit my project?">
             Yes. Connect Claude, ChatGPT, Claude Code or Cursor from the AI apps page once you’re signed in, and choose what they’re allowed to do.
@@ -231,16 +253,18 @@ export function Landing() {
         </div>
       </section>
 
-      {/* 9 — close */}
+      {/* 10 — close */}
       <section className="lp-close">
         <h2>Give your app a face before your next release.</h2>
-        <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
+        <Link className="lp-btn" to="/login?mode=signup" title="Create a free account"
+          onMouseEnter={() => setCheer(true)} onMouseLeave={() => setCheer(false)} onFocus={() => setCheer(true)} onBlur={() => setCheer(false)}>Start for free</Link>
       </section>
+      <Crowd places={FAREWELL} every={3200} cheer={cheer} label="Six of the characters. They cheer when you are about to start." />
 
       <footer className="lp-wrap lp-foot">
         <div className="lp-foot-cols">
           <div><BloobyMark size={30} /></div>
-          <div><h4>Product</h4><a href="#workflow">How it works</a><a href="#features">Features</a><a href="#presets">Presets</a></div>
+          <div><h4>Product</h4><a href="#characters">Characters</a><a href="#workflow">How it works</a><a href="#features">Features</a><a href="#presets">Presets</a></div>
           <div><h4>Account</h4><Link to="/login?mode=signup">Create an account</Link><Link to="/login">Sign in</Link></div>
           <div><h4>Legal</h4><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a></div>
         </div>
@@ -259,31 +283,16 @@ export function Landing() {
 
 /* --- pieces ------------------------------------------------------------------ */
 
-/** true while the element is on screen (or near it) — off-screen loops are what make a page stutter */
-function useInView<T extends Element>() {
-  const ref = useRef<T>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '160px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return [ref, seen] as const;
-}
-
 function Live({ preset }: { preset: Preset | undefined }) {
   const [ref, seen] = useInView<HTMLDivElement>();
-  return <div ref={ref} className="lp-live">{seen && preset && <AssetPreview kind="preset" data={preset} className="lp-svg" />}</div>;
+  return <div ref={ref} className="lp-live">{seen && <AssetPreview kind="preset" data={preset} className="lp-svg" />}</div>;
 }
 
 /** A recording of the real editor; plays only while visible. */
 function Clip({ name }: { name: string }) {
   const [ref, seen] = useInView<HTMLVideoElement>();
   useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
+    const v = ref.current!;
     if (seen) void v.play().catch(() => { /* autoplay refused: the poster stays */ });
     else v.pause();
   }, [seen, ref]);
@@ -366,8 +375,6 @@ function Laurel({ flip }: { flip?: boolean }) {
     </svg>
   );
 }
-
-const Tick = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 const TRUST_ICONS: Record<string, ReactNode> = {
   machine: <><circle cx="7" cy="12" r="3" /><circle cx="17" cy="6" r="3" /><circle cx="17" cy="18" r="3" /><path d="M10 11l4-3.5M10 13l4 3.5" /></>,

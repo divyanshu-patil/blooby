@@ -1,6 +1,7 @@
 import { makeEffect } from './effects';
-import { both, flat, k, looped, tr, type E } from './showcase';
-import { makeShapeLayer } from './layers';
+import { both, flat, k, looped, shape, tr, words, type E } from './showcase';
+import { floaterLayers, FLOATERS, makeShapeLayer } from './layers';
+import { SPRING } from './easing';
 import { CAMERA_ID } from './types';
 import type { Appearance, ColorStop, EffectKind, Emitter, EmitterPart, Keyframe, Modifier, Preset, RigNode, Track } from './types';
 
@@ -315,6 +316,47 @@ function dreamy(): Preset {
   };
 }
 
+// --- thanks: a round face pops up, looks about, and six bright shapes float round it -----------
+// `stay`: it does not leave. Two seconds to arrive, then everything in it comes round again in ten,
+// so a player that repeats 2s to 12s never shows a seam.
+export function thanks(stay = false): Preset {
+  const D = stay ? 12000 : 3500, OUT = stay ? D - 2 : 3200, BIG = 0.73, Y = -44;
+  const beats = Array.from({ length: stay ? 24 : 6 }, (_, i) => 250 + i * 500);
+  // wider at the bottom of each bob, taller at the top: it weighs something. The last half beat ends level, as 2s is
+  const weigh = (d: number) => [[0, 1], ...beats.map((t, i) => [t, 1 + (i % 2 ? d : -d), ...(t > D - 500 ? ['easeIn'] : [])]), ...(stay ? [[D - 1, 1]] : [])] as [number, number, E?][];
+  const pop = (axis: 'x' | 'y') => tr('body', `transform.scale.${axis}`, [{ ...k(0, BIG * 0.45), easingOut: { type: 'spring', ...SPRING } }, k(700, BIG), ...(stay ? [k(D - 1, BIG)] : [k(OUT, BIG, 'easeIn'), k(D - 60, BIG * 0.45), k(D - 1, BIG * 0.45)])]);
+  const ring = floaterLayers(FLOATERS, 58, { id: 'thanksRing', name: 'Floating shapes', surface: flat(0, Y), zIndex: -1, ranged: true });
+  return looped({
+    id: stay ? 'p_cr_thanks_loop' : 'p_cr_thanks', name: stay ? 'Thanks Loop' : 'Thanks', source: 'builtin', durationMs: D,
+    tagline: stay ? 'Thanks, and it stays: 2 seconds to arrive, then 10 that loop without a seam' : 'Pops up big-eyed · looks from side to side · six bright shapes spring out, float round it and leave with it',
+    layers: [...ring, words('thanksWord', 'Thanks!', 'Thanks!', { size: 50 }, { surface: flat(0, 244), zIndex: 5 })],
+    appearances: [...ring.map((n) => on(n.id, 0, D, 0, 0)), on('thanksWord', 0, D, 200, stay ? 0 : 250)],
+    tracks: [
+      pop('x'), pop('y'),
+      keys('body', 'opacity', [[0, 0, 'easeOut'], [130, 1], ...(stay ? [[D - 1, 1]] : [[OUT + 100, 1, 'easeIn'], [D - 60, 0], [D - 1, 0]]) as [number, number, E?][]]),
+      keys('body', 'flatOffset.x', [[0, 0], [D - 1, 0]]), keys('body', 'flatOffset.y', [[0, Y], [D - 1, Y]]),
+      keys('body', 'squish.x', weigh(0.02)), keys('body', 'squish.y', weigh(-0.02)),
+      ...eyes('transform.scale.x', [[0, 2.2], [D - 1, 2.2]]), ...eyes('transform.scale.y', [[0, 2.2], [D - 1, 2.2]]), ...eyes('transform.length', [[0, 1], [D - 1, 1]]),
+      ...both('shape.path', [k(0, shape('circle'), 'hold'), k(D - 1, shape('circle'))]),
+      ...(stay ? [
+        keys('face', 'surface.yaw', [[0, 9.5], [450, 11.7], [2000, 9, 'easeInOut'], [2450, -8.6, 'easeOut'], [4800, -10, 'easeInOut'], [5300, 9, 'easeOut'], [7400, 11, 'easeInOut'], [7900, -1, 'easeOut'], [9500, 1, 'easeInOut'], [10000, 9], [D - 1, 9]]),
+        keys('face', 'surface.pitch', [[0, -7.5], [2000, -8.5], [2450, -5], [4800, -4], [5300, -9], [7400, -8], [7900, -12], [9500, -11], [10000, -8.5], [D - 1, -8.5]]),
+        keys('face', 'transform.rotation', [[0, -1, 'easeOut'], [380, 8.5], [2000, -4], [3500, 6], [6000, -5], [8000, 4], [10000, -2], [D - 1, -4]]),
+        ...eyes('eye.openness', [[0, 1], ...[4860, 7460, 9560].flatMap((t): [number, number, E?][] => [[t, 1, 'easeIn'], [t + 70, 0, 'easeOut'], [t + 180, 1]]), [D - 1, 1]]),
+      ] : [
+        // looks one way, has a second look, then turns right round to the other side
+        keys('face', 'surface.yaw', [[0, 9.5], [450, 11.7], [1500, 8.4], [1980, 9.8, 'easeInOut'], [2450, -8.6, 'easeOut'], [OUT, -10], [D - 1, -10]]),
+        keys('face', 'surface.pitch', [[0, -7.5], [1500, -9.5], [1980, -8.5], [2450, -5], [OUT, -4], [D - 1, -4]]),
+        keys('face', 'transform.rotation', [[0, -1, 'easeOut'], [380, 8.5], [1500, -5.4], [2500, 6.2], [OUT, -1], [D - 1, -1]]),
+      ]),
+    ],
+    modifiers: [
+      mod('body', 'float', { amplitude: 6, phase: Math.PI }),
+      mod('thanksRing', 'ring', { frequency: 0.1, amplitude: 193, sway: 8, phase: 0.06, startMs: 80, ...(stay ? {} : { endMs: D - 40 }) }),
+    ],
+  });
+}
+
 export function creativePresets(): Preset[] {
-  return [cartoon(), boing(), shy(), giggle(), think(), love(), dizzy(), sneeze(), victory(), melt(), dreamy()].map(looped);
+  return [thanks(), thanks(true), ...[cartoon(), boing(), shy(), giggle(), think(), love(), dizzy(), sneeze(), victory(), melt(), dreamy()].map(looped)];
 }

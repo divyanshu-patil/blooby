@@ -463,7 +463,7 @@ export function signedArea(pts: Vec2[]): number {
 
 /** `b`'s points, wound the same way as `a`'s and rotated into their best alignment. */
 const alignCache = new Map<string, Vec2[]>();
-function aligned(a: string, b: string, n: number): { pa: Vec2[]; pb: Vec2[] } | null {
+export function aligned(a: string, b: string, n: number): { pa: Vec2[]; pb: Vec2[] } | null {
   const pa = flattenPath(a, n), raw = flattenPath(b, n);
   if (!pa.length || !raw.length) return null;
   const key = `${n}|${a} ${b}`;
@@ -596,12 +596,14 @@ export type PrimitiveShape = ShapeKind | 'custom';
  * The shape library (core/emitters SHAPE_LIBRARY) lists each of these with a name and an
  * icon; this is the engine it reads.
  */
-export const PRIMITIVE_SHAPES: ShapeKind[] = ['circle', 'pill', 'rect', 'polygon', 'star', 'pebble', 'capsule', 'roundedRect', 'blob', 'octopus'];
+export const PRIMITIVE_SHAPES: ShapeKind[] = ['circle', 'pill', 'rect', 'polygon', 'star', 'pebble', 'capsule', 'roundedRect', 'blob', 'octopus',
+  'flower', 'softStar', 'clover', 'burst', 'sunburst'];
 
 /** What a person calls each one. `pill` is the eyes' stadium; the character pill is `capsule`. */
 export const SHAPE_LABEL: Record<ShapeKind, string> = {
   circle: 'Circle', pill: 'Stadium', rect: 'Rectangle', polygon: 'Polygon', star: 'Star',
   pebble: 'Pebble', capsule: 'Pill', roundedRect: 'Rounded rect', blob: 'Cute blob', octopus: 'Octopus',
+  flower: 'Flower', softStar: 'Soft star', clover: 'Clover', burst: 'Burst', sunburst: 'Sunburst',
 };
 
 /** Which generated shapes have dials, and which. The rest are fixed outlines. */
@@ -609,6 +611,15 @@ export const SHAPE_DIALS: Partial<Record<ShapeKind, (keyof ShapeParams)[]>> = {
   rect: ['cornerRadius', 'rotation'], roundedRect: ['cornerRadius', 'rotation'], pill: ['rotation'],
   polygon: ['points', 'vertexRadius', 'rotation'], star: ['points', 'innerRatio', 'vertexRadius', 'rotation'],
   circle: ['rotation'], pebble: ['rotation'], capsule: ['rotation'], blob: ['rotation'], octopus: ['rotation'],
+  ...Object.fromEntries(['flower', 'softStar', 'clover'].map((k) => [k, ['points', 'innerRatio', 'rotation']])),
+  ...Object.fromEntries(['burst', 'sunburst'].map((k) => [k, ['points', 'innerRatio', 'vertexRadius', 'rotation']])),
+};
+
+/** The badge shapes: a body to put a face on, or something to float round one. Without a `vertexRadius`
+ *  it is a soft wave round a circle, all lobes; with one it is a star, all points. */
+const BADGES: Partial<Record<PrimitiveShape, { points: number; innerRatio: number; vertexRadius?: number }>> = {
+  flower: { points: 8, innerRatio: 0.79 }, softStar: { points: 5, innerRatio: 0.67 }, clover: { points: 4, innerRatio: 0.61 },
+  burst: { points: 8, innerRatio: 0.66, vertexRadius: 0.2 }, sunburst: { points: 12, innerRatio: 0.78, vertexRadius: 0.25 },
 };
 
 export interface ShapeParams {
@@ -669,6 +680,17 @@ export function primitivePath(shape: PrimitiveShape, p: ShapeParams = {}): strin
     }));
   }
   if (shape === 'octopus') return character(OCTOPUS);
+  const badge = BADGES[shape];
+  if (badge) {
+    const points = Math.max(2, Math.round(p.points ?? badge.points)), innerRatio = Math.min(1, Math.max(0.05, p.innerRatio ?? badge.innerRatio));
+    // eight anchors a lobe, its tip and the dip after it among them; the sin² puts shoulders on it, so a lobe is fatter than its dip
+    const wave = (a: number) => { const u = points * (a + Math.PI / 2); return (1 + innerRatio + (1 - innerRatio) * (Math.cos(u) + 0.12 * Math.sin(u) ** 2)) / 4; };
+    const d = badge.vertexRadius === undefined ? smoothClosed(ring(points * 8, (a) => ({ x: Math.cos(a) * wave(a), y: Math.sin(a) * wave(a) })), (v) => `${round(v.x)} ${round(v.y)}`)
+      : primitivePath('star', { points, innerRatio, vertexRadius: p.vertexRadius ?? badge.vertexRadius });
+    // rounding a point shortens it: grown back, so a soft one is as big as a sharp one
+    const b = pathBounds(d)!, reach = Math.max(-b.x0, b.x1, -b.y0, b.y1);
+    return mapPath(d, (v) => spin({ x: (v.x * 0.498) / reach, y: (v.y * 0.498) / reach }));
+  }
 
   if (shape === 'rect') {
     const r = Math.min(0.5, Math.max(0, p.cornerRadius ?? 0));

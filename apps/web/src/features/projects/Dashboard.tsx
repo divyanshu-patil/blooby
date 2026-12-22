@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
-  ChipBar, Dialog, EmptyState, ErrorState, LoadingGrid, PageHeader, ProjectCard, SearchBar,
-  projectsApi, useAsync, type ProjectRow,
+  AssetPreview, CHARACTERS, ChipBar, Dialog, EmptyState, ErrorState, LiveCharacter, LoadingGrid, PageHeader, ProjectCard, SearchBar,
+  builtinPresets, projectsApi, useAsync, type ProjectRow,
 } from '@blooby/studio';
 
 type Sort = 'recent' | 'created' | 'name';
@@ -60,11 +60,15 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
         {data && !loading && (data.items.length === 0 ? (
           q
             ? <EmptyState title="No matches" note={`Nothing here matches “${q}”.`} />
-            : <EmptyState
-                title="No projects yet"
-                note="Create your first project and start animating."
-                action={<button className="btn primary" onClick={() => setCreating(true)}>Create project</button>}
-              />
+            : <>
+                <EmptyState
+                  title="No projects yet"
+                  note="Create your first project and start animating, or open an example and make it yours."
+                  action={<button className="btn primary" onClick={() => setCreating(true)}>Create project</button>}
+                />
+                <h2 className="examples-more">Examples</h2>
+                <ExampleGrid onOpen={onOpen} />
+              </>
         ) : (
           <div className="card-grid">
             {data.items.map((p) => (
@@ -106,16 +110,63 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
-/** Name it, pick a starting point, and land straight in the editor (spec §11). */
+/** The ready characters, alive. Opening one makes a copy that is yours to take apart. */
+function ExampleGrid({ onOpen }: { onOpen: (id: string) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const copy = async (c: (typeof CHARACTERS)[number]) => {
+    setBusy(c.id); setError(null);
+    try { onOpen((await projectsApi.create({ name: c.name, project: { puppet: c.text } })).id); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not open the example.'); setBusy(null); }
+  };
+  return (
+    <>
+      {error && <p className="setting-alert" role="alert">{error}</p>}
+      <div className="card-grid">
+        {CHARACTERS.map((c) => (
+          <button key={c.id} className="card" title={`Make a copy of ${c.name} and open it in the Studio`} disabled={!!busy} onClick={() => void copy(c)}>
+            <div className="card-thumb"><LiveCharacter text={c.text} label={c.name} /></div>
+            <div className="card-body">
+              <div className="card-name">{c.name}</div>
+              <div className="card-meta" style={{ whiteSpace: 'normal' }}>{busy === c.id ? 'Making your copy…' : c.tagline}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function Examples({ onOpen }: { onOpen: (id: string) => void }) {
+  return (
+    <>
+      <PageHeader title="Examples" subtitle="Finished characters to take apart. Opening one makes a copy in your projects; change anything." />
+      <div className="page-body"><ExampleGrid onOpen={onOpen} /></div>
+    </>
+  );
+}
+
+/** The two things a project can be, side by side and each doing what it does. */
+const KINDS = [
+  { id: 'classic', name: 'Blooby Classic', note: 'The round mascot. Drop in ready-made animations, then change them on a timeline.' },
+  { id: 'puppet', name: 'Blooby Puppet', note: 'Your own character, from an empty stage. Every layer moves by a rule: it looks, swings, stretches and answers taps.' },
+] as const;
+const HELLO = builtinPresets().find((p) => p.id === 'p_hii')!;
+
+/** Name it, pick which of the two it is, and land straight in the editor (spec §11). */
 function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectRow) => void }) {
   const [name, setName] = useState('Untitled');
+  const [kind, setKind] = useState<(typeof KINDS)[number]['id']>('classic');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const create = async () => {
+  const create = async (as = kind) => {
+    if (busy) return;
     setBusy(true); setError(null);
+    const called = name.trim() || 'Untitled';
     try {
-      onCreated(await projectsApi.create({ name: name.trim() || 'Untitled' }));
+      // a puppet starts with nothing on its stage: the finished ones are under Examples
+      onCreated(await projectsApi.create({ name: called, ...(as === 'puppet' ? { project: { puppet: `puppet ${JSON.stringify(called)} 480\n` } } : {}) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create the project.');
       setBusy(false);
@@ -123,7 +174,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
   };
 
   return (
-    <Dialog title="New project" note="Start from the default mascot — you can change everything from there."
+    <Dialog title="New project"
       onClose={onClose}
       actions={<>
         <button className="btn ghost" onClick={onClose}>Cancel</button>
@@ -131,12 +182,22 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
           {busy ? 'Creating…' : 'Create project'}
         </button>
       </>}>
+      <div className="starts" role="radiogroup" aria-label="What to make">
+        {KINDS.map((k) => (
+          <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} className="start" aria-label={k.name} title="Double-click to start right away"
+            onClick={() => setKind(k.id)} onDoubleClick={() => void create(k.id)}>
+            <span className="start-stage" aria-hidden>{k.id === 'classic' ? <AssetPreview kind="preset" data={HELLO} /> : <LiveCharacter text={CHARACTERS[0].text} />}</span>
+            <b>{k.name}</b>
+            <small>{k.note}</small>
+          </button>
+        ))}
+      </div>
       <div className="field-row">
         <label htmlFor="pname">Project name</label>
-        <input id="pname" value={name} autoFocus onChange={(e) => setName(e.target.value)}
+        <input id="pname" value={name} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} />
       </div>
-      {error && <p style={{ color: 'var(--hot)', fontSize: 12.5, margin: 0 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--hot)', fontSize: 12.5, margin: 0 }}>{error}</p>}
     </Dialog>
   );
 }

@@ -1,0 +1,191 @@
+// A DJ. He nods along and scratches. drop (or a tap on his face) builds up and lets go; playing=off stops the records; volume is how high the lights go.
+puppet Dex 640x640
+colors skin=#7a4a2e shade=#5e3620 hair=#1d1420 top=#ffb63d topd=#e8932a stripe=#fff4dc phone=#ff4f6d phoned=#c92f52 deck=#2b2740 deckd=#1c192c edge=#46406a disc=#121019 groove=#2f2b3d label=#ff4f6d mint=#3fe0c5 sky=#5aa9ff sun=#ffd23f ink=#1b1019 metal=#c9cfe2
+
+glow ellipse 540x420 at=0,20 fill=radial(#ff4f6d77,#ff4f6d00) o=.6 drive=volume,o,.25,1.3
+notes group at=0,-120
+  n1 group at=-150,40 o=0
+    n1a ellipse 26x20 rot=-20 at=-8,18 fill=mint
+    n1b rect 6x44 r=3 at=3,-2 fill=mint
+    n1c pen 0,-24 20,-14~2,8 16,4~-6,8 14,-6~-6,-6 0,-10 fill=mint
+  n2 group at=150,40 o=0
+    n2a ellipse 24x18 rot=-20 at=-20,18 fill=sun
+    n2b ellipse 24x18 rot=-20 at=12,14 fill=sun
+    n2c pen -12,16 -12,-26 24,-32 24,12 18,12 18,-16 -6,-12 -6,16 fill=sun
+  n3 group at=0,-40 o=0
+    n3a ellipse 26x20 rot=-20 at=-8,18 fill=sky
+    n3b rect 6x44 r=3 at=3,-2 fill=sky
+    n3c pen 0,-24 20,-14~2,8 16,4~-6,8 14,-6~-6,-6 0,-10 fill=sky
+all group at=0,-14 pivot=0,300
+  bob group at=0,20 pivot=0,200 look=4,2,2
+    body pen -44,-40~20,-8 44,-40~40,6 126,36~14,40 134,220:10 -134,220:10 -126,36~14,-36 at=0,80 fill=top z=-3
+      band1 rect 300x26 at=0,72 bend=10 fill=stripe mask=^
+      band2 rect 300x26 at=0,122 bend=10 fill=topd mask=^
+      hoodL pen -52,-52 -14,-30~-4,20 -40,16~-20,-8 -84,-16 fill=topd mask=^ twin=hoodR
+      cordL rect 6x44 r=3 at=-18,14 pivot=0,-22 fill=stripe swing=120,7,26 twin=cordR
+    neck rect 66x86 r=24 at=0,38 fill=shade z=-2
+    head group at=0,-66 pivot=0,92 look=6,5,4 lag=300,20,9
+      hair flower 236x190 n=11 depth=.09 at=0,-60 fill=hair z=-1 lag=170,11,16 look=-3,-2
+        fade1 ellipse 30x22 at=-60,-50 line=#33243a,6 from=200 to=380
+        fade2 ellipse 34x24 at=40,-58 line=#33243a,6 from=180 to=360
+      earL ellipse 40x50 at=-97,22 fill=skin z=-1 twin=earR
+      face rect 190x204 r=80,80,92,92 smooth=.5 fill=skin tap=drop
+        jawS ellipse 210x70 at=0,112 fill=shade mask=^ o=.55
+        hairline pen -110,-120 110,-120 110,-52 74,-60~-8,14 0,-70~-30,0 -74,-60~-8,-10 -110,-52 fill=hair mask=^
+        sideL pen -110,-60 -82,-56~4,30 -84,8:6 -110,8 fill=hair mask=^ twin=sideR
+        cheekL ellipse 38x24 at=-60,42 fill=#e0583f o=.4 look=6,4 twin=cheekR
+        use eyes y=4 size=40 gap=72
+        browL rect 44x13 r=6 bend=7 at=-37,-38 rot=-4 fill=hair look=6,8 twin=browR
+        slit rect 5x18 at=54,-38 rot=16 fill=skin look=6,8
+        nose arc 28x13 at=1,38 line=shade,8 look=10,7
+        beard pen -92,50~2,40 0,112~70,0 92,50~-2,-10 76,60~-8,26 0,88~-50,0 -76,60~-8,-20 fill=hair mask=^ o=.9
+        mouth pen -26,-4~-3,11 0,13~18,0 26,-4~-3,-11 0,1~-14,0 at=0,66 fill=#5c1220 look=8,5
+        mouth/laugh pen -34,-14:9 34,-14:9 30,4~-4,14 0,28~-20,0 -30,4~-4,-14
+        mouth/ooh ellipse 24x28
+        mouth/grit pen -28,-9:7 28,-9:7 28,9:7 -28,9:7
+          teeth rect 80x20 at=0,-17 fill=#fff mask=^
+          tongue ellipse 34x22 at=0,20 fill=#f0567a mask=^ look=2,2
+      phones group at=0,0 pivot=0,20 look=1,0
+        bow pen -108,14~-14,-92 0,-122~56,0 108,14~14,92 open line=phone,16
+        cupL rect 42x70 r=18 at=-110,28 fill=phone twin=cupR
+          padL rect 16x54 r=8 at=15,0 fill=phoned
+          ledL ellipse 12 at=-6,0 fill=mint
+  table group at=0,216 z=2
+    desk rect 600x190 r=30,30,16,16 at=0,70 fill=deck
+      rim rect 600x14 r=7 at=0,-88 fill=edge
+    // the record is seen from a little above: a circle squashed by the group round it
+    plateL group at=-152,-10 s=1,.46
+      baseL ellipse 232 fill=deckd
+      discL group
+        vinylL ellipse 212 fill=disc
+          g1 ellipse 176 line=groove,3
+          g2 ellipse 140 line=groove,3
+          g3 ellipse 104 line=groove,3
+          shA pen 0,0 -40,-120 40,-120 fill=#ffffff22 mask=^
+          shB pen 0,0 -40,120 40,120 fill=#ffffff22 mask=^
+        labL ellipse 78 fill=label
+          labdot ellipse 16 at=0,-24 fill=stripe
+        pinL ellipse 12 fill=metal
+    plateR group at=152,-10 s=1,.46
+      baseR ellipse 232 fill=deckd
+      discR group
+        vinylR ellipse 212 fill=disc
+          h1 ellipse 176 line=groove,3
+          h2 ellipse 140 line=groove,3
+          h3 ellipse 104 line=groove,3
+          shC pen 0,0 -40,-120 40,-120 fill=#ffffff22 mask=^
+          shD pen 0,0 -40,120 40,120 fill=#ffffff22 mask=^
+        labR ellipse 78 fill=mint
+          labdot2 ellipse 16 at=0,-24 fill=deckd
+        pinR ellipse 12 fill=metal
+    arm1 group at=-262,-50 pivot=0,0 rot=2
+      arm1a pen 0,0 20,34 62,46 open line=metal,7
+      arm1b ellipse 22 fill=metal
+    arm2 group at=262,-50 rot=-2
+      arm2a pen 0,0 -20,34 -62,46 open line=metal,7
+      arm2b ellipse 22 fill=metal
+    mixer rect 62x70 r=10 at=0,-24 fill=deckd
+      knob1 ellipse 20 at=-14,-16 fill=edge
+        kn1 rect 3x9 at=0,-4 fill=mint
+      knob2 ellipse 20 at=14,-16 fill=edge
+        kn2 rect 3x9 at=0,-4 fill=sun
+      slot rect 40x5 r=2 at=0,18 fill=edge
+      fader rect 12x20 r=4 at=-12,18 fill=stripe
+    lights group at=0,78 pivot=0,24 drive=volume,sy,.35,1.12
+      bar1 rect 26x48 r=8 at=-130,0 pivot=0,24 fill=mint move=sy,.3,2,.0
+      bar2 rect 26x48 r=8 at=-93,0 pivot=0,24 fill=sky move=sy,.35,2,.3
+      bar3 rect 26x48 r=8 at=-56,0 pivot=0,24 fill=phone move=sy,.32,4,.1
+      bar4 rect 26x48 r=8 at=-19,0 pivot=0,24 fill=sun move=sy,.36,2,.6
+      bar5 rect 26x48 r=8 at=19,0 pivot=0,24 fill=sun move=sy,.33,4,.4
+      bar6 rect 26x48 r=8 at=56,0 pivot=0,24 fill=phone move=sy,.36,2,.2
+      bar7 rect 26x48 r=8 at=93,0 pivot=0,24 fill=sky move=sy,.31,4,.7
+      bar8 rect 26x48 r=8 at=130,0 pivot=0,24 fill=mint move=sy,.34,2,.5
+  hands group at=0,20 z=3
+    armL hose reach=handL length=118 thick=52,38 elbow=.5 side=2 at=-104,136 fill=top
+    handL group at=-178,196 pivot=0,-6
+      cuffL rect 44x16 r=7 at=4,-20 rot=8 fill=topd
+      palmL ellipse 46x40 fill=skin
+      fL1 rect 14x32 r=7 at=-15,14 rot=14 pivot=0,-12 fill=skin
+      fL2 rect 14x36 r=7 at=-3,18 rot=3 pivot=0,-12 fill=skin
+      fL3 rect 14x32 r=7 at=9,15 rot=-9 pivot=0,-12 fill=skin
+      thL rect 14x28 r=7 at=20,-2 rot=-50 pivot=0,10 fill=skin
+    armR hose reach=handR length=118 thick=52,38 elbow=.5 side=-2 at=104,136 fill=top
+    handR group at=176,196 pivot=0,-6
+      cuffR rect 44x16 r=7 at=6,-20 rot=-14 fill=topd
+      palmR ellipse 46x40 fill=skin
+      fR1 rect 14x32 r=7 at=-12,15 rot=10 pivot=0,-12 fill=skin
+      fR2 rect 14x36 r=7 at=0,18 rot=-2 pivot=0,-12 fill=skin
+      fR3 rect 14x32 r=7 at=12,14 rot=-13 pivot=0,-12 fill=skin
+      thR rect 14x28 r=7 at=-21,-2 rot=50 pivot=0,10 fill=skin
+
+input drop trigger
+input playing on
+input volume 0..100 start=70
+blink every=2.4..4.4
+
+pose stopped bar*.sy=.12 mouth.shape=rest brow*.y=-3
+clip breathe 3000 loop
+  bob.q=1@0,1.012@1500,1@3000
+  hand*.y=0@0,3@1600,0@3000
+// one bar at 120 to the minute: a nod a beat, and a scratch on the third and fourth
+clip groove 2000 loop
+  bob.y=0@0,7@120/out,0@400,7@620/out,0@900,7@1120/out,0@1400,7@1620/out,0@2000
+  bob.rot=0@0,1.6@250,1.6@500,-1.6@1000,-1.6@1500,0@2000
+  head.y=0@0,7@150/out,-2@420,7@650/out,-2@920,7@1150/out,-2@1420,7@1650/out,0@2000
+  head.rot=0@0,3@180,1@500,-3@700,-1@1000,3@1200,1@1500,-3@1700,0@2000
+  handR.y=0@0,-7@250/out,0@500/in,-7@750/out,0@1000/in,-7@1250/out,0@1500/in,-7@1750/out,0@2000/in
+  fR*.rot=0@0,-10@250,0@500,-10@750,0@1000,-10@1250,0@1500,-10@1750,0@2000
+  discL.rot=0@0,150@1000/linear,95@1130,205@1260,120@1390,235@1520,360@2000/linear
+  handL.x=0@0,-3@500,0@1000,-13@1130,15@1260,-9@1390,17@1520,0@1800,0@2000
+  handL.y=0@0,2@500,0@1000,-6@1130,5@1260,-5@1390,6@1520,0@1800,0@2000
+clip spin 2000 loop
+  discR.rot=0@0,360@2000/linear
+// the build: a finger goes up, everything gets smaller and faster. A breath of nothing. Then the drop
+clip drop 6200
+  look.x=0@0,.4@200,.4@800,0@1300,0@2400,0@6200
+  look.y=0@0,.5@200,.5@800,0@1300,-.6@2100,0@2450,-.3@2700,-.3@5000,0@5400
+  handL.x=0@0,-8@120,10@240,-8@360,10@480,-8@600,10@700,-8@800,10@890,-8@980,10@1060,-8@1140,10@1210,-8@1280,9@1345,-8@1410,8@1470,-7@1530,7@1590,-7@1650,7@1700,-6@1750,6@1800,0@1900,0@2380,4@2620,-6@2850,8@3100,-6@3350,8@3600,-6@3850,8@4100,-6@4350,8@4600,0@5100
+  handL.y=0@0,0@2380,8@2460,-158@2660/out,-134@2850,-160@3100/out,-134@3350/in,-160@3600/out,-134@3850/in,-160@4100/out,-134@4350/in,-160@4600/out,6@5080,0@5250
+  handL.rot=0@0,0@2380,172@2660,160@2850,186@3100,160@3350,186@3600,160@3850,186@4100,160@4350,182@4600,0@5050
+  handR.x=0@0,-6@500,8@1500,6@2100,6@2380,0@2470,-6@2660,6@2850,-8@3100,6@3350,-8@3600,6@3850,-8@4100,6@4350,-8@4600,0@5150
+  handR.y=0@0,-40@600,-136@1500,-148@2100,-146@2380,-116@2470,-158@2680/out,-134@2850,-160@3100/out,-134@3350/in,-160@3600/out,-134@3850/in,-160@4100/out,-134@4350/in,-160@4600/out,6@5130,0@5300
+  hands.y=0@0,0@2480,-42@2680/out,6@2870/in,-26@3100/out,6@3360/in,-26@3600/out,6@3860/in,-26@4100/out,6@4360/in,-24@4600/out,0@4870/in,0@5050
+  handR.rot=0@0,-60@600,-172@1400,-176@2380,-170@2470,-184@2660,-160@2850,-188@3100,-160@3350,-188@3600,-160@3850,-188@4100,-160@4350,-184@4600,0@5100
+  fR1.sy=1@0,1@900,.45@1300,.45@2450,1@2600
+  fR3.sy=1@0,1@900,.45@1300,.45@2450,1@2600
+  discL.rot=0@0,-50@120,60@240,-50@360,60@480,-50@600,60@700,-50@800,60@890,-50@980,60@1060,-50@1140,60@1210,-50@1280,55@1345,-50@1410,50@1470,-45@1530,45@1590,-45@1650,45@1700,-40@1750,40@1800,0@1900,0@2470,1080@5400/out
+  bob.y=0@0,6@250,2@500,10@700,6@900,14@1060,10@1200,18@1330,14@1440,22@1550,18@1650,24@1750,22@1850,26@2100,26@2380,34@2480,-40@2680/out,10@2860/in,-22@3100/out,10@3350/in,-22@3600/out,10@3850/in,-22@4100/out,10@4350/in,-20@4600/out,8@4850/in,0@5050
+  bob.q=1@0,.97@700,.93@1750,.92@2380,.88@2480,1.09@2660/out,.95@2870,1.04@3100,.95@3360,1.04@3600,.95@3860,1.04@4100,.95@4360,1.04@4600,.97@4870,1@5080
+  bob.rot=0@0,0@2470,-3@2700,4@3100,-4@3600,4@4100,-3@4600,0@5000
+  head.y=0@0,6@250,0@500,7@700,1@900,8@1060,2@1200,8@1330,3@1440,9@1550,4@1650,9@1750,8@2380,14@2480,-14@2680/out,14@2900,-10@3110,14@3390,-10@3610,14@3890,-10@4110,14@4390,-8@4610,0@5000
+  head.rot=0@0,-5@700,-7@1750,-7@2380,0@2500,5@2700,-7@3110,7@3610,-7@4110,6@4610,0@5000
+  brow*.y=0@0,-3@400,7@1500,8@2100,-12@2300,-12@2480,-10@2700,-10@4700,0@5100
+  brow*.rot=0@0,0@600,14@1500,14@2150,0@2300,0@6200
+  mouth.shape=rest@0,rest@300,grit@800,grit@2130,ooh@2260,ooh@2470,laugh@2600,laugh@4750,rest@5100
+  eye*.shape=rest@0,rest@1050,shut@1250,shut@2130,rest@2240,rest@2520,happy@2660,happy@4650,rest@4800
+  eye*.fill=rest@0,rest@1190,ink@1250,ink@2130,rest@2170,rest@2610,ink@2660,ink@4650,rest@4700
+  glint*.o=1@0,1@1050,0@1200,0@2180,1@2260,1@2520,0@2620,0@4690,1@4800
+  bar*.sy=1@0,.85@500,.35@1700,.1@2100,.1@2470,1.25@2620/out,.8@2850,1.25@3100/out,.8@3350,1.25@3600/out,.8@3850,1.25@4100/out,.8@4350,1.25@4600/out,1@5100
+  glow.o=1@0,.8@600,.2@2000,.1@2470,2@2620/out,1.2@2850,2@3100/out,1.2@3350,2@3600/out,1.2@3850,2@4100/out,1.2@4350,1.9@4600,1@5200
+  glow.s=1@0,.8@2000,.75@2470,1.15@2620/out,1@2850,1.12@3100/out,1@3350,1.12@3600/out,1@3850,1.12@4100/out,1@4350,1.1@4600,1@5200
+  table.y=0@0,0@2470,8@2560/out,-4@2660,0@2760,3@3360,0@3440,3@3860,0@3940,3@4360,0@4440
+  n1.o=0@0,0@2560,1@2640,1@3500,0@3900
+  n1.x=0@0,0@2560,-46@3100,-20@3500,-54@3900
+  n1.y=0@0,40@2560,-90@3900/out
+  n1.rot=0@0,-14@2700,16@3100,-14@3500,10@3900
+  n2.o=0@0,0@2660,1@2740,1@3700,0@4100
+  n2.x=0@0,0@2660,40@3200,16@3650,46@4100
+  n2.y=0@0,50@2660,-84@4100/out
+  n2.rot=0@0,12@2800,-14@3250,12@3700,-8@4100
+  n3.o=0@0,0@3300,1@3380,1@4300,0@4650
+  n3.x=0@0,-190@3300,-214@3800,-190@4250,-216@4650
+  n3.y=0@0,90@3300,-60@4650/out
+  n3.rot=0@0,14@3500,-14@3950,14@4400
+  cheek*.o=1@0,1@2500,1.7@2700,1.7@4700,1@5100
+
+state play play=groove,spin
+state drop play=drop,spin then=play mix=160
+state paused pose=stopped play=breathe mix=320
+on drop in play|paused -> drop
+on !playing in play|drop -> paused
+on playing in paused -> play

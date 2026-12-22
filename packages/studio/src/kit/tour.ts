@@ -44,8 +44,9 @@ export function startTour(key: string, steps: DriveStep[], opts?: { force?: bool
     active = null;
   }
 
-  // a step whose element never rendered would show an empty highlight box
-  const live = steps.filter((s) => !s.element || document.querySelector(s.element as string));
+  // a step whose element never rendered would show an empty highlight box; one that says where
+  // its element is by a function goes there first (another page of the Studio), so it is kept
+  const live = steps.filter((s) => typeof s.element !== 'string' || document.querySelector(s.element));
   if (!live.length) return;
 
   const instance = driver({

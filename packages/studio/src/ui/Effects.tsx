@@ -3,6 +3,7 @@ import { HexColorPicker } from './ColorPicker';
 import { useEditor } from '../core/store';
 import { SvgLibrary } from './SvgLibrary';
 import { activeTimeline, MODIFIER_AXES } from '../core/types';
+import { mascotOf } from '../core/mascot';
 import { scopeSpan } from '../core/scene';
 import { blockStarts } from '../core/timeline';
 import { hexColor, parseHex } from '../core/color';
@@ -95,6 +96,7 @@ export function Effects() {
   const [picking, setPicking] = useState<'modifier' | 'effect' | null>(null);
   const selectBlock = useEditor((s) => s.selectBlock);
   const addModifier = useEditor((s) => s.addModifier);
+  const addFloaters = useEditor((s) => s.addFloaters);
   const updateModifier = useEditor((s) => s.updateModifier);
   const removeModifier = useEditor((s) => s.removeModifier);
   const addEmitter = useEditor((s) => s.addEmitter);
@@ -205,8 +207,17 @@ export function Effects() {
             <button className="btn ghost sm icon" title="Remove" onClick={() => removeModifier(m.id)}>✕</button>
           </div>
           <PropRow nodeId={m.id} property="fx.amount" />
-          <PropRow nodeId={m.id} property="fx.frequency" />
-          <PropRow nodeId={m.id} property="fx.amplitude" />
+          {m.kind === 'ring' ? (
+            // a lap is seconds, not hertz: nobody thinks of one trip in ten seconds as 0.1 Hz
+            <div className="prop" title="Seconds for one trip round. Negative goes the other way.">
+              <span /><label className="prop-label"><span className="t">Lap, s</span></label>
+              <NumberField value={m.frequency ? Math.round(10 / m.frequency) / 10 : 0} step={0.5}
+                onChange={(v) => updateModifier(m.id, (x) => { x.frequency = v ? 1 / v : 0; })} />
+            </div>
+          ) : <PropRow nodeId={m.id} property="fx.frequency" />}
+          <PropRow nodeId={m.id} property="fx.amplitude" label={m.kind === 'ring' ? 'Distance' : undefined} />
+          {m.kind === 'ring' && ['fx.spin', 'fx.pulse', 'fx.pulseHz', 'fx.sway', 'fx.staggerMs', 'fx.stiffness', 'fx.damping', 'fx.mass'].map((p) => <PropRow key={p} nodeId={m.id} property={p} />)}
+          {m.kind === 'ring' && <p className="hint">Select one of its shapes to give it its own distance, spin, delay or spring.</p>}
           {m.kind === 'pendulum' && (
             <div className="prop">
               <span /><label className="prop-label"><span className="t">Axis</span></label>
@@ -385,6 +396,8 @@ export function Effects() {
           choices={picking === 'modifier' ? MODIFIER_CHOICES : EFFECT_CHOICES}
           onClose={() => setPicking(null)}
           onPick={(c) => addToTargets((nodeId) => {
+            // a ring needs something to float: on a group it is that group's layers, on anything else it brings its own
+            if (c.key === 'ring' && project.rig.nodes[nodeId]?.kind !== 'group') { addFloaters({ mascotId: mascotOf(project.rig, nodeId)?.id }); return; }
             if (c.modifier) { addModifier({ ...c.modifier, nodeId, blockId: scope }); return; }
             if (!c.emitter) return;
             addEmitter({

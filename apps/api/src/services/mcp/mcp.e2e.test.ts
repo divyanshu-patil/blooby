@@ -55,6 +55,8 @@ vi.mock('../../repositories/projects.repository.js', () => ({
   },
 }));
 
+const filed = vi.hoisted(() => vi.fn(async (_r: unknown) => ({ id: 'report-1' })));
+vi.mock('../../repositories/reports.repository.js', () => ({ reportsRepository: { create: filed } }));
 vi.mock('../storage.service.js', () => ({
   putProjectJson: async (userId: string, projectId: string, project: unknown) => {
     const key = `users/${userId}/projects/${projectId}/project.json`;
@@ -483,6 +485,12 @@ it('covers the rest of the project, preset, job and account capabilities', async
   const result = await call(c, 'job_result', { jobId });
   expect(result.resource?.mimeType).toBe('image/svg+xml');
   await ok('job_cancel', { jobId });
+
+  // what an assistant could not do reaches the people who make Blooby, in its own words
+  const told = await ok('report_issue', { kind: 'missing', title: 'No way to bend a limb twice', goal: 'An arm with two elbows', description: 'The limb takes one bend, so I used two limbs end to end instead.' });
+  expect(told.result).toBeTruthy();
+  expect(filed).toHaveBeenCalledWith(expect.objectContaining({ source: 'mcp', title: 'No way to bend a limb twice' }));
+  expect((await call(c, 'report_issue', { title: 'short', goal: 'x', description: 'x' })).body.error.code).toBe('INVALID_VALUE');
   await c.close();
 }, 30_000);
 
@@ -1469,3 +1477,175 @@ it('auth bookkeeping: last-used and client-touch writes may fail, a deleted clie
   void code;
   touch.mockRestore();
 });
+
+it('hands a whole project to a program that keeps a copy, and takes it back only over the version it knows', async () => {
+  const c = await connect((await tokensService.createPat(ANN, { name: 'cli' })).token);
+  const invoke = async (capability: string, args: Record<string, unknown>) => (await call(c, 'invoke', { capability, args })).body;
+  const open = (await call(c, 'project_create', { name: 'Stays open' })).body.result.projectId as string;
+  const doc = JSON.parse(db.objects.get(db.projects.get(open)!.s3Key)!);
+
+  const made = (await invoke('project_push', { project: { ...doc, name: 'From a file' } })).result as { projectId: string; version: number; url: string };
+  expect(db.projects.get(made.projectId)).toMatchObject({ name: 'From a file', userId: ANN });
+  expect(made.url).toContain(made.projectId);
+  const got = (await invoke('project_pull', { name: 'from a file' })).result as { projectId: string; version: number; canEdit: boolean; documentUrl: string };
+  expect(got).toMatchObject({ projectId: made.projectId, version: made.version, canEdit: true });
+  expect(got.documentUrl).toBe(`https://s3.test/${db.projects.get(made.projectId)!.s3Key}`);
+
+  const saved = (await invoke('project_push', { project: doc, projectId: made.projectId, expectedVersion: made.version })).result as { version: number };
+  expect(saved.version).toBe(made.version + 1);
+  // an editor with it open is told which version to take in
+  const live = await fetch(`${base}/api/mcp/live?projectId=${made.projectId}`, { headers: { Authorization: `Bearer user:${ANN}` } }).then((r) => r.json()) as { projects: { version: number; unsaved: boolean }[] };
+  expect(live.projects[0]).toMatchObject({ version: saved.version, unsaved: false });
+  // from a version that is gone: refused, and what is there stays
+  expect((await invoke('project_push', { project: { ...doc, name: 'late' }, projectId: made.projectId, expectedVersion: made.version })).error.code).toBe('REVISION_CONFLICT');
+  expect(db.projects.get(made.projectId)!.currentVersion).toBe(saved.version);
+  expect((await invoke('project_push', { project: doc, projectId: made.projectId })).error.code).toBe('MISSING_ARGUMENT');
+  expect((await invoke('project_push', { project: { ...doc, name: undefined }, projectId: made.projectId, force: true })).result.version).toBe(saved.version + 1);
+
+  // what is not a project, or is one this build cannot read, is not stored
+  expect((await invoke('project_push', { project: { hello: 1 } })).error.code).toBe('INVALID_ARGUMENT');
+  expect((await invoke('project_push', { project: { ...doc, schemaVersion: 9999 } })).error.code).toBe('NEWER_FILE');
+  const { name: _name, ...nameless } = doc;
+  expect(db.projects.get((await invoke('project_push', { project: nameless })).result.projectId)!.name).toBe('Untitled mascot');
+  // the project the person's AI apps have open is still the one they opened
+  expect((await call(c, 'project_current', {})).body.result.projectId).toBe(open);
+  await c.close();
+
+  const theirs = await connect((await tokensService.createPat(BOB, { name: 'cli' })).token);
+  for (const [capability, args] of [['project_pull', { projectId: made.projectId }], ['project_push', { projectId: made.projectId, project: doc, force: true }]] as const) {
+    expect((await call(theirs, 'invoke', { capability, args })).body.error.code).toBe('NOT_FOUND');
+  }
+  await theirs.close();
+  const careful = await connect((await tokensService.createPat(ANN, { name: 'careful', mode: 'suggest' })).token);
+  expect((await call(careful, 'invoke', { capability: 'project_push', args: { projectId: made.projectId, project: doc, force: true } })).body.error.code).toBe('NOT_IN_SUGGEST_MODE');
+  await careful.close();
+});
+
+/** The command line in packages/cli, signed in the way a person does it, against this server. */
+it('the blooby command line links an account, and moves projects and presets both ways', async () => {
+  const { mkdtemp, readFile, rm, stat, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = await mkdtemp(join(tmpdir(), 'blooby-link-'));
+  vi.stubEnv('BLOOBY_HOME', join(dir, 'home'));
+  // the server goes by its public address (.env.test), as it does in production; here that is this port
+  const PUBLIC = 'http://localhost:3000';
+  vi.stubEnv('BLOOBY_URL', PUBLIC);
+  const real = globalThis.fetch;
+  const web = (url: string | URL, init?: RequestInit) => (String(url).startsWith('https://s3.test/')
+    ? Promise.resolve(new Response(db.objects.get(String(url).slice('https://s3.test/'.length)))) : real(String(url).replace(PUBLIC, base), init));
+  vi.stubGlobal('fetch', web);
+  // by address, so this app's typecheck does not take on that package's sources
+  const from = (file: string) => import(/* @vite-ignore */ new URL(`../../../../../packages/cli/src/${file}.ts`, import.meta.url).href);
+  const { run } = await from('commands') as { run: (argv: string[]) => Promise<{ code: number; stdout: string }> };
+  const { login } = await from('account') as { login: (o: { show: (url: string) => void; open: (url: string) => void; waitMs?: number }) => Promise<void> };
+  const go = async (...argv: string[]) => JSON.parse((await run([...argv, '--json'])).stdout) as { ok: boolean; summary: string; files: string[]; result: any; error: { code: string; suggestion?: string } };
+  const file = join(dir, 'buddy.blooby.json'), other = join(dir, 'other.blooby.json');
+
+  expect((await go('whoami')).error.code).toBe('NOT_LINKED');
+
+  // the person's part: the page the browser lands on, and their yes or no
+  const answer = (approve: boolean) => async (url: string) => {
+    const page = new URL((await web(url, { redirect: 'manual' })).headers.get('location')!);
+    const { redirectTo } = await web(`${base}/api/mcp/consent/${page.searchParams.get('request')}`, { method: 'POST', headers: { Authorization: `Bearer user:${CARL}`, 'content-type': 'application/json' }, body: JSON.stringify({ approve, mode: 'full' }) }).then((r) => r.json()) as { redirectTo: string };
+    const back = new URL(redirectTo);
+    expect(back.hostname).toBe('127.0.0.1');
+    // an answer that is not to our question is not listened to
+    expect((await web(`${back.origin}/callback?code=stolen&state=wrong`)).status).toBe(404);
+    await web(back);
+  };
+  await expect(login({ show: () => {}, open: answer(false) })).rejects.toMatchObject({ code: 'DECLINED' });
+  await expect(login({ show: () => {}, open: () => {}, waitMs: 50 })).rejects.toMatchObject({ code: 'TIMED_OUT' });
+  expect((await go('whoami')).error.code).toBe('NOT_LINKED');
+  await login({ show: () => {}, open: answer(true) });
+  const secret = join(dir, 'home', 'account.json');
+  if (process.platform !== 'win32') expect((await stat(secret)).mode & 0o777).toBe(0o600);
+  expect((await go('whoami')).result.userId).toBe(CARL);
+
+  // a file made here goes up as a new project, then as the same one
+  await go('new', file);
+  const up = await go('push', file);
+  expect(up.result).toMatchObject({ created: true });
+  const id = [...db.projects.values()].find((p) => p.userId === CARL && p.name === 'buddy')!.id as string;
+  expect((await go('cloud')).result.projects.map((p: { id: string }) => p.id)).toContain(id);
+  expect((await go('push', file)).result.changed).toBe(false);
+  await go('call', file, 'set_svg_fill', '{"nodeId":"body","color":"#ff0000"}');
+  expect((await go('push', file)).result).toMatchObject({ created: false, version: up.result.version + 1 });
+
+  // an edit in the editor comes down; a file with work of its own is not replaced by it
+  const inCloud = (await projectsService.getData(id, CARL)).data as Record<string, any>;
+  await projectsService.save(id, CARL, { project: { ...inCloud, presets: [], fromEditor: 1 } });
+  expect((await go('pull', file)).result.changed).toBe(true);
+  expect((await go('pull', file)).result.changed).toBe(false);
+  await projectsService.save(id, CARL, { project: inCloud });
+  await go('call', file, 'set_svg_fill', '{"nodeId":"body","color":"#00ff00"}');
+  const mine = await readFile(file, 'utf8');
+  expect((await go('pull', file)).error.code).toBe('LOCAL_CHANGES');
+  const stopped = await go('push', file);
+  expect(stopped.error.code).toBe('REVISION_CONFLICT');
+  expect(stopped.error.suggestion).toContain(`blooby pull ${id}`);
+  expect(await readFile(file, 'utf8')).toBe(mine);
+  expect((await go('push', file, '--force')).ok).toBe(true);
+  expect(JSON.stringify((await projectsService.getData(id, CARL)).data)).toContain('"g":255');
+
+  // same name, no link: neither side is taken for the other
+  await go('new', other, '--name', 'Buddy');
+  expect((await go('push', other)).error.code).toBe('ALREADY_THERE');
+  expect((await go('pull', 'buddy', '-o', other)).error.code).toBe('FILE_EXISTS');
+  expect((await go('push', other, '--new')).result.created).toBe(true);
+
+  // a character goes up as a project, is changed there, and comes back as its text
+  const pal = join(dir, 'pal.bloobypuppet');
+  await go('new', pal, '--from', 'bram');
+  const sent = await go('push', pal);
+  expect(sent.result).toMatchObject({ created: true });
+  expect((await go('cloud', 'call', 'project_open', JSON.stringify({ projectId: sent.result.url.split('/').pop() }))).ok).toBe(true);
+  expect((await go('cloud', 'call', 'character_edit', '{"edits":[{"find":"lag=110,9,17","replace":"lag=90,8,20"}]}')).ok).toBe(true);
+  expect((await go('cloud', 'call', 'project_save', '{}')).ok).toBe(true);
+  const drawn = await go('cloud', 'call', 'render_sequence', '{"state":"laugh","frames":2}');
+  expect((await readFile(drawn.files[0])).subarray(1, 4).toString()).toBe('PNG');
+  await rm(drawn.files[0]);
+  expect((await go('pull', pal)).result.changed).toBe(true);
+  expect(await readFile(pal, 'utf8')).toContain('lag=90,8,20');
+
+  // a preset from the file to the library, and from the library into another file
+  await go('call', file, 'add_keyframe', '{"nodeId":"body","property":"transform.rotation","atMs":0,"value":0}');
+  await go('call', file, 'add_keyframe', '{"nodeId":"body","property":"transform.rotation","atMs":400,"value":21}');
+  expect((await go('cloud', 'save', file, 'Tilt of mine')).ok).toBe(true);
+  expect((await go('cloud', 'find', 'tilt of mine')).result.map((p: { name: string }) => p.name)).toContain('Tilt of mine');
+  const added = await go('cloud', 'add', other, 'Tilt of mine');
+  expect(added.files).toEqual([other]);
+  expect(JSON.parse(await readFile(other, 'utf8')).timelines[0].tracks.some((t: { keyframes: { value: number }[] }) => t.keyframes.some((k) => k.value === 21))).toBe(true);
+  expect((await go('cloud', 'call', 'project_open', JSON.stringify({ projectId: id }))).ok).toBe(true);
+  const seen = await go('cloud', 'call', 'render_frame', '{"quality":"preview"}');
+  expect((await readFile(seen.files[0])).subarray(1, 4).toString()).toBe('PNG');
+  await rm(seen.files[0]);
+
+  // an hour later: several commands at once refresh one login, once
+  const account = JSON.parse(await readFile(secret, 'utf8'));
+  await writeFile(secret, JSON.stringify({ ...account, expiresAt: 0 }));
+  expect((await Promise.all([go('whoami'), go('whoami'), go('cloud')])).map((r) => r.ok)).toEqual([true, true, true]);
+  expect(JSON.parse(await readFile(secret, 'utf8')).tokens.access_token).not.toBe(account.tokens.access_token);
+
+  // a login the server has ended says so
+  await writeFile(secret, JSON.stringify({ ...account, expiresAt: 0 }));
+  expect((await go('whoami')).error).toMatchObject({ code: 'NOT_LINKED', suggestion: expect.stringContaining('blooby login') });
+  await login({ show: () => {}, open: answer(true) });
+
+  // a token for a machine with no browser, a wrong one, and an address that is not safe
+  vi.stubEnv('BLOOBY_TOKEN', (await tokensService.createPat(CARL, { name: 'ci' })).token);
+  expect((await go('whoami')).result.client).toBe('ci');
+  vi.stubEnv('BLOOBY_TOKEN', 'blb_pat_wrong');
+  expect((await go('whoami')).error.code).toBe('NOT_LINKED');
+  vi.stubEnv('BLOOBY_URL', 'http://example.com/mcp');
+  expect((await go('whoami')).error.code).toBe('INVALID_VALUE');
+  vi.stubEnv('BLOOBY_URL', PUBLIC); vi.stubEnv('BLOOBY_TOKEN', '');
+
+  // logging out ends it on the server too, not only here
+  const last = JSON.parse(await readFile(secret, 'utf8')).tokens.access_token as string;
+  expect((await go('logout')).ok).toBe(true);
+  expect((await go('whoami')).error.code).toBe('NOT_LINKED');
+  expect((await web(`${base}/mcp`, { method: 'POST', headers: { Authorization: `Bearer ${last}`, 'content-type': 'application/json' }, body: '{}' })).status).toBe(401);
+  vi.unstubAllGlobals(); vi.unstubAllEnvs();
+  await rm(dir, { recursive: true, force: true });
+}, 60_000);

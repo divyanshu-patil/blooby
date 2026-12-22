@@ -139,6 +139,16 @@ async function parseFont(buf: ArrayBuffer): Promise<OtFont> {
   return parse(buf);
 }
 
+/** How a font file is fetched. A host with a disk swaps in one that keeps them there. */
+let fontFile = async (url: string, name: string): Promise<ArrayBuffer> => {
+  // several opened at once can time out where one more try goes straight through
+  const res = await fetch(url).catch(() => fetch(url));
+  if (!res.ok) throw new Error(`${name} is not in Google Fonts (${res.status})`);
+  return res.arrayBuffer();
+};
+export const downloadFont = fontFile;
+export const setFontSource = (load: typeof fontFile) => { fontFile = load; };
+
 /**
  * Load one face. Resolves true once it is drawable, false when it cannot be had — in which
  * case the text keeps its fallback look and `fontError` says what happened. A family that
@@ -159,9 +169,7 @@ export function loadFont(f: FontRef): Promise<boolean> {
     const style = entry && !entry.styles.includes(f.style) ? 'normal' : f.style;
     const url = fileUrl({ ...f, style }, weight);
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`${f.family} ${weight}${style === 'italic' ? ' italic' : ''} is not in Google Fonts (${res.status})`);
-      const data = fontDataFrom(await parseFont(await res.arrayBuffer()));
+      const data = fontDataFrom(await parseFont(await fontFile(url, `${f.family} ${weight}${style === 'italic' ? ' italic' : ''}`)));
       faces.set(key, { status: 'ready', data, weight });
       // the same file for CSS, so the picker's previews and any not-yet-outlined glyph match
       if (typeof FontFace !== 'undefined' && typeof document !== 'undefined') {
@@ -181,10 +189,14 @@ export function loadFont(f: FontRef): Promise<boolean> {
   return job;
 }
 
+/** The faces a character's words ask for, read from its file. */
+export const puppetFonts = (text: string): FontRef[] => [...text.matchAll(/\btext (?:"[^"\n]*"|\S+)(.*)$/gm)].map(([, rest]) => ({ family: /\bfont=(?:"([^"]+)"|(\S+))/.exec(rest)?.slice(1).find(Boolean) ?? 'Fredoka', weight: Number(/\bweight=(\d+)/.exec(rest)?.[1] ?? 600), style: 'normal' }));
+
 /** Every face a project's text asks for, its keyframed families and weights included. */
 export function projectFonts(p: Project): FontRef[] {
   const out = new Map<string, FontRef>();
   const add = (f: FontRef) => out.set(fontKey(f), { ...f, weight: snapWeight(f.weight) });
+  puppetFonts(p.puppet ?? '').forEach(add);
   // every state's own layers — an export carries them all
   for (const tl of p.timelines) {
     for (const n of Object.values(rigOf(p, tl).nodes)) {

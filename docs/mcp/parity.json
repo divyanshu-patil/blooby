@@ -1,16 +1,16 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-10-25T20:31:24.138Z",
+  "generatedAt": "2026-12-22T16:11:16.725Z",
   "summary": {
-    "capabilities": 247,
+    "capabilities": 255,
     "byKind": {
-      "edit": 82,
-      "action": 103,
+      "edit": 83,
+      "action": 105,
       "read": 5,
-      "session": 25,
-      "server": 32
+      "session": 27,
+      "server": 35
     },
-    "tested": 247,
+    "tested": 252,
     "excludedStoreActions": 22
   },
   "capabilities": [
@@ -120,6 +120,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
@@ -153,8 +154,10 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#editor_get_state"
     },
@@ -182,9 +185,56 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#proposal_get"
+    },
+    {
+      "feature": "Tell Blooby what went wrong",
+      "id": "report_issue",
+      "category": "agent",
+      "source": "server",
+      "core": "apps/api/src/services/mcp/host.ts HOST['report_issue']",
+      "mcpTool": "report_issue",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "required": [
+          "title",
+          "goal",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The problem in one line: what fails, on what"
+          },
+          "goal": {
+            "type": "string",
+            "description": "What you were trying to make or do, and for what"
+          },
+          "description": {
+            "type": "string",
+            "description": "What you ran, what you expected, what happened (the exact error), and what you did instead"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "missing",
+              "confusing"
+            ],
+            "description": "failed: it should have worked. missing: there is no way to do it. confusing: it worked after too much guessing"
+          }
+        }
+      },
+      "scope": "project:read",
+      "mutates": false,
+      "reversible": false,
+      "tests": [],
+      "docs": "tools.md#report_issue"
     },
     {
       "feature": "This run",
@@ -204,7 +254,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#run_get"
     },
@@ -235,6 +286,96 @@
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#run_start"
+    },
+    {
+      "feature": "add floaters",
+      "id": "add_floaters",
+      "category": "animation",
+      "source": "edit",
+      "core": "copilot/tools.ts applyCalls → case 'add_floaters' (the copilot's own edit path)",
+      "mcpTool": "add_floaters",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "shapes": {
+            "type": "array"
+          },
+          "mascot": {
+            "type": "string"
+          },
+          "distance": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number"
+          },
+          "lapSeconds": {
+            "type": "number"
+          },
+          "spin": {
+            "type": "number"
+          },
+          "pulse": {
+            "type": "number"
+          },
+          "sway": {
+            "type": "number"
+          },
+          "staggerMs": {
+            "type": "number"
+          },
+          "stiffness": {
+            "type": "number"
+          },
+          "damping": {
+            "type": "number"
+          },
+          "mass": {
+            "type": "number"
+          },
+          "startMs": {
+            "type": "number"
+          },
+          "endMs": {
+            "type": "number"
+          },
+          "follow": {
+            "type": "boolean"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key: a retry with the same id returns the first result instead of repeating it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report what would change without changing anything"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse with REVISION_CONFLICT unless the project is still at this revision (from editor_get_state or the last result)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [],
+      "docs": "tools.md#add_floaters"
     },
     {
       "feature": "clear animation",
@@ -279,6 +420,44 @@
       "docs": "tools.md#clear_animation"
     },
     {
+      "feature": "addFloaters",
+      "id": "editor_add_floaters",
+      "category": "animation",
+      "source": "action",
+      "core": "core/store.ts useEditor().addFloaters",
+      "mcpTool": "editor_add_floaters",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "opts": {
+            "description": "TypeScript: FloaterOptions"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key: a retry with the same id returns the first result instead of repeating it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report what would change without changing anything"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse with REVISION_CONFLICT unless the project is still at this revision (from editor_get_state or the last result)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [
+        "packages/studio/src/core/floaters.test.ts"
+      ],
+      "docs": "tools.md#editor_add_floaters"
+    },
+    {
       "feature": "applyScaleAsBase",
       "id": "editor_apply_scale_as_base",
       "category": "animation",
@@ -317,6 +496,50 @@
         "packages/studio/src/engine/engine.test.ts"
       ],
       "docs": "tools.md#editor_apply_scale_as_base"
+    },
+    {
+      "feature": "setPuppet",
+      "id": "editor_set_puppet",
+      "category": "animation",
+      "source": "action",
+      "core": "core/store.ts useEditor().setPuppet",
+      "mcpTool": "editor_set_puppet",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key: a retry with the same id returns the first result instead of repeating it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report what would change without changing anything"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse with REVISION_CONFLICT unless the project is still at this revision (from editor_get_state or the last result)"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [],
+      "docs": "tools.md#editor_set_puppet"
     },
     {
       "feature": "setValue",
@@ -459,6 +682,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
@@ -549,10 +773,12 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/core/floaters.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#set_property"
     },
@@ -730,6 +956,7 @@
               "tools",
               "properties",
               "effects",
+              "character",
               "easing"
             ]
           }
@@ -744,6 +971,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
@@ -985,7 +1213,8 @@
               "breathe",
               "orbit",
               "heartbeat",
-              "jelly"
+              "jelly",
+              "ring"
             ]
           },
           "amount": {
@@ -1478,6 +1707,7 @@
       "tests": [
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts"
       ],
       "docs": "tools.md#set_layer_effect"
@@ -1537,6 +1767,28 @@
           "background": {
             "type": "string"
           },
+          "target": {
+            "type": "string",
+            "enum": [
+              "react-native",
+              "react",
+              "web",
+              "html"
+            ],
+            "description": "runtime, of a character: what it is for"
+          },
+          "state": {
+            "type": "string",
+            "description": "a character: the state it is in from the start"
+          },
+          "clip": {
+            "type": "string",
+            "description": "a character: just this clip"
+          },
+          "do": {
+            "type": "string",
+            "description": "a character: what is done to it on the way, \"poke@300 look=1,0@800 mood=sad@1500 happy!@2000\""
+          },
           "wait": {
             "type": "boolean"
           }
@@ -1550,7 +1802,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#export_start"
     },
@@ -1572,19 +1825,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -2012,7 +2274,9 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/output.test.ts",
+        "packages/studio/src/engine/session.test.ts",
+        "packages/studio/src/export/live.test.ts"
       ],
       "docs": "tools.md#history_undo"
     },
@@ -2086,6 +2350,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts"
       ],
       "docs": "tools.md#transaction_rollback"
@@ -2118,7 +2383,8 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/session.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#inspector_get"
     },
@@ -2174,7 +2440,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#job_get"
     },
@@ -2196,7 +2463,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#job_list"
     },
@@ -2224,7 +2492,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#job_result"
     },
@@ -2252,19 +2521,28 @@
             "description": "a number for numeric properties; a colour, a word or a path for the rest"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -2297,8 +2575,10 @@
         "packages/studio/src/copilot/crossFeature.test.ts",
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/core/floaters.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/registry.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
@@ -2885,7 +3165,9 @@
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "packages/studio/src/export/live.test.ts",
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#add_layer"
     },
@@ -2939,6 +3221,7 @@
       "tests": [
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#add_svg"
@@ -3067,7 +3350,8 @@
       "mutates": true,
       "reversible": true,
       "tests": [
-        "packages/studio/src/core/store.test.ts"
+        "packages/studio/src/core/store.test.ts",
+        "packages/studio/src/puppet/puppet.test.ts"
       ],
       "docs": "tools.md#editor_add_node"
     },
@@ -3754,7 +4038,8 @@
       "tests": [
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
-        "packages/studio/src/engine/engine.test.ts"
+        "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts"
       ],
       "docs": "tools.md#remove_layer"
     },
@@ -4164,7 +4449,12 @@
               "default",
               "cute",
               "blob",
-              "octopus"
+              "octopus",
+              "flower",
+              "star",
+              "clover",
+              "burst",
+              "sunburst"
             ]
           },
           "name": {
@@ -4201,6 +4491,88 @@
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#add_mascot"
+    },
+    {
+      "feature": "Write or change a character",
+      "id": "character_edit",
+      "category": "mascot",
+      "source": "session",
+      "core": "engine/session.ts SESSION['character_edit']",
+      "mcpTool": "character_edit",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "find": {
+                  "type": "string"
+                },
+                "replace": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "find",
+                "replace"
+              ]
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report the change without making it"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse unless still at this revision"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [
+        "packages/studio/src/engine/output.test.ts",
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+      ],
+      "docs": "tools.md#character_edit"
+    },
+    {
+      "feature": "A character's text",
+      "id": "character_get",
+      "category": "mascot",
+      "source": "session",
+      "core": "engine/session.ts SESSION['character_get']",
+      "mcpTool": "character_get",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:read",
+      "mutates": false,
+      "reversible": false,
+      "tests": [
+        "packages/studio/src/engine/output.test.ts"
+      ],
+      "docs": "tools.md#character_get"
     },
     {
       "feature": "duplicate mascot",
@@ -5952,7 +6324,8 @@
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/session.test.ts",
+        "packages/studio/src/export/live.test.ts"
       ],
       "docs": "tools.md#add_preset_to_timeline"
     },
@@ -6856,7 +7229,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#project_close"
     },
@@ -6884,7 +7258,8 @@
       "mutates": true,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#project_create"
     },
@@ -6906,7 +7281,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#project_current"
     },
@@ -7033,6 +7409,75 @@
       "docs": "tools.md#project_open"
     },
     {
+      "feature": "Download a project",
+      "id": "project_pull",
+      "category": "project",
+      "source": "server",
+      "core": "apps/api/src/services/mcp/host.ts HOST['project_pull']",
+      "mcpTool": "project_pull",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:read",
+      "mutates": false,
+      "reversible": false,
+      "tests": [
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+      ],
+      "docs": "tools.md#project_pull"
+    },
+    {
+      "feature": "Upload a project",
+      "id": "project_push",
+      "category": "project",
+      "source": "server",
+      "core": "apps/api/src/services/mcp/host.ts HOST['project_push']",
+      "mcpTool": "project_push",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "object"
+          },
+          "name": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "number"
+          },
+          "force": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": false,
+      "tests": [
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+      ],
+      "docs": "tools.md#project_push"
+    },
+    {
       "feature": "Reload from the cloud",
       "id": "project_reload",
       "category": "project",
@@ -7136,6 +7581,18 @@
           },
           "viewport": {
             "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "description": "a character: the state it is in from the start"
+          },
+          "clip": {
+            "type": "string",
+            "description": "a character: just this clip"
+          },
+          "do": {
+            "type": "string",
+            "description": "a character: what is done to it on the way, \"poke@300 look=1,0@800 mood=sad@1500 happy!@2000\""
           }
         },
         "required": [],
@@ -7186,6 +7643,18 @@
               "final"
             ],
             "description": "preview 360px (cheap, for iterating), medium 720px, final 1440px"
+          },
+          "state": {
+            "type": "string",
+            "description": "a character: the state it is in from the start"
+          },
+          "clip": {
+            "type": "string",
+            "description": "a character: just this clip"
+          },
+          "do": {
+            "type": "string",
+            "description": "a character: what is done to it on the way, \"poke@300 look=1,0@800 mood=sad@1500 happy!@2000\""
           }
         },
         "required": [],
@@ -7409,19 +7878,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -7601,7 +8079,7 @@
             ]
           },
           "default": {
-            "type": "string"
+            "description": "the value it starts with: true or false, a number, or a word"
           },
           "description": {
             "type": "string"
@@ -7662,19 +8140,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -7738,19 +8225,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -8864,19 +9360,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "input": {
             "type": "string"
@@ -9069,7 +9574,8 @@
       "tests": [
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
-        "packages/studio/src/engine/engine.test.ts"
+        "packages/studio/src/engine/engine.test.ts",
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#set_svg_fill"
     },
@@ -9993,7 +10499,8 @@
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/core/store.test.ts",
-        "packages/studio/src/engine/engine.test.ts"
+        "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/export/live.test.ts"
       ],
       "docs": "tools.md#add_timeline"
     },
@@ -10040,6 +10547,7 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/core/appPresets.test.ts",
+        "packages/studio/src/core/floaters.test.ts",
         "packages/studio/src/core/mascot.test.ts",
         "packages/studio/src/core/mascotKit.test.ts",
         "packages/studio/src/core/regressions.test.ts",
@@ -11014,7 +11522,8 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/copilot/copilot.test.ts",
-        "packages/studio/src/copilot/toolsCases.test.ts"
+        "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/engine/output.test.ts"
       ],
       "docs": "tools.md#remove_block"
     },
@@ -11112,7 +11621,8 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/copilot/copilot.test.ts",
-        "packages/studio/src/copilot/toolsCases.test.ts"
+        "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/engine/output.test.ts"
       ],
       "docs": "tools.md#set_timeline"
     },

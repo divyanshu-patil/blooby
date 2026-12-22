@@ -196,6 +196,10 @@ const itemOf = (p: Project, id: string, t = 0) => buildScene(evaluateRig(p, t), 
   it('a hand made in Happy is on screen in Happy', check(shown('wave', happy)));
   it('and not in Idle', check(!shown('wave', idle)));
   it('same for a shape', check(shown('star1', happy) && !shown('star1', idle)));
+  // a state made from Happy starts with what Happy shows, not with layers that never appear
+  ed.addTimeline('Happier', { copyLayers: true });
+  const next = useEditor.getState().project;
+  it('a new state made from Happy shows them too', check(['wave', 'star1'].every((id) => sceneAt(asTimeline(next, next.activeTimelineId), 100, compOf(next)).some((s) => s.id === id))));
   it('Idle does not even hold it: its layers are its own', check(!rigOf(p, p.timelines.find((t) => t.id === idle)!).nodes.star1));
   // copying the layers copied them: moving the body in Happy leaves Idle's where it was
   ed.setValue('body', 'flatOffset.x', 120, 'move');
@@ -339,7 +343,7 @@ const itemOf = (p: Project, id: string, t = 0) => buildScene(evaluateRig(p, t), 
   const pre = structuredClone(old);
   const drawnBefore = buildScene(evaluateRig(pre, 0), compOf(pre)).find((s) => s.id === 'eyeL')!;
   const { project, applied } = migrateProject(old);
-  it('a v6 file runs the faces step', check(applied.join() === 'faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole', applied.join()));
+  it('a v6 file runs the faces step', check(applied.join() === 'faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole,thanks preset and floating shapes,rule-based characters', applied.join()));
   it('its mascot gets a face', check(project.rig.nodes.face?.role === 'face' && project.rig.nodes.face.parentId === 'body'));
   it('with its eyes in it', check(project.rig.nodes.eyeL.parentId === 'face'));
   const drawnAfter = buildScene(evaluateRig(project, 0), compOf(project)).find((s) => s.id === 'eyeL')!;

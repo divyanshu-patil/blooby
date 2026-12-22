@@ -5,8 +5,9 @@ import { afterEach, vi } from 'vitest';
 afterEach(cleanup);
 
 /**
- * jsdom implements neither of these, and the editor calls both on mount — matchMedia for
- * the reduced-motion check, ResizeObserver for every panel that measures itself.
+ * jsdom implements none of these, and they are called on mount — matchMedia for the
+ * reduced-motion check, ResizeObserver for every panel that measures itself, and
+ * IntersectionObserver for what rests while it is scrolled away. Here everything is on screen.
  */
 vi.stubGlobal('matchMedia', (query: string) => ({
   matches: false, media: query, onchange: null,
@@ -15,4 +16,9 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 }));
 vi.stubGlobal('ResizeObserver', class {
   observe() {} unobserve() {} disconnect() {}
+});
+vi.stubGlobal('IntersectionObserver', class {
+  constructor(private seen: (e: object[]) => void) {}
+  observe(target: Element) { this.seen([{ target, isIntersecting: true }]); }
+  unobserve() {} disconnect() {}
 });
