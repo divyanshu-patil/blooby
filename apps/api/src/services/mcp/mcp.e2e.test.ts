@@ -1519,7 +1519,7 @@ it('the blooby command line links an account, and moves projects and presets bot
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const dir = await mkdtemp(join(tmpdir(), 'blooby-link-'));
-  vi.stubEnv('XDG_CONFIG_HOME', join(dir, 'config'));
+  vi.stubEnv('BLOOBY_HOME', join(dir, 'home'));
   // the server goes by its public address (.env.test), as it does in production; here that is this port
   const PUBLIC = 'http://localhost:3000';
   vi.stubEnv('BLOOBY_URL', PUBLIC);
@@ -1550,7 +1550,7 @@ it('the blooby command line links an account, and moves projects and presets bot
   await expect(login({ show: () => {}, open: () => {}, waitMs: 50 })).rejects.toMatchObject({ code: 'TIMED_OUT' });
   expect((await go('whoami')).error.code).toBe('NOT_LINKED');
   await login({ show: () => {}, open: answer(true) });
-  const secret = join(dir, 'config', 'blooby', 'account.json');
+  const secret = join(dir, 'home', 'account.json');
   if (process.platform !== 'win32') expect((await stat(secret)).mode & 0o777).toBe(0o600);
   expect((await go('whoami')).result.userId).toBe(CARL);
 
@@ -1585,6 +1585,20 @@ it('the blooby command line links an account, and moves projects and presets bot
   expect((await go('push', other)).error.code).toBe('ALREADY_THERE');
   expect((await go('pull', 'buddy', '-o', other)).error.code).toBe('FILE_EXISTS');
   expect((await go('push', other, '--new')).result.created).toBe(true);
+
+  // a character goes up as a project, is changed there, and comes back as its text
+  const pal = join(dir, 'pal.puppet');
+  await go('new', pal, '--from', 'bram');
+  const sent = await go('push', pal);
+  expect(sent.result).toMatchObject({ created: true });
+  expect((await go('cloud', 'call', 'project_open', JSON.stringify({ projectId: sent.result.url.split('/').pop() }))).ok).toBe(true);
+  expect((await go('cloud', 'call', 'character_edit', '{"edits":[{"find":"lag=110,9,17","replace":"lag=90,8,20"}]}')).ok).toBe(true);
+  expect((await go('cloud', 'call', 'project_save', '{}')).ok).toBe(true);
+  const drawn = await go('cloud', 'call', 'render_sequence', '{"state":"laugh","frames":2}');
+  expect((await readFile(drawn.files[0])).subarray(1, 4).toString()).toBe('PNG');
+  await rm(drawn.files[0]);
+  expect((await go('pull', pal)).result.changed).toBe(true);
+  expect(await readFile(pal, 'utf8')).toContain('lag=90,8,20');
 
   // a preset from the file to the library, and from the library into another file
   await go('call', file, 'add_keyframe', '{"nodeId":"body","property":"transform.rotation","atMs":0,"value":0}');

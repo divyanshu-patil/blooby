@@ -28,14 +28,18 @@ const fail = (code: string, message: string, details: Record<string, unknown> = 
 /** `mascot` finds `mascot.blooby.json` when there is no file called `mascot`. */
 export function projectPath(file: string): string {
   const path = resolve(file);
-  return existsSync(path) || path.endsWith('.json') ? path : `${path}.blooby.json`;
+  return existsSync(path) || /\.(json|puppet)$/.test(path) ? path : existsSync(`${path}.puppet`) && !existsSync(`${path}.blooby.json`) ? `${path}.puppet` : `${path}.blooby.json`;
 }
+
+/** What a project's file holds: of a character its text, of a mascot the whole document. */
+export const fileText = (path: string, p: Project) => (path.endsWith('.puppet') ? p.puppet ?? '' : JSON.stringify(packProject(p), null, 2));
 
 export async function openProject(file: string): Promise<OpenFile> {
   const path = projectPath(file);
   const disk = await readFile(path, 'utf8').catch(() => {
     throw fail('NO_FILE', `There is no file ${path}.`, { field: 'file', suggestion: `blooby new ${file} creates one.` });
   });
+  if (path.endsWith('.puppet')) { const session = await EditorSession.open({ ...defaultProject(), name: basename(path, '.puppet'), puppet: disk }); return { path, session, disk, savedRevision: session.revision }; }
   let doc: Project;
   try { doc = JSON.parse(disk); } catch { throw fail('NOT_A_PROJECT', `${path} is not JSON.`, { field: 'file' }); }
   if (!doc || typeof doc !== 'object' || !('rig' in doc)) throw fail('NOT_A_PROJECT', `${path} is not a Blooby project.`, { field: 'file', suggestion: 'A project comes from blooby new, or from the editor: More → Download project file.' });
@@ -67,7 +71,7 @@ export async function writeWhole(path: string, data: string | Uint8Array, mode?:
 export async function saveProject(o: OpenFile): Promise<boolean> {
   if (o.session.revision === o.savedRevision) return false;
   await assertUnchanged(o);
-  const text = JSON.stringify(packProject(o.session.project), null, 2);
+  const text = fileText(o.path, o.session.project);
   await writeWhole(o.path, text);
   o.disk = text;
   o.savedRevision = o.session.revision;

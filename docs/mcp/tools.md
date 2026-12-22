@@ -2,7 +2,7 @@
 
 _Generated from the capability registry (version 1.0.0) by `pnpm --filter @blooby/api mcp:docs` — do not edit by hand._
 
-252 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
+254 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
 
 ## Scopes
 
@@ -28,7 +28,7 @@ _Generated from the capability registry (version 1.0.0) by `pnpm --filter @bloob
 - [job](#category-job) (4)
 - [keyframe](#category-keyframe) (11)
 - [layer](#category-layer) (28)
-- [mascot](#category-mascot) (27)
+- [mascot](#category-mascot) (29)
 - [path](#category-path) (9)
 - [playback](#category-playback) (1)
 - [preset](#category-preset) (22)
@@ -281,9 +281,9 @@ Arguments: `id` (string)
 
 **Guides** · `project:read` · read-only · source: session
 
-The knowledge the in-app copilot works from. topic "workflow": the loop to follow. "craft": timing, easing, squash and overshoot numbers for THIS rig — read before animating. "tools": every edit tool with usage. "properties": every animatable property with range and meaning. "effects": layer effects and modifiers. "easing": easing names.
+The knowledge the in-app copilot works from. topic "workflow": the loop to follow. "craft": timing, easing, squash and overshoot numbers for THIS rig — read before animating. "tools": every edit tool with usage. "properties": every animatable property with range and meaning. "effects": layer effects and modifiers. "easing": easing names. "character": the whole text format of rule-based characters, on one page.
 
-Arguments: `topic` — one of `workflow`, `craft`, `tools`, `properties`, `effects`, `easing`
+Arguments: `topic` — one of `workflow`, `craft`, `tools`, `properties`, `effects`, `character`, `easing`
 
 ### search
 <a id="search"></a>
@@ -455,7 +455,7 @@ Arguments: _no arguments_
 
 Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)
 
-Arguments: `format` — one of `lottie`, `dotlottie`, `runtime`, `png`, `svg` · `fromMs`? (number) · `toMs`? (number) · `atMs`? (number) · `background`? (string) · `wait`? (boolean)
+Arguments: `format` — one of `lottie`, `dotlottie`, `runtime`, `png`, `svg` · `fromMs`? (number) · `toMs`? (number) · `atMs`? (number) · `background`? (string) · `target`? — one of `react-native`, `react`, `web`, `html` · `state`? (string) · `clip`? (string) · `do`? (string) · `wait`? (boolean)
 
 Example: `{"format":"lottie"}`
 
@@ -1044,6 +1044,26 @@ Arguments: `mascot`? (string)
 x/y px from the composition centre; left out, it goes in the widest free gap
 
 Arguments: `kind`? — one of `default`, `cute`, `blob`, `octopus`, `flower`, `star`, `clover`, `burst`, `sunburst` · `name`? (string) · `x`? (number) · `y`? (number)
+
+### character_edit
+<a id="character_edit"></a>
+
+**Write or change a character** · `project:write` · changes the project, undoable · source: session
+
+Makes the project a rule-based character, or changes the one it has: layers with rules (gaze, lag, swing, limits, blinking, pins that stretch an outline), clips, poses and a state machine, all in one text. from: start with a ready one (bram, juno, otis, pip, lotl). text: the whole text. edits: replace pieces of it, each find appearing exactly once — the cheap way to change something; new lines go in with the line they follow. Returns what does not read, or moves badly. The format is guide_get { topic: "character" }.
+
+Arguments: `from`? (string) · `text`? (string) · `edits`? (array)
+
+Example: `{"from":"bram"}`
+
+### character_get
+<a id="character_get"></a>
+
+**A character's text** · `project:read` · read-only · source: session
+
+The project's rule-based character as its whole text (the .puppet format: guide_get { topic: "character" }), with its states, clips and inputs, and what does not read in it.
+
+Arguments: _no arguments_
 
 ### duplicate_mascot
 <a id="duplicate_mascot"></a>
@@ -1735,7 +1755,7 @@ Arguments: `force`? (boolean)
 
 Renders the open project at atMs (default: the playhead) and returns the IMAGE — the same renderer as the editor's stage. Use it after every meaningful change: look, then fix. quality "preview" is cheap. viewport: true renders what viewport_set framed. background: a CSS colour (default transparent over white).
 
-Arguments: `atMs`? (number) · `quality`? — one of `preview`, `medium`, `final` · `background`? (string) · `viewport`? (boolean)
+Arguments: `atMs`? (number) · `quality`? — one of `preview`, `medium`, `final` · `background`? (string) · `viewport`? (boolean) · `state`? (string) · `clip`? (string) · `do`? (string)
 
 Example: `{"atMs":2400,"quality":"preview"}`
 
@@ -1746,7 +1766,7 @@ Example: `{"atMs":2400,"quality":"preview"}`
 
 Several moments of the animation in ONE image, each labelled with its time — how to see motion (a jump's arc, a squash, a loop closing) in a single look. frames 2-16 evenly from fromMs to toMs (default the whole timeline), or exact times.
 
-Arguments: `fromMs`? (number) · `toMs`? (number) · `frames`? (number) · `times`? (array) · `columns`? (number) · `quality`? — one of `preview`, `medium`, `final`
+Arguments: `fromMs`? (number) · `toMs`? (number) · `frames`? (number) · `times`? (array) · `columns`? (number) · `quality`? — one of `preview`, `medium`, `final` · `state`? (string) · `clip`? (string) · `do`? (string)
 
 Example: `{"fromMs":0,"toMs":1200,"frames":8}`
 

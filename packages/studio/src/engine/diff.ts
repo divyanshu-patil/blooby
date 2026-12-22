@@ -21,6 +21,12 @@ export function entities(p: Project): Map<string, Entry> {
   const put = (ref: EntityRef, data: unknown) => out.set(`${ref.type}:${ref.state ? `${ref.state}/` : ''}${ref.id}`, { ref, data });
 
   put({ type: 'composition', id: 'composition' }, { width: p.composition?.width, height: p.composition?.height, fps: p.fps, name: p.name, activeState: p.activeTimelineId });
+  // a character line by line, each under what it is about: "hat group", "clip nod", "on poke"
+  if (p.puppet !== undefined) {
+    const lines: Record<string, string> = {};
+    for (const l of p.puppet.split('\n')) { const line = l.trim(); if (!line) continue; const about = line.split(/\s+/).slice(0, 2).join(' '); let key = about; for (let n = 2; key in lines; n++) key = `${about} (${n})`; lines[key] = l; }
+    put({ type: 'character', id: 'character' }, { lines });
+  }
   for (const tl of p.timelines) {
     const rig = tl.id === p.activeTimelineId ? p.rig : tl.rig;
     const { rig: _r, tracks, blocks, modifiers, emitters, ...rest } = tl as typeof tl & { rig?: unknown };

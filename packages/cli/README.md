@@ -45,7 +45,7 @@ npx blooby cloud save mascot.blooby.json "My wave" # keep the file's animation i
 ```
 
 - **Nothing is overwritten by surprise.** If the file and the project have both changed, `pull` and `push` stop and say so. `--force` picks a side. `push` never guesses by name; `--new` makes a second project.
-- **The login** is kept in `~/.config/blooby/account.json`, readable only by you. End it with `npx blooby logout`, or in Blooby under *AI apps*.
+- **The login** is kept in `~/.blooby/account.json`, readable only by you. End it with `npx blooby logout`, or in Blooby under *AI apps*.
 - **On a machine with no browser**, make a token in the editor's MCP tab and set it as `BLOOBY_TOKEN`.
 - **Your own server:** `npx blooby login --server http://localhost:3000`.
 

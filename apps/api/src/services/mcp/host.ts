@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import {
-  activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, presetData, presetTags,
+  activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, LIFE, presetData, presetTags,
   rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
@@ -579,7 +579,7 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
   {
     id: 'export_start', title: 'Export', category: 'export', mutates: false, scope: 'export:write', async: true,
     description: 'Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)',
-    inputSchema: obj({ format: { type: 'string', enum: [...FILE_FORMATS] }, fromMs: num, toMs: num, atMs: num, background: str, wait: bool }, ['format']),
+    inputSchema: obj({ format: { type: 'string', enum: [...FILE_FORMATS] }, fromMs: num, toMs: num, atMs: num, background: str, target: { type: 'string', enum: ['react-native', 'react', 'web', 'html'], description: 'runtime, of a character: what it is for' }, ...LIFE, wait: bool }, ['format']),
     examples: [{ format: 'lottie' }, { format: 'dotlottie' }],
     handler: async (conn, a) => {
       const { o } = await current(conn);

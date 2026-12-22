@@ -143,7 +143,7 @@ it('names what a format drops, and --strict writes nothing', async () => {
 });
 
 it('text is drawn in its own font or not at all, and a font is fetched once', async () => {
-  vi.stubEnv('XDG_CACHE_HOME', at('cache'));
+  vi.stubEnv('BLOOBY_HOME', at('home'));
   await go('new', at('t'));
   await go('call', at('t'), 'add_text', '{"content":"Hi","font":"Pacifico"}');
   const fetched = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('offline'));

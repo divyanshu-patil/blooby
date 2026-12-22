@@ -18,6 +18,9 @@ export function readCues(text: string): Cue[] {
   }).sort((a, b) => a.at - b.at);
 }
 
+/** nothing is watched for longer than this: a moment a year away must not run a year of steps */
+const LONGEST = 600_000;
+
 export function cast(p: Puppet, shot: Shot): Doc {
   if (!shot.clip) return compile(p);
   if (!p.clips.some((c) => c.name === shot.clip)) throw new Error(`There is no clip "${shot.clip}". ${p.name} has: ${p.clips.map((c) => c.name).join(', ') || 'none'}.`);
@@ -30,7 +33,7 @@ export function watch<T>(d: Doc, shot: Shot, times: number[], see: (st: St, at: 
   if (shot.state && !states.includes(shot.state)) throw new Error(`There is no state "${shot.state}". ${d.n} has: ${states.join(', ') || 'none'}.`);
   const st = start(d, { state: shot.state, inputs: shot.inputs }), cues = [...(shot.cues ?? [])], out: T[] = [];
   let now = 0;
-  const to = (at: number) => { while (now < at - 1e-6) { const step = Math.min(1000 / 60, at - now); tick(d, st, step); now += step; } };
+  const to = (at: number) => { at = Math.min(at, LONGEST); while (now < at - 1e-6) { const step = Math.min(1000 / 60, at - now); tick(d, st, step); now += step; } };
   for (const at of times) {
     while (cues.length && cues[0].at <= at) {
       const c = cues.shift()!; to(c.at);
@@ -48,13 +51,14 @@ export const frames = (p: Puppet, shot: Shot, times: number[], o?: Parameters<ty
 /** How long a state takes to show itself: its clips once through, or a moment to settle. */
 export function lengthOf(p: Puppet, shot: Shot): number {
   const s = p.layers.flatMap((l) => l.states).find((x) => x.name === (shot.state ?? p.layers[0]?.states[0]?.name)), names = shot.clip ? [shot.clip] : s?.play ?? [];
-  return Math.max(...p.clips.filter((c) => names.includes(c.name)).map((c) => c.ms), s?.for ?? 0, 0) || 2000;
+  return Math.min(Math.max(...p.clips.filter((c) => names.includes(c.name)).map((c) => c.ms), s?.for ?? 0, 0) || 2000, 120_000);
 }
 
 /** The puppet at any moment. Going forward carries on from the last one asked for; going back starts again. */
 export function runner(d: Doc, opts?: Parameters<typeof start>[1]): (ms: number) => St {
   let st = start(d, opts), now = 0;
-  return (ms) => {
+  return (want) => {
+    const ms = Math.min(want, LONGEST);
     if (ms < now - 0.01) { st = start(d, opts); now = 0; }
     while (now < ms - 1e-6) { const step = Math.min(1000 / 60, ms - now); tick(d, st, step); now += step; }
     return st;

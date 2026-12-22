@@ -89,3 +89,34 @@ const s = await EditorSession.open(defaultProject());
   const notes = (await t.invoke('critique', { request: 'a bounce that blinks' })).result as { notes: string[] };
   it('critique judges keys written one by one', check(notes.notes.some((n) => n.includes('a blink')) && notes.notes.some((n) => n.includes('body.flatOffset.y')), notes.notes.join(' | ')));
 }
+
+// --- a character --------------------------------------------------------------------------
+{
+  const c = await EditorSession.open(defaultProject()), code = async (id: string, args: Record<string, unknown>) => c.invoke(id, args).then(() => '', (e) => e.code as string);
+  it('a mascot has no text to read', check(await code('character_get', {}) === 'NO_CHARACTER' && await code('character_edit', { edits: [] }) === 'NO_CHARACTER' && await code('character_edit', { from: 'nobody' }) === 'NOT_FOUND'));
+  const made = await c.invoke('character_edit', { from: 'pip' }), got = (await c.invoke('character_get', {})).result as { text: string; states: string[]; problems: unknown[] };
+  it('a ready one is a line away', check(made.ok && got.states.length > 1 && !got.problems.length && got.text.includes('puppet Pip')));
+  it('the state says it is a character, not the mascot under it', check((await c.invoke('editor_get_state', {})).result as object && 'character' in ((await c.invoke('editor_get_state', {})).result as object)));
+  const first = got.text.split('\n').find((l) => l.startsWith('state '))!;
+  it('an edit names one place, or changes nothing', check(await code('character_edit', { edits: [{ find: 'state ', replace: 'x' }] }) === 'INVALID_VALUE' && await code('character_edit', { edits: [{ find: 'not there', replace: 'x' }] }) === 'INVALID_VALUE'));
+  await c.invoke('character_edit', { edits: [{ find: first, replace: `${first} for=5000` }] });
+  it('and is undone', check((await c.invoke('character_get', {}).then((r) => (r.result as { text: string }).text.includes('for=5000'))) && (await c.invoke('history_undo', {})).ok && !(await c.invoke('character_get', {}).then((r) => (r.result as { text: string }).text.includes('for=5000')))));
+  it('what does not read is said', check((await c.invoke('character_edit', { text: 'puppet X 100\nhead rekt 40\nbody rect 40\n' })).warnings.join().includes('line 2')));
+  it('and is not exported', check((await exportFile(c, { format: 'lottie' }, png).catch((e) => e)).code === 'PUPPET_PROBLEMS'));
+  await c.invoke('history_undo', {});
+  const n = asked.length, state = got.states[1];
+  await renderFrame(c, { atMs: 200, state: got.states[0] }, png); await renderFrame(c, { atMs: 200, state }, png); await renderSequence(c, { do: 'look=1,0@100', frames: 4 }, png);
+  it('it is seen in a state, and with something done to it', check(asked[n].svg !== asked[n + 1].svg && asked.length === n + 3));
+  it('a state it has not got is refused', check((await renderFrame(c, { state: 'nope' }, png).catch((e) => e)).code === 'INVALID_VALUE'));
+  // a moment a year away is not a year of steps
+  it('nor does a far moment run for ever', check((await renderFrame(c, { atMs: 3e10 }, png)).atMs === 3e10));
+  const files = await Promise.all([{ format: 'lottie', state }, { format: 'dotlottie' }, { format: 'runtime' }, { format: 'runtime', target: 'web' }, { format: 'svg' }].map((a) => exportFile(c, a, png)));
+  it('and leaves as every kind of file', check(files.map((f) => f.filename.split('.').pop()).join() === 'json,lottie,tsx,js,svg', files.map((f) => f.filename).join()));
+}
+{
+  const c = await EditorSession.open(defaultProject()), rev = async (id: string, a: Record<string, unknown>) => { const r = await c.invoke(id, a); return { revision: r.revision, changed: r.changed }; };
+  const was = await rev('character_edit', { from: 'bram' });
+  const r = await rev('character_edit', { edits: [{ find: 'lag=110,9,17', replace: 'lag=90,8,20' }] });
+  // a host saves what has a new revision
+  it('changing a character is a change to the document, named by its line', check(r.revision === was.revision + 1 && r.changed.join() === 'character character: lines.chin pin', JSON.stringify(r)));
+}

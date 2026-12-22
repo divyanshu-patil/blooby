@@ -520,9 +520,7 @@ export const useEditor = create<Editor>((set, get) => ({
     if (text === null) delete next.puppet;
     else {
       next.puppet = text;
-      const { puppet } = film(text), ms = lengthOf(puppet, {});
-      next.composition = { width: puppet.size[0], height: puppet.size[1] };
-      if (activeTimeline(next).timelineDurationMs !== ms) next.timelines = next.timelines.map((t) => (t.id === next.activeTimelineId ? { ...t, timelineDurationMs: ms } : t));
+      fitCharacter(next);
     }
     autosave(next);
     set({ project: next, past: label !== '' && label === lastLabel && now - lastAt < 700 ? past : [...past, project].slice(-HISTORY_LIMIT), future: [], lastLabel: label, lastAt: now });
@@ -1651,6 +1649,7 @@ export const useEditor = create<Editor>((set, get) => ({
 
   loadProject(p, galleryId) {
     const next = { ...defaultProject(), ...migrate(p) };
+    if (next.puppet !== undefined) fitCharacter(next);
     setActiveId(galleryId ?? uidGallery());
     autosave(next);
     set({ project: next, past: [], future: [], selection: [], playhead: 0, selectedBlockId: null, selectedEmitterId: null, selectedTrackId: null, inputs: {}, previousTimelineId: null, pendingStateChange: null, stateTransition: null, activeLane: '' });
@@ -1660,6 +1659,13 @@ export const useEditor = create<Editor>((set, get) => ({
 
 // a face arriving changes how text is laid out, and nothing else would tell React
 onFonts(() => useEditor.setState((s) => ({ fontsVersion: s.fontsVersion + 1 })));
+
+/** The canvas and the length of a project are its character's. */
+function fitCharacter(p: Project) {
+  const { puppet } = film(p.puppet!), ms = lengthOf(puppet, {});
+  p.composition = { width: puppet.size[0], height: puppet.size[1] };
+  if (activeTimeline(p).timelineDurationMs !== ms) p.timelines = p.timelines.map((t) => (t.id === p.activeTimelineId ? { ...t, timelineDurationMs: ms } : t));
+}
 
 function upsertKeyframe(track: Track, time: number, value: KeyValue) {
   const existing = track.keyframes.find((k) => Math.abs(k.time - time) < 1);

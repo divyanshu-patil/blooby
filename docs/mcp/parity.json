@@ -1,16 +1,16 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-22T15:12:45.584Z",
+  "generatedAt": "2026-12-22T15:25:16.520Z",
   "summary": {
-    "capabilities": 252,
+    "capabilities": 254,
     "byKind": {
       "edit": 83,
       "action": 105,
       "read": 5,
-      "session": 25,
+      "session": 27,
       "server": 34
     },
-    "tested": 250,
+    "tested": 252,
     "excludedStoreActions": 22
   },
   "capabilities": [
@@ -154,6 +154,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts",
         "apps/api/src/services/mcp/mcp.instances.test.ts"
@@ -909,6 +910,7 @@
               "tools",
               "properties",
               "effects",
+              "character",
               "easing"
             ]
           }
@@ -1719,6 +1721,28 @@
           "background": {
             "type": "string"
           },
+          "target": {
+            "type": "string",
+            "enum": [
+              "react-native",
+              "react",
+              "web",
+              "html"
+            ],
+            "description": "runtime, of a character: what it is for"
+          },
+          "state": {
+            "type": "string",
+            "description": "a character: the state it is in from the start"
+          },
+          "clip": {
+            "type": "string",
+            "description": "a character: just this clip"
+          },
+          "do": {
+            "type": "string",
+            "description": "a character: what is done to it on the way, \"poke@300 look=1,0@800 mood=sad@1500 happy!@2000\""
+          },
           "wait": {
             "type": "boolean"
           }
@@ -2204,6 +2228,7 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "packages/studio/src/export/live.test.ts"
       ],
@@ -4420,6 +4445,87 @@
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#add_mascot"
+    },
+    {
+      "feature": "Write or change a character",
+      "id": "character_edit",
+      "category": "mascot",
+      "source": "session",
+      "core": "engine/session.ts SESSION['character_edit']",
+      "mcpTool": "character_edit",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "find": {
+                  "type": "string"
+                },
+                "replace": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "find",
+                "replace"
+              ]
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report the change without making it"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse unless still at this revision"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [
+        "packages/studio/src/engine/output.test.ts"
+      ],
+      "docs": "tools.md#character_edit"
+    },
+    {
+      "feature": "A character's text",
+      "id": "character_get",
+      "category": "mascot",
+      "source": "session",
+      "core": "engine/session.ts SESSION['character_get']",
+      "mcpTool": "character_get",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:read",
+      "mutates": false,
+      "reversible": false,
+      "tests": [
+        "packages/studio/src/engine/output.test.ts"
+      ],
+      "docs": "tools.md#character_get"
     },
     {
       "feature": "duplicate mascot",
@@ -7428,6 +7534,18 @@
           },
           "viewport": {
             "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "description": "a character: the state it is in from the start"
+          },
+          "clip": {
+            "type": "string",
+            "description": "a character: just this clip"
+          },
+          "do": {
+            "type": "string",
+            "description": "a character: what is done to it on the way, \"poke@300 look=1,0@800 mood=sad@1500 happy!@2000\""
           }
         },
         "required": [],
@@ -7478,6 +7596,18 @@
               "final"
             ],
             "description": "preview 360px (cheap, for iterating), medium 720px, final 1440px"
+          },
+          "state": {
+            "type": "string",
+            "description": "a character: the state it is in from the start"
+          },
+          "clip": {
+            "type": "string",
+            "description": "a character: just this clip"
+          },
+          "do": {
+            "type": "string",
+            "description": "a character: what is done to it on the way, \"poke@300 look=1,0@800 mood=sad@1500 happy!@2000\""
           }
         },
         "required": [],
