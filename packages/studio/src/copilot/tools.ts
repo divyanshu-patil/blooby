@@ -306,8 +306,15 @@ trim.start/trim.end (how much of a curve's line is drawn — key trim.end 0 → 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 /** A property the copilot may write: on a node, and a number. */
 const numeric = (v: unknown) => { const p = resolveProp(v); return !!p && PROPS[p].on === 'node' && !!PROPS[p].range; };
-const badProp = (v: unknown) =>
-  `"${String(v)}" is not an animatable property. Use one of: ${NUMERIC_PROPS.filter((x) => PROPS[x].on === 'node').join(', ')}`;
+/** The few names nearest to what was asked for — or, when nothing is near, every one that is
+ *  not a numbered row (text.char.<i>.*, effect params), which would bury the rest. */
+const badProp = (v: unknown) => {
+  const words = String(v).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1);
+  const all = NUMERIC_PROPS.filter((x) => PROPS[x].on === 'node');
+  const near = all.map((x) => ({ x, n: words.filter((w) => x.toLowerCase().includes(w)).length - (PROPS[x].group ? 0.5 : 0) }))
+    .filter((r) => r.n > 0).sort((a, b) => b.n - a.n).slice(0, 6).map((r) => r.x);
+  return `"${String(v)}" is not an animatable property. ${near.length ? `Closest: ${near.join(', ')}` : `Use one of: ${all.filter((x) => !PROPS[x].group).join(', ')}`}`;
+};
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
 function easingOf(v: unknown): EasingCurve {

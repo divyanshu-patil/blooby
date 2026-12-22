@@ -343,12 +343,12 @@ mascot.current?.fire(${JSON.stringify(m.inputs.find((i) => i.type === 'Event')!.
 export async function buildRuntimePack(project: Project, opts: Omit<LottieOptions, 'from' | 'to' | 'name'>) {
   const enc = new TextEncoder();
   const bytes = (s: string) => enc.encode(s) as Uint8Array<ArrayBuffer>;
-  const { blob, machine } = await buildDotLottie(project, opts);
+  const { blob, machine, warnings } = await buildDotLottie(project, opts);
   const base = fileBase(project);
   const buf = await blob.arrayBuffer();
 
   return {
-    machine,
+    machine, warnings,
     blob: await writeZip([
       // already deflated inside the container; deflating it again only costs time
       { name: `${base}.lottie`, data: new Uint8Array(buf) as Uint8Array<ArrayBuffer> },

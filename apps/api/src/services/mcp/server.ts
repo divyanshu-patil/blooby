@@ -5,7 +5,8 @@ import {
   type CallToolResult, type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 import {
-  capabilities, capability, CapabilityError, CAPABILITY_VERSION, GUIDE_TOPICS, guide, MCP_WORKFLOW, PROJECT_TYPES_SOURCE, presetData, summaryOf,
+  capabilities, capability, CapabilityError, CAPABILITY_VERSION, EVERYDAY, GUIDE_TOPICS, guide, INVOKE, MCP_WORKFLOW, PROJECT_TYPES_SOURCE, presetData,
+  resultText, summaryOf, toTool,
   type Capability,
 } from '@blooby/studio/engine';
 import { mcpRepository } from '../../repositories/mcp.repository.js';
@@ -26,25 +27,6 @@ import { PROMPTS } from './prompts.js';
  */
 
 export type Profile = 'compact' | 'full';
-
-const CORE = new Set([
-  'project_list', 'project_open', 'project_create', 'project_save', 'project_current', 'editor_get_state', 'timeline_get', 'inspector_get',
-  'layer_find', 'search', 'capabilities_search', 'capability_get', 'guide_get', 'preset_search', 'preset_get', 'preset_apply', 'preset_save',
-  'render_frame', 'render_sequence', 'evaluate', 'critique', 'export_start', 'job_get', 'history_undo', 'history_redo', 'transaction_begin',
-  'transaction_commit', 'transaction_rollback', 'checkpoint_create', 'checkpoint_restore', 'checkpoint_diff', 'batch_execute', 'playhead_set',
-  'set_property', 'add_keyframe', 'remove_keyframe', 'move_keyframe', 'add_layer', 'add_text', 'add_emitter', 'add_modifier',
-  'set_layer_effect', 'create_preset', 'add_preset_to_timeline', 'apply_squish_preset', 'set_pose', 'add_mascot', 'run_get',
-]);
-
-const INVOKE: Tool = {
-  name: 'invoke',
-  title: 'Run any capability',
-  description: 'Runs ANY Blooby capability by its id with its arguments — including every one not listed as a tool of its own here '
-    + '(store actions like editor_set_easing, editor_group_layers, editor_add_timeline; text, curve, state-machine and mascot tools…). '
-    + 'capabilities_search finds them; capability_get shows one\'s arguments and usage. Same validation, scopes and undo as a direct call.',
-  inputSchema: { type: 'object', properties: { capability: { type: 'string' }, args: { type: 'object' } }, required: ['capability'], additionalProperties: false },
-  annotations: { title: 'Run any capability', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-};
 
 // ---------------------------------------------------------------------------
 // limits: generous for editing, tighter for the expensive paths
@@ -121,32 +103,15 @@ ${MCP_WORKFLOW}`;
 
 const allowed = (conn: Conn, c: Capability) => conn.principal.scopes.includes(c.scope) && !(c.mutates && conn.principal.mode === 'read_only');
 
-function toTool(c: Capability): Tool {
-  const effect = c.mutates ? `changes the project${c.reversible ? ' (undoable)' : ''}` : 'read-only';
-  const example = c.examples?.[0] ? `\nExample: ${JSON.stringify(c.examples[0])}` : '';
-  return {
-    name: c.id, title: c.title,
-    description: `${c.description}\n\n[${c.category} · ${c.scope} · ${effect}]${example}`,
-    inputSchema: c.inputSchema as Tool['inputSchema'],
-    annotations: {
-      title: c.title, readOnlyHint: !c.mutates, idempotentHint: !c.mutates, openWorldHint: false,
-      destructiveHint: DESTRUCTIVE.has(c.id) || /^(remove|delete)_|_(remove|delete)/.test(c.id),
-    },
-  };
-}
-
 export function toolsFor(conn: Conn, profile: Profile): Tool[] {
-  const list = capabilities().filter((c) => allowed(conn, c) && (profile === 'full' || CORE.has(c.id))).map(toTool);
+  const list = capabilities().filter((c) => allowed(conn, c) && (profile === 'full' || EVERYDAY.has(c.id))).map((c) => toTool(c, DESTRUCTIVE.has(c.id)));
   return profile === 'full' ? list : [...list, INVOKE];
 }
 
 // ---------------------------------------------------------------------------
 // one call, start to finish
 
-const json = (v: unknown) => {
-  const s = JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? Number(x) : x instanceof Set ? [...x] : x), 1);
-  return s.length > 80_000 ? `${s.slice(0, 80_000)}\n… [cut at 80,000 characters — narrow the request]` : s;
-};
+const json = resultText;
 
 function failure(e: unknown): CallToolResult {
   const err = e instanceof CapabilityError ? e.toJSON() : { code: 'INTERNAL', message: e instanceof Error ? e.message : String(e) };

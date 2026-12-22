@@ -139,6 +139,15 @@ async function parseFont(buf: ArrayBuffer): Promise<OtFont> {
   return parse(buf);
 }
 
+/** How a font file is fetched. A host with a disk swaps in one that keeps them there. */
+let fontFile = async (url: string, name: string): Promise<ArrayBuffer> => {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${name} is not in Google Fonts (${res.status})`);
+  return res.arrayBuffer();
+};
+export const downloadFont = fontFile;
+export const setFontSource = (load: typeof fontFile) => { fontFile = load; };
+
 /**
  * Load one face. Resolves true once it is drawable, false when it cannot be had — in which
  * case the text keeps its fallback look and `fontError` says what happened. A family that
@@ -159,9 +168,7 @@ export function loadFont(f: FontRef): Promise<boolean> {
     const style = entry && !entry.styles.includes(f.style) ? 'normal' : f.style;
     const url = fileUrl({ ...f, style }, weight);
     try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(`${f.family} ${weight}${style === 'italic' ? ' italic' : ''} is not in Google Fonts (${res.status})`);
-      const data = fontDataFrom(await parseFont(await res.arrayBuffer()));
+      const data = fontDataFrom(await parseFont(await fontFile(url, `${f.family} ${weight}${style === 'italic' ? ' italic' : ''}`)));
       faces.set(key, { status: 'ready', data, weight });
       // the same file for CSS, so the picker's previews and any not-yet-outlined glyph match
       if (typeof FontFace !== 'undefined' && typeof document !== 'undefined') {

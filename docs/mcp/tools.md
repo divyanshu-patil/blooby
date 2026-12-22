@@ -75,7 +75,7 @@ Example: `{"calls":[{"capability":"add_keyframe","args":{"nodeId":"body","proper
 
 **Review the motion** · `project:read` · read-only · source: session
 
-The copilot's second gate, for you: reads the tracks this session wrote and says what is wrong with them AS ANIMATION — a motion the request names that nothing animates, movement too small to see, clips that do not close on their first pose, no held poses, every layer on identical frames. Pass the user's request in their words. Empty = nothing to fix.
+The copilot's second gate, for you: reads the presets this session wrote — or, with none, the whole active timeline — and says what is wrong with them AS ANIMATION — a motion the request names that nothing animates, movement too small to see, clips that do not close on their first pose, no held poses, every layer on identical frames. Pass the user's request in their words. Empty = nothing to fix.
 
 Arguments: `request` (string)
 

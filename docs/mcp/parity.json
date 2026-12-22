@@ -1,6 +1,6 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-10-25T20:31:24.138Z",
+  "generatedAt": "2026-12-22T12:12:14.038Z",
   "summary": {
     "capabilities": 247,
     "byKind": {
@@ -120,6 +120,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
@@ -154,7 +155,8 @@
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#editor_get_state"
     },
@@ -182,7 +184,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#proposal_get"
     },
@@ -204,7 +207,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#run_get"
     },
@@ -459,6 +463,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
@@ -552,7 +557,8 @@
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#set_property"
     },
@@ -744,6 +750,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
@@ -1478,6 +1485,7 @@
       "tests": [
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts"
       ],
       "docs": "tools.md#set_layer_effect"
@@ -1550,7 +1558,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#export_start"
     },
@@ -2086,6 +2095,7 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/session.test.ts"
       ],
       "docs": "tools.md#transaction_rollback"
@@ -2118,7 +2128,8 @@
       "reversible": false,
       "tests": [
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/session.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#inspector_get"
     },
@@ -2174,7 +2185,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#job_get"
     },
@@ -2196,7 +2208,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#job_list"
     },
@@ -2224,7 +2237,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#job_result"
     },
@@ -2299,6 +2313,7 @@
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "packages/studio/src/engine/registry.test.ts",
         "packages/studio/src/engine/session.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
@@ -2885,7 +2900,8 @@
         "packages/studio/src/copilot/toolsCases.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#add_layer"
     },
@@ -2939,6 +2955,7 @@
       "tests": [
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/engine/output.test.ts",
         "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#add_svg"
@@ -3754,7 +3771,8 @@
       "tests": [
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
-        "packages/studio/src/engine/engine.test.ts"
+        "packages/studio/src/engine/engine.test.ts",
+        "packages/studio/src/engine/output.test.ts"
       ],
       "docs": "tools.md#remove_layer"
     },
@@ -6856,7 +6874,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#project_close"
     },
@@ -6884,7 +6903,8 @@
       "mutates": true,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#project_create"
     },
@@ -6906,7 +6926,8 @@
       "mutates": false,
       "reversible": false,
       "tests": [
-        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+        "apps/api/src/services/mcp/mcp.e2e.test.ts",
+        "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#project_current"
     },
@@ -11014,7 +11035,8 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/copilot/copilot.test.ts",
-        "packages/studio/src/copilot/toolsCases.test.ts"
+        "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/engine/output.test.ts"
       ],
       "docs": "tools.md#remove_block"
     },
@@ -11112,7 +11134,8 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/copilot/copilot.test.ts",
-        "packages/studio/src/copilot/toolsCases.test.ts"
+        "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/engine/output.test.ts"
       ],
       "docs": "tools.md#set_timeline"
     },

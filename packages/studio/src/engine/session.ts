@@ -212,7 +212,7 @@ export class EditorSession {
         if (problem) throw new CapabilityError('INVALID_ARGUMENT', problem, { capability: cap.id, suggestion: hintFor(problem) });
         const summary = describe(p, call);
         applyCalls([call]);
-        return { summary, call };
+        return { summary, call, ...(cap.id === 'set_timeline' ? { warnings: heldOpen(useEditor.getState().project, args.durationMs) } : {}) };
       }
       case 'action': {
         const a = actionOf(cap.id)!;
@@ -339,11 +339,25 @@ function checkArgs(cap: Capability, args: Record<string, unknown>) {
   }
 }
 
+/** A timeline is never shorter than what is on it — say what kept it longer than was asked for. */
+function heldOpen(p: Project, asked: unknown): string[] {
+  const tl = activeTimeline(p);
+  if (typeof asked !== 'number' || tl.timelineDurationMs <= asked) return [];
+  const clips = tl.blocks.map((b) => `${b.name} ${b.durationMs}ms`).join(', ');
+  return [`The timeline is ${Math.round(tl.timelineDurationMs)}ms, not ${asked}ms: ${clips ? `its clips (${clips}) hold it open — remove_block or set_block_duration shortens them` : 'its last keyframe holds it open (1000ms is the least) — move or remove the late keys'}.`];
+}
+
+/** What the whole timeline does, in the shape `critique` judges — for work done key by key. */
+const timelineAsCall = (p: Project): ToolCall => ({
+  name: 'create_preset',
+  args: { tracks: activeTimeline(p).tracks.map((t) => ({ nodeId: t.nodeId, property: t.property, keyframes: t.keyframes.map((k) => ({ time: k.time, value: k.value })) })) },
+});
+
 /** Point a validation message at the read that fixes it. */
 function hintFor(problem: string): string {
   if (/keyframe/i.test(problem)) return 'timeline_get { nodeId, property } lists the real keyframe times.';
   if (/layer|node/i.test(problem)) return 'editor_get_state or layer_find lists layer ids and names.';
-  if (/property/i.test(problem)) return 'inspector_get { nodeId } lists every property that layer has.';
+  if (/property/i.test(problem)) return 'inspector_get { nodeId } lists every property that layer has; guide_get { topic: "properties" } lists all of them.';
   if (/preset/i.test(problem)) return 'preset_search finds presets by what they do.';
   return 'capability_get shows this capability\'s arguments and usage.';
 }
@@ -692,11 +706,12 @@ const SESSION: (Omit<Capability, 'kind' | 'since' | 'reversible' | 'requires'> &
   },
   {
     id: 'critique', title: 'Review the motion', category: 'agent', mutates: false, scope: 'project:read',
-    description: 'The copilot\'s second gate, for you: reads the tracks this session wrote and says what is wrong with them AS ANIMATION — a motion the request names that nothing animates, movement too small to see, clips that do not close on their first pose, no held poses, every layer on identical frames. Pass the user\'s request in their words. Empty = nothing to fix.',
+    description: 'The copilot\'s second gate, for you: reads the presets this session wrote — or, with none, the whole active timeline — and says what is wrong with them AS ANIMATION — a motion the request names that nothing animates, movement too small to see, clips that do not close on their first pose, no held poses, every layer on identical frames. Pass the user\'s request in their words. Empty = nothing to fix.',
     inputSchema: obj({ request: str }, ['request']),
     examples: [{ request: 'a cute entrance where Blooby jumps in, squashes on landing and waves' }],
     handler: (s, a, ed) => {
-      const notes = critique(ed.project, s.edits, String(a.request));
+      const wrote = s.edits.some((c) => c.name === 'create_preset' || c.name === 'edit_preset');
+      const notes = critique(ed.project, wrote ? s.edits : [timelineAsCall(ed.project)], String(a.request));
       return { summary: notes.length ? `${notes.length} note(s)` : 'No problems found', result: { notes } };
     },
   },

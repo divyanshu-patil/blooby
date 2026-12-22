@@ -8,6 +8,8 @@
 export * from './engine/registry';
 export * from './engine/diff';
 export { EditorSession, CapabilityError, MCP_WORKFLOW, GUIDE_TOPICS, guide, type OpResult, type OpLog, type Checkpoint, type SessionEvent } from './engine/session';
+export * from './engine/output';
+export * from './engine/mcpTools';
 export { frameSvg, contactSheetSvg, sceneToSvg, type FrameWindow } from './export/frame';
 export { sceneAt, evaluateRig, type SceneItem } from './core/scene';
 /** bounds of what a scene actually draws — how a card or a thumbnail frames the mascot
@@ -21,6 +23,8 @@ export { ANIMATION_CRAFT } from './copilot/craft';
 export { TOOL_DOCS } from './copilot/tools';
 export { catalogFromRows } from './core/catalog';
 export { compOf } from './core/comp';
+export { ensureFonts, missingFonts, setFontSource, downloadFont } from './core/fonts';
+export { unzip } from './export/zip';
 export { migrateProject, SCHEMA_VERSION } from './core/migrate';
 export { packProject, unpackPresets } from './core/presetRefs';
 export { defaultProject, builtinPresets, presetPreviewProject } from './core/defaults';

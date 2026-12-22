@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import {
-  activeTimeline, bakeLottie, buildDotLottie, buildRuntimePack, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession,
-  presetData, presetTags, registerCapabilities, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
+  activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, presetData, presetTags,
+  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, renderFrame, renderSequence, searchPresets, type Capability, type JsonSchema, type Preset,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
 import { assetsService } from '../assets.service.js';
@@ -108,13 +108,8 @@ function asCapabilityError(e: unknown): never {
 // ---------------------------------------------------------------------------
 // rendering
 
-const QUALITY = { preview: 360, medium: 720, final: 1440 } as const;
-type Quality = keyof typeof QUALITY;
-
-export function png(svg: string, width: number): Buffer {
-  return new Resvg(svg, { fitTo: { mode: 'width', value: Math.round(Math.min(2400, Math.max(64, width))) }, font: { loadSystemFonts: true }, background: 'rgba(0,0,0,0)' })
-    .render().asPng();
-}
+/** SVG → PNG, through the same rasteriser the command line uses (engine/output.ts). */
+export const png = (svg: string, width: number) => Buffer.from(rasterizer(Resvg)(svg, width));
 
 // ---------------------------------------------------------------------------
 // jobs
@@ -232,7 +227,6 @@ export const editorUrl = (projectId: string) => `${env.appUrl}/projects/${projec
 type Handler = (conn: Conn, a: Record<string, unknown>) => Promise<HostResult>;
 const obj = (properties: Record<string, JsonSchema>, required: string[] = []): JsonSchema => ({ type: 'object', properties, required, additionalProperties: false });
 const str = { type: 'string' }, num = { type: 'number' }, bool = { type: 'boolean' };
-const quality = { type: 'string', enum: Object.keys(QUALITY), description: 'preview 360px (cheap, for iterating), medium 720px, final 1440px' };
 
 const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { handler: Handler; requires?: Capability['requires']; destructive?: boolean })[] = [
   // --- projects ---------------------------------------------------------------------
@@ -509,41 +503,24 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
 
   // --- seeing it ----------------------------------------------------------------------
   {
-    id: 'render_frame', title: 'Render a frame', category: 'render', mutates: false, scope: 'render:read',
-    description: 'Renders the open project at atMs (default: the playhead) and returns the IMAGE — the same renderer as the editor\'s stage. Use it after every meaningful change: look, then fix. quality "preview" is cheap. viewport: true renders what viewport_set framed. background: a CSS colour (default transparent over white).',
-    inputSchema: obj({ atMs: num, quality, background: str, viewport: bool }), examples: [{ atMs: 2400, quality: 'preview' }],
+    ...RENDER_FRAME,
     handler: async (conn, a) => {
       const { o, warning } = await current(conn);
-      const at = typeof a.atMs === 'number' ? a.atMs : await o.session.read((ed) => ed.playhead);
-      const q = (a.quality as Quality) ?? 'preview';
-      const svg = await o.session.frameSvg(at, { background: (a.background as string) ?? '#ffffff', viewport: a.viewport === true });
-      const comp = compOf(o.session.project);
-      const image = png(svg, QUALITY[q]);
+      const { atMs, width, png: image } = await renderFrame(o.session, a, png);
       const state = await o.session.read((ed) => ({ selection: ed.selection, playheadMs: Math.round(ed.playhead), state: activeTimeline(ed.project).name }));
       return {
-        summary: `Frame at ${(at / 1000).toFixed(2)}s`, images: [{ data: image.toString('base64'), mimeType: 'image/png' }],
-        data: { atMs: at, width: QUALITY[q], composition: comp, projectId: o.projectId, revision: o.session.revision, viewport: a.viewport ? { ...o.session.viewport, window: o.session.window() } : null, ...state },
+        summary: `Frame at ${(atMs / 1000).toFixed(2)}s`, images: [{ data: Buffer.from(image).toString('base64'), mimeType: 'image/png' }],
+        data: { atMs, width, composition: compOf(o.session.project), projectId: o.projectId, revision: o.session.revision, viewport: a.viewport ? { ...o.session.viewport, window: o.session.window() } : null, ...state },
         warnings: warning ? [warning] : [],
       };
     },
   },
   {
-    id: 'render_sequence', title: 'Render a contact sheet', category: 'render', mutates: false, scope: 'render:read',
-    description: 'Several moments of the animation in ONE image, each labelled with its time — how to see motion (a jump\'s arc, a squash, a loop closing) in a single look. frames 2-16 evenly from fromMs to toMs (default the whole timeline), or exact times.',
-    inputSchema: obj({ fromMs: num, toMs: num, frames: num, times: { type: 'array', items: num }, columns: num, quality }), examples: [{ fromMs: 0, toMs: 1200, frames: 8 }],
+    ...RENDER_SEQUENCE,
     handler: async (conn, a) => {
       const { o } = await current(conn);
-      const dur = activeTimeline(o.session.project).timelineDurationMs;
-      const times = Array.isArray(a.times) && a.times.length
-        ? (a.times as number[]).slice(0, 16)
-        : (() => {
-          const from = Number(a.fromMs ?? 0), to = Number(a.toMs ?? dur), n = Math.min(16, Math.max(2, Number(a.frames) || 8));
-          return Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
-        })();
-      const cols = Math.min(times.length, Math.max(1, Number(a.columns) || 4));
-      const svg = await o.session.contactSheet(times, { columns: cols });
-      const perCell = { preview: 240, medium: 400, final: 720 }[(a.quality as Quality) ?? 'preview'];
-      return { summary: `${times.length} frames`, images: [{ data: png(svg, perCell * cols).toString('base64'), mimeType: 'image/png' }], data: { times: times.map(Math.round), columns: cols, durationMs: dur } };
+      const { png: image, ...sheet } = await renderSequence(o.session, a, png);
+      return { summary: `${sheet.times.length} frames`, images: [{ data: Buffer.from(image).toString('base64'), mimeType: 'image/png' }], data: sheet };
     },
   },
 
@@ -566,37 +543,14 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
   {
     id: 'export_start', title: 'Export', category: 'export', mutates: false, scope: 'export:write', async: true,
     description: 'Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)',
-    inputSchema: obj({ format: { type: 'string', enum: ['lottie', 'dotlottie', 'runtime', 'png', 'svg'] }, fromMs: num, toMs: num, atMs: num, background: str, wait: bool }, ['format']),
+    inputSchema: obj({ format: { type: 'string', enum: [...FILE_FORMATS] }, fromMs: num, toMs: num, atMs: num, background: str, wait: bool }, ['format']),
     examples: [{ format: 'lottie' }, { format: 'dotlottie' }],
     handler: async (conn, a) => {
       const { o } = await current(conn);
-      const project: Project = structuredClone(o.session.project);
-      const at = typeof a.atMs === 'number' ? a.atMs : 0;
-      const base = (project.name || 'blooby').replace(/[^\w-]+/g, '-').toLowerCase();
-      const background = (a.background as string | undefined) ?? null;
-      const svgAt = () => o.session.frameSvg(at, { background });
       const job = await runJob(conn.principal.userId, `${a.format} of “${o.name}”`, async (j) => {
-        switch (a.format) {
-          case 'lottie': {
-            const r = bakeLottie(project, { background, name: base, ...(typeof a.fromMs === 'number' ? { from: a.fromMs } : {}), ...(typeof a.toMs === 'number' ? { to: a.toMs } : {}) });
-            j.progress = 0.9;
-            return { filename: `${base}.json`, mimeType: 'application/json', bytes: Buffer.from(JSON.stringify(r.json)), warnings: [...r.warnings, ...r.skipped.map((s) => `skipped: ${s}`)], info: { frames: r.frames, keyframes: r.keyframeCount } };
-          }
-          case 'dotlottie': {
-            const r = await buildDotLottie(project, { background });
-            return { filename: `${base}.lottie`, mimeType: 'application/zip', bytes: Buffer.from(await r.blob.arrayBuffer()), warnings: [], info: { animations: r.animations, states: project.timelines.map((t) => t.name) } };
-          }
-          case 'runtime': {
-            const r = await buildRuntimePack(project, { background });
-            return { filename: `${base}-react-native.zip`, mimeType: 'application/zip', bytes: Buffer.from(await r.blob.arrayBuffer()), warnings: [], info: {} };
-          }
-          case 'png': {
-            const comp = compOf(project);
-            return { filename: `${base}-${Math.round(at)}ms.png`, mimeType: 'image/png', bytes: png(await svgAt(), comp.width * 2), warnings: [], info: { atMs: at } };
-          }
-          case 'svg': return { filename: `${base}-${Math.round(at)}ms.svg`, mimeType: 'image/svg+xml', bytes: Buffer.from(await svgAt()), warnings: [], info: { atMs: at } };
-          default: throw new CapabilityError('INVALID_VALUE', `Unknown format "${a.format}".`);
-        }
+        const { bytes, ...file } = await exportFile(o.session, a, png);
+        j.progress = 0.9;
+        return { ...file, bytes: Buffer.from(bytes) };
       });
       return {
         summary: job.status === 'done' ? `Exported ${job.result!.filename}` : `Export ${job.status}`,

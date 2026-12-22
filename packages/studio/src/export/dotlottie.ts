@@ -39,6 +39,8 @@ export async function buildDotLottie(project: Project, opts: Omit<LottieOptions,
   const { baked: bakedTls, stripId, strip, animationOf } = dotLottieLayout(project);
 
   const entries: { name: string; data: Uint8Array<ArrayBuffer> }[] = [];
+  /** what the bake could not carry — the same words a plain Lottie export says */
+  const warnings: string[] = [];
   if (strip) {
     const built = bakeLottie(project, {
       ...opts, name: stripId, from: 0, to: strip.totalMs, sampleAt: strip.sampleAt,
@@ -53,6 +55,7 @@ export async function buildDotLottie(project: Project, opts: Omit<LottieOptions,
       return { cm: marker, tm: s0, dr: e0 - s0 };
     });
     entries.push({ name: `a/${stripId}.json`, data: bytes(built.json) });
+    warnings.push(...built.warnings, ...built.skipped.map((s) => `skipped: ${s}`));
   }
   const writtenImports = new Set<string>();
   for (const tl of project.timelines) {
@@ -99,7 +102,7 @@ export async function buildDotLottie(project: Project, opts: Omit<LottieOptions,
 
   entries.push({ name: `s/${machine.id}.json`, data: bytes(machine.json) });
   entries.unshift({ name: 'manifest.json', data: bytes(manifest) });
-  return { blob: await writeZip(entries), animations: [...new Set(animationOf.values())], machine };
+  return { blob: await writeZip(entries), animations: [...new Set(animationOf.values())], machine, warnings };
 }
 
 /**
