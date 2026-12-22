@@ -13,7 +13,7 @@ Branch `feat/agent-cli`, PR #25. `CLAUDE.md` and `AGENT_MAP.md` say where things
 ## Good to know
 - README pictures: `pnpm --filter @blooby/api readme:films [name] [--sheet x.png] [--mp4 folder]`. Look at the sheet before rendering.
   Classic presets that bring SVG layers draw as blobs there; the ones in the script are fine.
-- `docs/readme/agent-test.webp` is the one real recording. `docs/agent-test` has the brief and both results. `film-tokens` is drawn from `docs/agent-test/tokens.json`: add a round there, whichever way it went.
+- `docs/readme/agent-test.webp` is the one real recording. It and `film-tokens` show round 1 only (the owner's choice); all three rounds are in `docs/agent-test` and its `tokens.json`: add a round there, whichever way it went.
 - A soft arm or leg (anything alive): a `hose` with `thick=`, and `side=2` or `-2` for an arm. A hard one, with joints that show: `ik=hand` on the lower bone; which way it bends is chosen for its most bent pose (`references/motion.md`).
 - Wings and ears are one piece. No mouths on the flat Blooby.
 - Node 22 for the web, admin and API tests; Node 26 breaks them.
