@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useEditor, type RailTab } from '../core/store';
 import { packProject } from '../core/presetRefs';
 import { Stage } from './Stage';
@@ -24,15 +24,18 @@ import { looksLikeSvg } from '../core/svg';
 import { LAYERS_MARK, makeSvgLayer } from '../core/layers';
 import { activeTimeline } from '../core/types';
 import { startTourWhenReady } from '../kit/tour';
-import { GITHUB_URL, GithubMark, TourMenu } from '../kit/TourMenu';
+import { TourMenu } from '../kit/TourMenu';
 import { WhatsNewButton } from '../kit/WhatsNew';
 import { EDITOR_TOURS, INTRO_TOUR } from './tours';
-import { Icon, useDismiss, type IconName } from './bits';
+import { Icon, type IconName } from './bits';
+import { MoreMenu } from './MoreMenu';
 import { Tooltips } from './Tooltips';
 import type { ReactNode } from 'react';
 import type { Project } from '../core/types';
 
 
+
+const BLANK = 'puppet Character 480\n';
 
 /** The whole editor UI — apps/web renders it with no onSave (local-file Save/Open only),
  * apps/admin's Preset Publisher passes onSave/saveLabel to add a second save destination
@@ -41,11 +44,20 @@ import type { Project } from '../core/types';
  * `cloudBar` is whatever owns persisting this project — a save state and a save button.
  * It sits inside this header rather than in a strip above it: a second bar carrying one
  * button and a title the editor already shows is a row of chrome for nothing. */
-export function Editor({ onSave, saveLabel, cloudBar, projectId }: {
+export function Editor(props: EditorProps = {}) {
+  const character = useEditor((s) => s.project.puppet !== undefined);
+  return character ? <Suspense fallback={<div className="state"><div className="state-title">Opening the character Studio…</div></div>}><Studio {...props} /></Suspense> : <MascotEditor {...props} />;
+}
+/** a project that is a rule-based character opens in a workspace of its own */
+const Studio = lazy(() => import('../puppet/studio/Studio'));
+
+interface EditorProps {
   onSave?: (project: Project) => void; saveLabel?: string; cloudBar?: ReactNode;
   /** the cloud project open here, so the MCP tab can show what AI apps are doing to it */
   projectId?: string;
-} = {}) {
+}
+
+function MascotEditor({ onSave, saveLabel, cloudBar, projectId }: EditorProps) {
   // first visit only; skipping counts as seen, and the ? button replays it
   useEffect(() => { startTourWhenReady('editor', INTRO_TOUR); }, []);
   const project = useEditor((s) => s.project);
@@ -180,6 +192,7 @@ export function Editor({ onSave, saveLabel, cloudBar, projectId }: {
       } catch (e) { alert(e instanceof Error ? e.message : 'That .lottie could not be read.'); }
       return;
     }
+    if (f.name.toLowerCase().endsWith('.puppet')) { useEditor.getState().setPuppet(await f.text()); return; }
     try { loadProject(JSON.parse(await f.text()) as Project); }
     catch { alert('That file is not a blooby project.'); }
   };
@@ -209,14 +222,15 @@ export function Editor({ onSave, saveLabel, cloudBar, projectId }: {
         <button className="btn ghost sm comp-chip" onClick={openComposition} title="Composition — size, frame rate, length and backdrop">
           {compOf(project).width} × {compOf(project).height}
         </button>
-        <input ref={file} type="file" accept=".json,.lottie" hidden
+        <input ref={file} type="file" accept=".json,.lottie,.puppet" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} />
         <WhatsNewButton surface="editor" />
         <TourMenu tours={EDITOR_TOURS} label="Show me around" />
-        <MoreMenu project={project} items={[
-          { icon: 'folder', label: 'Open a file…', hint: 'A .blooby.json project, or a .lottie to import its state machine', onSelect: () => file.current?.click() },
+        <MoreMenu head={`${Object.keys(project.rig.nodes).length} layers · ${activeTimeline(project).tracks.length} tracks · ${activeTimeline(project).blocks.length} clips`} items={[
+          { icon: 'folder', label: 'Open a file…', hint: 'A .blooby.json project, a .puppet character, or a .lottie to import its state machine', onSelect: () => file.current?.click() },
           { icon: 'download', label: 'Download project file', hint: 'Saves a .blooby.json you can open again', onSelect: saveProject },
           ...(onSave ? [{ icon: 'cloud' as const, label: saveLabel ?? 'Save to cloud', onSelect: () => onSave(project) }] : []),
+          { icon: 'layers', label: 'Make a character…', hint: 'Layers with a rule each, in a Studio of its own. Undo brings this back', onSelect: () => useEditor.getState().setPuppet(BLANK) },
           { icon: 'gallery', label: 'Gallery', hint: 'Projects saved in this browser', onSelect: openGallery },
           { icon: 'file', label: 'Start over', hint: 'Back to the default mascot', danger: true,
             onSelect: () => { if (confirm(`Reset "${project.name}"?\n\nThe rig, every timeline, the state machine and all keyframes go back to the default mascot. This cannot be undone — save or export first if you want to keep it.`)) resetProject(); } },
@@ -317,47 +331,3 @@ const TAB_HELP: Record<RailTab, string> = {
   ai: 'AI — ask the copilot, or connect Claude, ChatGPT or Cursor',
   mcp: 'AI — ask the copilot, or connect Claude, ChatGPT or Cursor',
 };
-
-interface MoreItem { icon: IconName; label: string; hint?: string; danger?: boolean; onSelect: () => void }
-
-/**
- * Everything about the project FILE — open, download, the local gallery, starting over —
- * plus the links nobody needs every day. One menu instead of six buttons in the header,
- * so what is left up there is what you actually use while animating.
- */
-function MoreMenu({ project, items }: { project: Project; items: MoreItem[] }) {
-  const [open, setOpen] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), [btn, pop]);
-  const tl = activeTimeline(project);
-  return (
-    <span className="more-menu">
-      <button ref={btn} className="btn ghost icon" data-tour="more-menu" aria-label="More" aria-haspopup="menu" aria-expanded={open}
-        title="Open, download, gallery and more" onClick={() => setOpen((v) => !v)}><Icon name="more" size={18} /></button>
-      {open && (
-        <div ref={pop} className="menu-pop" role="menu">
-          <div className="menu-head">
-            {Object.keys(project.rig.nodes).length} layers · {tl.tracks.length} tracks · {tl.blocks.length} clips
-          </div>
-          {items.map((it) => (
-            <button key={it.label} role="menuitem" className="menu-item" data-danger={it.danger || undefined}
-              onClick={() => { setOpen(false); it.onSelect(); }}>
-              <Icon name={it.icon} size={17} />
-              <span className="menu-text"><span>{it.label}</span>{it.hint && <small>{it.hint}</small>}</span>
-            </button>
-          ))}
-          <div className="menu-divider" />
-          <a role="menuitem" className="menu-item" href={GITHUB_URL} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
-            <GithubMark size={16} /><span className="menu-text"><span>View on GitHub</span></span>
-          </a>
-          <div className="menu-links">
-            <a href="/privacy" target="_blank" rel="noopener">Privacy</a>
-            <span aria-hidden>·</span>
-            <a href="/terms" target="_blank" rel="noopener">Terms</a>
-          </div>
-        </div>
-      )}
-    </span>
-  );
-}

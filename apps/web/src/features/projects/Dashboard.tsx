@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ChipBar, Dialog, EmptyState, ErrorState, LoadingGrid, PageHeader, ProjectCard, SearchBar,
+  CharacterGrid, CHARACTERS, ChipBar, Dialog, EmptyState, ErrorState, LoadingGrid, PageHeader, ProjectCard, SearchBar,
   projectsApi, useAsync, type ProjectRow,
 } from '@blooby/studio';
 
@@ -109,13 +109,15 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
 /** Name it, pick a starting point, and land straight in the editor (spec §11). */
 function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectRow) => void }) {
   const [name, setName] = useState('Untitled');
+  /** a rule-based character to start from; null is the flat mascot, '' an empty canvas */
+  const [from, setFrom] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const create = async () => {
     setBusy(true); setError(null);
     try {
-      onCreated(await projectsApi.create({ name: name.trim() || 'Untitled' }));
+      onCreated(await projectsApi.create({ name: name.trim() || 'Untitled', ...(from === null ? {} : { project: { puppet: CHARACTERS.find((c) => c.id === from)?.text ?? 'puppet Character 480\n' } }) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create the project.');
       setBusy(false);
@@ -123,7 +125,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
   };
 
   return (
-    <Dialog title="New project" note="Start from the default mascot — you can change everything from there."
+    <Dialog title="New project" note="You can change everything from there."
       onClose={onClose}
       actions={<>
         <button className="btn ghost" onClick={onClose}>Cancel</button>
@@ -136,6 +138,15 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
         <input id="pname" value={name} autoFocus onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void create(); }} />
       </div>
+      <div className="field-row">
+        <label id="pfrom">Start from</label>
+        <div className="seg" role="group" aria-labelledby="pfrom">
+          <button type="button" aria-pressed={from === null} title="A flat body and two eyes, animated on a timeline" onClick={() => setFrom(null)}>The mascot</button>
+          <button type="button" aria-pressed={!!from} title="Layers that each move by a rule, in a Studio of their own" onClick={() => setFrom(CHARACTERS[0].id)}>A character</button>
+          <button type="button" aria-pressed={from === ''} title="An empty character, to draw or bring in as SVG" onClick={() => setFrom('')}>Nothing</button>
+        </div>
+      </div>
+      {!!from && <CharacterGrid value={from} onChange={(id) => { setFrom(id); if (name === 'Untitled' || CHARACTERS.some((c) => c.name === name)) setName(CHARACTERS.find((c) => c.id === id)!.name); }} />}
       {error && <p style={{ color: 'var(--hot)', fontSize: 12.5, margin: 0 }}>{error}</p>}
     </Dialog>
   );

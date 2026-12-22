@@ -93,3 +93,20 @@ export const EDITOR_TOURS: TourEntry[] = [
 
 /** The one that runs unprompted on a first visit. The rest are opt-in from the menu. */
 export const INTRO_TOUR = intro;
+
+/** the character Studio's own */
+export const STUDIO_TOURS: TourEntry[] = [
+  { key: 'px-pages', label: 'The five pages', blurb: 'Draw, rig, animate, states, deliver', steps: [
+    { popover: { title: 'The character Studio', description: 'For characters made of layers, each moving by a rule of its own. You go through it from left to right.' } },
+    { element: '[data-tour="px-pages"]', popover: { title: 'Pages', description: 'Draw the parts, rig them, animate, wire the states, deliver. ⌘1 to ⌘5.' } },
+    { element: '[data-tour="px-viewer"]', popover: { title: 'The stage', description: 'Click a part to pick it. Drag it, its corners, the dots that round them, and the knob that turns it.' } },
+    { element: '[data-tour="px-layers"]', popover: { title: 'Layers', description: 'A part under another is attached to it. Drag one onto another to attach it.' } },
+    { element: '[data-tour="px-library"]', popover: { title: 'Library', description: 'Shapes, eyes and mouths that already work, your own SVG, and whole characters to start from.' } },
+    { element: '[data-tour="px-inspector"]', popover: { title: 'What is picked', description: 'On Draw its shape and paint, on Rig its rules, on Animate its values at this moment.' } },
+  ] },
+  { key: 'px-rules', label: 'Rules', blurb: 'What makes each part move', steps: [
+    { element: '[data-tour="px-page-rig"]', popover: { title: 'Rig', description: 'Here each part is given the rules it moves by: how far it goes with the gaze, what it trails behind on, where it must stop.' } },
+    { element: '[data-tour="px-inspector"]', popover: { title: 'Rules', description: 'Pick a part and add one: look, lag, swing, limit, drive… The stage shows how far each lets it go.' } },
+    { element: '[data-tour="px-live"]', popover: { title: 'Live', description: 'Press L and move the pointer. It stays alive while you change the numbers.' } },
+  ] },
+];

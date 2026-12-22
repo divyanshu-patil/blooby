@@ -5,6 +5,8 @@ import { migrateProject } from '../core/migrate';
 import { derivedDuration } from '../core/timeline';
 import { MascotThumb, sceneBounds, unionBounds, type Bounds } from '../ui/Mascot';
 import { activeTimeline, type Preset, type Project } from '../core/types';
+import { frameSvg } from '../export/frame';
+import { film, lengthOf } from '../puppet/frames';
 
 /**
  * The signature of the whole shell: a card's picture is the mascot itself, rendered from
@@ -15,13 +17,17 @@ import { activeTimeline, type Preset, type Project } from '../core/types';
  */
 export function ProjectThumb({ project, at = 0 }: { project: Project | null; at?: number }) {
   const scene = useMemo(() => {
-    if (!project) return null;
+    if (!project || project.puppet) return null;
     try { return sceneAt(project, at, compOf(project)); } catch { return null; }
   }, [project, at]);
 
+  if (project?.puppet) return <Character project={project} at={at || 900} />;
   if (!scene) return <Placeholder />;
   return <MascotThumb scene={scene} view={compOf(project)} />;
 }
+
+/** A rule-based character draws itself. As a picture, so that whatever its file says it is only ever a picture. */
+const Character = ({ project, at }: { project: Project; at: number }) => <img className="thumb-character" alt="" src={useMemo(() => `data:image/svg+xml,${encodeURIComponent(frameSvg(project, at, null))}`, [project, at])} />;
 
 /** Where in the active timeline the three frames of a card are taken: early, middle, late. */
 export const THUMB_FRAMES = [0.12, 0.5, 0.82];
@@ -29,7 +35,7 @@ export const THUMB_FRAMES = [0.12, 0.5, 0.82];
 /** The frames a card cycles through, as fractions of the active timeline's length, in ms. */
 export function thumbTimes(project: Project): number[] {
   const tl = activeTimeline(project);
-  const span = tl.timelineDurationMs ?? derivedDuration(tl);
+  const span = project.puppet ? lengthOf(film(project.puppet).puppet, {}) : tl.timelineDurationMs ?? derivedDuration(tl);
   return span > 0 ? THUMB_FRAMES.map((f) => Math.round(span * f)) : [0];
 }
 
@@ -82,24 +88,24 @@ export function LiveProjectThumb({ cacheKey, load }: { cacheKey: string; load: (
     if (!project) return null;
     try {
       const view = compOf(project);
-      const scenes = thumbTimes(project).map((t) => sceneAt(project, t, view));
+      const times = thumbTimes(project), scenes = project.puppet ? [] : times.map((t) => sceneAt(project, t, view));
       const box = scenes.reduce<Bounds | null>((b, s) => unionBounds(b, sceneBounds(s)), null);
-      return { view, scenes, box };
+      return { view, scenes, box, times };
     } catch { return null; }
   }, [project]);
 
   useEffect(() => {
-    if (!frames || frames.scenes.length < 2) return;
+    if (!frames || frames.times.length < 2) return;
     if (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const id = setInterval(() => setFrame((f) => (f + 1) % frames.scenes.length), 1100);
+    const id = setInterval(() => setFrame((f) => (f + 1) % frames.times.length), 1100);
     return () => clearInterval(id);
   }, [frames]);
 
   return (
     <div ref={host} className="thumb-frames">
-      {project === undefined ? null : !frames ? <Placeholder /> : frames.scenes.map((scene, i) => (
-        <div key={i} className="thumb-frame" data-on={i === Math.min(frame, frames.scenes.length - 1) || undefined}>
-          <MascotThumb scene={scene} view={frames.view} box={frames.box} />
+      {project === undefined ? null : !frames ? <Placeholder /> : frames.times.map((t, i) => (
+        <div key={i} className="thumb-frame" data-on={i === Math.min(frame, frames.times.length - 1) || undefined}>
+          {project!.puppet ? <Character project={project!} at={t} /> : <MascotThumb scene={frames.scenes[i]} view={frames.view} box={frames.box} />}
         </div>
       ))}
     </div>

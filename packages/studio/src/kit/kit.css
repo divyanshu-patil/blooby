@@ -255,7 +255,7 @@
 .thumb-frames { position: relative; width: 100%; height: 100%; display: grid; place-items: center; }
 .thumb-frame { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
 .thumb-frame[data-on] { opacity: 1; }
-.thumb-frame svg { width: 100%; height: 100%; }
+.thumb-frame svg, .thumb-character { width: 100%; height: 100%; } .thumb-character { object-fit: contain; }
 
 /* --- what's new ----------------------------------------------------------- */
 .whatsnew-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; }

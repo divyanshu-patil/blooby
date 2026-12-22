@@ -68,21 +68,26 @@ const f = (v: number) => String(Math.round(v * 100) / 100 || 0);
 const P = (x: number, y: number) => `${f(x)} ${f(y)}`;
 const sub = (a: Node, b: Node): [number, number] => [a.x - b.x, a.y - b.y];
 
+/** A node's two handles. A smooth one with none of its own takes a sixth of the way between its neighbours. */
+export function handles(nodes: Node[], i: number, closed = true): { in: [number, number]; out: [number, number] } {
+  const n = nodes.length, p = nodes[i], one = (way: 1 | -1): [number, number] => {
+    const own = way > 0 ? p.out : p.in, other = way > 0 ? p.in : p.out;
+    if (own) return own;
+    if (other && p.smooth) return [-other[0], -other[1]];
+    if (!p.smooth || (!closed && (i === 0 || i === n - 1))) return [0, 0];
+    const [dx, dy] = sub(nodes[(i + 1) % n], nodes[(i - 1 + n) % n]);
+    return [(way * dx) / 6, (way * dy) / 6];
+  };
+  return { in: one(-1), out: one(1) };
+}
+
 /** Nodes → an outline. Radii are true circles, and give way to each other on a short side as they do in Figma. */
 export function nodesToPath(nodes: Node[], closed = true, smoothing = 0): string {
   const n = nodes.length;
   if (n < 2) return '';
   const at = (i: number) => nodes[((i % n) + n) % n];
   const curved = (p: Node) => !!(p.smooth || p.in || p.out);
-  // a smooth node with no handles of its own takes a sixth of the way between its neighbours
-  const handle = (i: number, way: 1 | -1): [number, number] => {
-    const p = at(i), own = way > 0 ? p.out : p.in, other = way > 0 ? p.in : p.out;
-    if (own) return own;
-    if (other && p.smooth) return [-other[0], -other[1]];
-    if (!p.smooth || (!closed && (i === 0 || i === n - 1))) return [0, 0];
-    const [dx, dy] = sub(at(i + 1), at(i - 1));
-    return [(way * dx) / 6, (way * dy) / 6];
-  };
+  const handle = (i: number, way: 1 | -1) => handles(nodes, i, closed)[way > 0 ? 'out' : 'in'];
   // how far along each side a corner starts to turn
   const cut = nodes.map((p, i) => {
     if (!p.r || curved(p) || (!closed && (i === 0 || i === n - 1)) || curved(at(i - 1)) || curved(at(i + 1))) return null;
@@ -193,15 +198,17 @@ export function shapePath(s: Shape): string {
   if (s.kind === 'hose') return '';
   const nodes = shapeNodes(s);
   let d = s.kind === 'ellipse' ? oval(s) : s.kind === 'path' ? s.d ?? '' : nodesToPath(nodes ?? [], !isOpen(s), s.smooth ?? 0);
-  const { taper = 0, bend = 0, lean = 0 } = s;
-  if (taper || bend || lean || s.flip) {
-    const b = pathBounds(d);
-    if (b) {
-      const hw = Math.max(1, (b.x1 - b.x0) / 2), hh = Math.max(1, (b.y1 - b.y0) / 2);
-      d = mapPath(d, (p) => ({ x: (p.x * (1 + (taper * p.y) / hh) + (lean * -p.y) / hh) * (s.flip ? -1 : 1), y: p.y + bend * (p.x / hw) ** 2 }));
-    }
-  }
+  const w = warp(s, d);
+  if (w) d = mapPath(d, w);
   return d;
+}
+
+/** What `taper`, `bend`, `lean` and `flip` do to a point of an outline, or null when it has none of them. */
+export function warp(s: Shape, d: string): ((p: { x: number; y: number }) => { x: number; y: number }) | null {
+  const { taper = 0, bend = 0, lean = 0 } = s, b = taper || bend || lean || s.flip ? pathBounds(d) : null;
+  if (!b) return null;
+  const hw = Math.max(1, (b.x1 - b.x0) / 2), hh = Math.max(1, (b.y1 - b.y0) / 2);
+  return (p) => ({ x: (p.x * (1 + (taper * p.y) / hh) + (lean * -p.y) / hh) * (s.flip ? -1 : 1), y: p.y + bend * (p.x / hw) ** 2 });
 }
 
 /** Outlines as plain cubics — `[closed, x0, y0, c1x, c1y, c2x, c2y, x, y, …]` per subpath — which is what blends. */
@@ -268,3 +275,6 @@ export function matched(paths: string[]): number[][][] {
   }
   return all;
 }
+
+/** a point, through a matrix */
+export const apply = (m: number[], x: number, y: number): [number, number] => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];

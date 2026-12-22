@@ -12,7 +12,7 @@
 const SLOTS = 11;
 function mul(slot) { 'worklet'; return (slot > 2 && slot < 7) || slot === 9 || slot === 10; }
 
-function ease(e, t) {
+export function ease(e, t) {
   'worklet';
   if (t <= 0) return 0;
   if (t >= 1) return 1;
@@ -72,10 +72,30 @@ function pathOf(subs, m) {
   return d;
 }
 
+function times(a, b) { 'worklet'; return [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]]; }
+
+/** What the pins do to a point of the part they are in: each pulls harder the nearer it is */
+function pulled(pins, B, x, y) {
+  'worklet';
+  const o = [0, 0, 0, 0, 0, 0];
+  let all = 0;
+  for (let j = 0; j < pins.length; j++) { const dx = x - pins[j][0], dy = y - pins[j][1], w = 1 / Math.pow(dx * dx + dy * dy + 1, 1.5); all += w; for (let k = 0; k < 6; k++) o[k] += w * B[j][k]; }
+  for (let k = 0; k < 6; k++) o[k] /= all;
+  return o;
+}
+
 function blendShapes(part, w) {
   'worklet';
   const base = part.v[0];
   return base.map((s, k) => s.map((b, i) => { if (!i) return b; let v = b; for (let j = 1; j < part.v.length; j++) v += w[SLOTS + j - 1] * (part.v[j][k][i] - b); return v; }));
+}
+
+/** Its outline now: between the shapes it can be, and pulled about by its pins */
+function outlineOf(q, P, B) {
+  'worklet';
+  const subs = q.v.length > 1 ? blendShapes(q, P) : q.v[0];
+  if (!q.pins) return subs;
+  return subs.map((s) => { const o = [s[0]]; for (let i = 1; i < s.length; i += 2) { const m = pulled(q.pins, B, s[i], s[i + 1]); o.push(m[0] * s[i] + m[2] * s[i + 1] + m[4], m[1] * s[i] + m[3] * s[i + 1] + m[5]); } return o; });
 }
 
 /** A hose: from 0,0 to x,y, always `length` long, so it bows out when the two ends are close. */
@@ -226,7 +246,9 @@ export function tick(d, st, dt) {
       P[0] += g[0]; P[1] += g[1];
     }
     // where it is: its joint on the part it hangs from, turned and scaled about its own pivot
-    const M = q.p < 0 ? [Math.cos(tx), 0, 0, Math.cos(ty), d.w / 2, d.h / 2] : st.m[q.p];
+    let M = q.p < 0 ? [Math.cos(tx), 0, 0, Math.cos(ty), d.w / 2, d.h / 2] : st.m[q.p];
+    // a pin held to another part goes with that; anything else on a part with pins goes with the skin under it
+    if (q.on) M = times(st.m[q.on[0]], q.on.slice(1)); else if (!q.pin && q.p >= 0 && d.parts[q.p].pins) M = times(M, pulled(d.parts[q.p].pins, st.B[q.p], q.at[0], q.at[1]));
     const pv = q.pv || [0, 0], ax = q.at[0] + P[0] + pv[0], ay = q.at[1] + P[1] + pv[1];
     let ex = M[0] * ax + M[2] * ay + M[4] + (q.lift || 0) * sinX, ey = M[1] * ax + M[3] * ay + M[5] + (q.lift || 0) * sinY;
     let rot = (q.rot || 0) + P[2];
@@ -251,6 +273,10 @@ export function tick(d, st, dt) {
     const sq = Math.max(0.05, P[6]), sx = (q.s ? q.s[0] : 1) * P[3] * P[4] / Math.sqrt(sq), sy = (q.s ? q.s[1] : 1) * P[3] * P[5] * sq, r = (rot * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r);
     const a = (M[0] * co + M[2] * si) * sx, b = (M[1] * co + M[3] * si) * sx, c = (-M[0] * si + M[2] * co) * sy, e = (-M[1] * si + M[3] * co) * sy;
     st.m[i] = [a, b, c, e, ex - a * pv[0] - c * pv[1], ey - b * pv[0] - e * pv[1]];
+    if (q.pin) {
+      const m = st.m[q.p], det = m[0] * m[3] - m[1] * m[2];
+      st.B[q.p][q.pin[0]] = Math.abs(det) < 1e-6 ? [1, 0, 0, 1, 0, 0] : times(times([m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det], st.m[i]), q.pin.slice(1));
+    }
     st.o[i] = q.show && !holds(st, [q.show], 0, false) ? 0 : Math.min(1, Math.max(0, (q.o === undefined ? 1 : q.o) + P[7]));
     st.a[i] = st.o[i] * (q.p < 0 ? 1 : st.a[q.p]);
   }
@@ -263,7 +289,8 @@ export function tick(d, st, dt) {
     } else if (q.v) {
       let key = '';
       for (let j = 1; j < q.v.length; j++) key += `${r2(P[SLOTS + j - 1] * 10)},`;
-      if (st.keys[i] !== key) { st.keys[i] = key; st.d[i] = pathOf(blendShapes(q, P)); }
+      if (q.pins) for (let j = 0; j < q.pins.length; j++) for (let k = 0; k < 6; k++) key += `${Math.round(st.B[i][j][k] * (k < 4 ? 1000 : 20))},`;
+      if (st.keys[i] !== key) { st.keys[i] = key; st.d[i] = pathOf(outlineOf(q, P, st.B[i])); }
     }
     const nv = q.v ? q.v.length - 1 : 0;
     if (q.f && (st.fresh || q.f.length > 1 || dt === 0)) st.f[i] = paint(st, q.f, P, SLOTS + nv);
@@ -283,11 +310,11 @@ export function start(d, opts) {
   'worklet';
   const st = {
     t: 0, seed: (opts && opts.seed) || 1, inp: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
-    blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], keys: {}, fresh: true,
+    blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
   };
   for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
   for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null });
-  for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); }
+  for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.B.push((d.parts[i].pins || []).map(() => [1, 0, 0, 1, 0, 0])); }
   st.blinkIn = d.blink ? d.blink.every[0] * 1000 * 0.6 : 1e9;
   if (opts && opts.state) for (let i = 0; i < d.layers.length; i++) for (let j = 0; j < d.layers[i].states.length; j++) if (d.layers[i].states[j].n === opts.state) { st.L[i].s = j; st.L[i].hold = true; }
   if (opts && opts.inputs) for (const k in opts.inputs) set(d, st, k, opts.inputs[k], true);
@@ -312,7 +339,7 @@ function r4(v) { 'worklet'; return Math.round(v * 1e4) / 1e4; }
 export function matrix(m) { 'worklet'; return `matrix(${r4(m[0])} ${r4(m[1])} ${r4(m[2])} ${r4(m[3])} ${r2(m[4])} ${r2(m[5])})`; }
 
 /** What a `cut` shows: everywhere but that part's outline. */
-export function outside(d, st, i) { 'worklet'; const q = d.parts[i], m = st.m[i], subs = q.v ? blendShapes(q, st.P[i]) : q.c || []; return `M-9999 -9999H9999V9999H-9999Z${pathOf(subs, m)}`; }
+export function outside(d, st, i) { 'worklet'; const q = d.parts[i], m = st.m[i], subs = q.v ? outlineOf(q, st.P[i], st.B[i]) : q.c || []; return `M-9999 -9999H9999V9999H-9999Z${pathOf(subs, m)}`; }
 
 // ---------------------------------------------------------------------------
 // drawing. `data-p` is the part, `data-r` what this element is to it — the web player finds them by it

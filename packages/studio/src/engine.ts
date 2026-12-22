@@ -39,6 +39,7 @@ export { parse as parsePuppet, print as printPuppet, type Puppet, type Problem }
 export { film, watch, cast, readCues, lengthOf, type Shot, type Cue } from './puppet/frames';
 export { markup, type Doc as PuppetDoc, type InputValue } from './puppet/runtime';
 export { PLAYER, toWeb, toPage, toReact, toReactNative, type PuppetFile } from './puppet/export';
+export { toLottie as puppetToLottie, toDotLottie as puppetToDotLottie } from './puppet/lottie';
 export { review as reviewPuppet, values as puppetValues, groupBox } from './puppet/review';
 export { fromSvg as puppetFromSvg } from './puppet/import';
 export { PUPPET_GUIDE } from './puppet/guide';

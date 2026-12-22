@@ -1,11 +1,11 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-22T14:03:24.614Z",
+  "generatedAt": "2026-12-22T15:12:45.584Z",
   "summary": {
-    "capabilities": 251,
+    "capabilities": 252,
     "byKind": {
       "edit": 83,
-      "action": 104,
+      "action": 105,
       "read": 5,
       "session": 25,
       "server": 34
@@ -449,6 +449,50 @@
         "packages/studio/src/engine/engine.test.ts"
       ],
       "docs": "tools.md#editor_apply_scale_as_base"
+    },
+    {
+      "feature": "setPuppet",
+      "id": "editor_set_puppet",
+      "category": "animation",
+      "source": "action",
+      "core": "core/store.ts useEditor().setPuppet",
+      "mcpTool": "editor_set_puppet",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key: a retry with the same id returns the first result instead of repeating it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report what would change without changing anything"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse with REVISION_CONFLICT unless the project is still at this revision (from editor_get_state or the last result)"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [],
+      "docs": "tools.md#editor_set_puppet"
     },
     {
       "feature": "setValue",
@@ -3235,7 +3279,8 @@
       "mutates": true,
       "reversible": true,
       "tests": [
-        "packages/studio/src/core/store.test.ts"
+        "packages/studio/src/core/store.test.ts",
+        "packages/studio/src/puppet/puppet.test.ts"
       ],
       "docs": "tools.md#editor_add_node"
     },

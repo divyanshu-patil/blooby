@@ -50,8 +50,9 @@ export function fromSvg(text: string, name = 'Drawing'): { puppet: Puppet; warni
 
 /** Any shape as points to drag: what "Edit points" does. A path of several outlines keeps its first. */
 export function toPen(s: Shape): Shape {
-  if (s.kind === 'pen') return s;
-  const plain = !s.taper && !s.bend && !s.lean && !s.flip, own = plain ? shapeNodes(s) : null;
+  const plain = !s.taper && !s.bend && !s.lean && !s.flip;
+  if (s.kind === 'pen' && plain) return s;
+  const own = plain ? shapeNodes(s) : null;
   const nodes = own ?? ((): Node[] => {
     const c = cubics(shapePath(s))[0];
     if (!c) return [];

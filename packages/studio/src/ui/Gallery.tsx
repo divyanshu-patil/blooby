@@ -2,9 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '../core/store';
 import { defaultProject } from '../core/defaults';
 import { deleteEntry, getActiveId, listEntries, putEntry, uidGallery, type GalleryEntry } from '../core/gallery';
-import { compOf } from '../core/defaults';
-import { sceneAt } from '../core/scene';
-import { MascotThumb } from './Mascot';
+import { ProjectThumb } from '../cloud/Thumb';
 import type { Project } from '../core/types';
 
 /** Whichever timeline within an entry was last active — the sensible default to add. */
@@ -113,12 +111,11 @@ export function Gallery() {
         <div className="gallery-grid">
           {!entries.length && <p className="empty-note">Nothing saved yet — your current mascot will appear here shortly.</p>}
           {entries.map((e) => {
-            const scene = sceneAt(e.project, 0, compOf(e.project));
             const isActive = e.id === activeId;
             return (
               <div key={e.id} className="gallery-card" data-active={isActive}>
                 <button className="gallery-thumb" onClick={() => openEntry(e)} title={isActive ? 'Currently open' : `Open ${e.name}`}>
-                  <MascotThumb scene={scene} view={compOf(e.project)} />
+                  <ProjectThumb project={e.project} />
                 </button>
                 {renaming === e.id ? (
                   <input className="txt" autoFocus value={draft} onChange={(ev) => setDraft(ev.target.value)}

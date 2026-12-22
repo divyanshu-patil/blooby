@@ -3,9 +3,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import {
   activeTimeline, CapabilityError, cast, CHARACTERS, compOf, groupBox, lengthOf, markup, parsePuppet, printPuppet, puppetFromSvg, puppetValues, readCues, reviewPuppet, sheetSvg,
-  toPage, toReact, toReactNative, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
+  puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
 } from '@blooby/studio/engine';
 import { appOf } from './describe';
+import { PUPPET_FORMATS } from './names';
 import { homeDir, loadFonts, png, writeWhole, type Made, type OpenFile } from './studio';
 
 /** Rule-based characters: a .puppet file is text, so making one is writing it, and this looks at it and exports it. */
@@ -195,11 +196,13 @@ export async function exportPuppet(path: string, format: string, out: string | u
     const at = (a.atMs as number | undefined) ?? 0, d = cast(p, shot), svg = watch(d, shot, [at], (st) => markup(d, st, { bg: (a.background as string | undefined) ?? p.bg ?? null }))[0];
     return save(`${name}-${Math.round(at)}ms.${format}`, format === 'svg' ? svg : png(svg, (a.width as number | undefined) ?? p.size[0] * 2), [], { atMs: at });
   }
+  if (format === 'lottie') { const f = puppetToLottie(p, { ...shot, fps: a.fps as number | undefined, background: a.background as string | undefined }); return save(f.filename, f.text, f.warnings, { bytes: Buffer.byteLength(f.text) }); }
+  if (format === 'dotlottie') { const f = await puppetToDotLottie(p, { fps: a.fps as number | undefined, background: a.background as string | undefined }), bytes = new Uint8Array(await f.blob.arrayBuffer()); return save(f.filename, bytes, f.warnings, { bytes: bytes.length }); }
   const { encode, VIDEO } = await import('./video');
   if (VIDEO.includes(format)) {
     const d = cast(p, shot), box = { width: p.size[0], height: p.size[1] };
     const made = await encode({ name, ...box, ms: puppetSource(p, a).ms, background: p.bg, frames: (times, background) => watched(() => watch(d, shot, times, (st) => markup(d, st, { bg: background }))) }, format, out, a);
     return { ...made, format };
   }
-  throw fail('INVALID_VALUE', `A puppet does not export to ${format}.`, { field: 'format', suggestion: `${[...Object.keys(TEXT), 'live', 'png', 'svg', ...VIDEO].join(', ')}` });
+  throw fail('INVALID_VALUE', `A puppet does not export to ${format}.`, { field: 'format', suggestion: `${PUPPET_FORMATS.join(', ')}` });
 }

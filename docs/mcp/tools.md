@@ -2,7 +2,7 @@
 
 _Generated from the capability registry (version 1.0.0) by `pnpm --filter @blooby/api mcp:docs` — do not edit by hand._
 
-251 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
+252 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
 
 ## Scopes
 
@@ -17,7 +17,7 @@ _Generated from the capability registry (version 1.0.0) by `pnpm --filter @bloob
 
 - [account](#category-account) (1)
 - [agent](#category-agent) (6)
-- [animation](#category-animation) (9)
+- [animation](#category-animation) (10)
 - [composition](#category-composition) (2)
 - [discovery](#category-discovery) (4)
 - [effect](#category-effect) (11)
@@ -172,6 +172,15 @@ Arguments: `opts`? — TypeScript: FloaterOptions
 bake a mascot's current scale into its size, so scale is 1 again and nothing moves
 
 Arguments: `mascotId` (string)
+
+### editor_set_puppet
+<a id="editor_set_puppet"></a>
+
+**setPuppet** · `project:write` · changes the project, undoable · source: action
+
+Sets the project's rule-based character: the whole text of a .puppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step.
+
+Arguments: `text` (string,null) · `label`? (string)
 
 ### editor_set_value
 <a id="editor_set_value"></a>

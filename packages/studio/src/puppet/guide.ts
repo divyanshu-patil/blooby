@@ -11,6 +11,8 @@ puppet "Pip" 480 bg=#fff3df          name, canvas WxH, background
 colors skin=#f7b98b ink=#2a130b      names to use as colours; an app can change them
 
 name shape WxH key=value …           a part. "group" draws nothing: a joint
+name pin at=x,y                      under a shape: a point of its outline. It moves by the same rules, keys and poses as a part, and the outline stretches
+                                     after it. on=head keeps it still on another part: hold the edges, let the middle lag. Pin a shape at three points or more
 name/other shape WxH …               another shape the same part can turn into (part.shape=other)
 use kit key=value …                  ready-made parts, below
 

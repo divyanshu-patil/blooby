@@ -27,6 +27,7 @@ import { migrateProject, SCHEMA_VERSION } from './migrate';
 import { packProject } from './presetRefs';
 import type { Block, CurveType, EasingCurve, Emitter, Expression, InputValue, KeyValue, Modifier, Preset, Project, Rig, RigNode, SmCondition, SmInput, SmTransition, TextStyle, Timeline, Track, Transition, Vec2 } from './types';
 import { activeTimeline, CAMERA_ID, rigOf, switchTimeline } from './types';
+import { film, lengthOf } from '../puppet/frames';
 
 const STORAGE_KEY = 'blooby.project.v1';
 const HISTORY_LIMIT = 80;
@@ -84,6 +85,8 @@ export interface Editor {
   stateTransition: { fromRig: Rig; durationMs: number; easing: EasingCurve; startedAtMs: number } | null;
 
   commit: (fn: (p: Project) => void, label?: string) => void;
+  /** Sets the project's rule-based character: the whole text of a .puppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step. */
+  setPuppet: (text: string | null, label?: string) => void;
   /** replace the whole document as ONE undoable step — how a copilot run is reverted or reapplied */
   restoreProject: (p: Project, label?: string) => void;
   railTab: RailTab;
@@ -509,6 +512,20 @@ export const useEditor = create<Editor>((set, get) => ({
       lastLabel: label,
       lastAt: now,
     });
+  },
+
+  // the text is all that changes, so nothing is copied: a drag writes it sixty times a second
+  setPuppet(text, label = '') {
+    const { project, past, lastLabel, lastAt } = get(), now = Date.now(), next = { ...project };
+    if (text === null) delete next.puppet;
+    else {
+      next.puppet = text;
+      const { puppet } = film(text), ms = lengthOf(puppet, {});
+      next.composition = { width: puppet.size[0], height: puppet.size[1] };
+      if (activeTimeline(next).timelineDurationMs !== ms) next.timelines = next.timelines.map((t) => (t.id === next.activeTimelineId ? { ...t, timelineDurationMs: ms } : t));
+    }
+    autosave(next);
+    set({ project: next, past: label !== '' && label === lastLabel && now - lastAt < 700 ? past : [...past, project].slice(-HISTORY_LIMIT), future: [], lastLabel: label, lastAt: now });
   },
 
   restoreProject(p, label = 'restore') {

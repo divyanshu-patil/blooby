@@ -40,8 +40,24 @@ export const RELEASES: Release[] = [
   {
     version: '2026.12.22',
     date: '22 December 2026',
-    title: 'Floating shapes, badge faces and springs',
+    title: 'A Studio for characters, floating shapes and springs',
     items: [
+      {
+        id: 'character-studio', surface: 'dashboard',
+        title: 'Characters made of layers, each with a rule of its own',
+        body: 'New project → A character opens a Studio built for them. Draw parts with real shape tools, down to a radius for every corner, a pen and points you can drag. Then give each part a rule: how far it goes with the gaze, how it trails behind, swings, stops, blinks, or follows a number from your app. Animate clips and poses with keys and curves, wire up the states, and try it alive at any moment. Five characters are ready to start from: Bram, Juno, Otis, Pip and Lotl.',
+        tour: [step('new-project', 'Start one', 'Create a project and choose A character.')],
+      },
+      {
+        id: 'character-pins', surface: 'editor',
+        title: 'Pin a beard, a cheek or a hat, and it stretches from there',
+        body: 'In a character, choose Pin (N) and click a shape at the points you want hold of. A pin can stay on another part, so the sides of a beard keep to the head, or trail, swing and be animated on its own while the outline stretches after it. Bram’s beard is made this way.',
+      },
+      {
+        id: 'character-deliver', surface: 'editor',
+        title: 'A character goes into your app alive',
+        body: 'Deliver turns a character into one small file for React Native, React or any web page, about 45 KB with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture.',
+      },
       {
         id: 'floating-shapes', surface: 'editor',
         title: 'Shapes that spring out and float round your mascot',

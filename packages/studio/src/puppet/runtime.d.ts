@@ -12,6 +12,8 @@ export type DocNode = [number, DocNode[], DocNode[]];
 export interface DocPart {
   id: string; p: number; at: number[]; pv?: number[]; rot?: number; s?: number[]; o?: number; lift?: number; w: number;
   d?: string; v?: number[][][]; c?: number[][]; box?: number[]; len?: number; tip?: number[]; hose?: number[];
+  /** where its pins were put; for a pin, which of them it is and the way back from there; what holds it, and its place on that */
+  pins?: number[][]; pin?: number[]; on?: number[];
   f?: number[]; l?: number[]; lw?: number; dash?: number[]; trim?: 1; cap?: string; blend?: string; mask?: number; cut?: number; st?: [number, string, string?];
   look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; aim?: number[];
   tap?: string; grab?: number; show?: [number, number, number];
@@ -20,7 +22,7 @@ export interface St {
   t: number; inp: number[]; raw: number[]; events: string[][]; L: { s: number; at: number }[]; drag: { p: number; x: number; y: number } | null;
   /** per part: its matrix on the stage, opacity, outline, fill, line, and dashes */
   m: number[][]; o: number[]; /** its opacity with that of everything it is on */ a: number[]; d: string[]; f: (string | null)[]; l: (string | null)[]; k: ([number[], number] | null)[];
-  P: number[][]; cols: unknown[]; blink: number; seed: number;
+  P: number[][]; /** per part, per pin on it: how far that has gone from where it was put */ B: number[][][]; cols: unknown[]; blink: number; seed: number;
 }
 export type InputValue = number | boolean | string | [number, number];
 export function start(d: Doc, opts?: { state?: string; inputs?: Record<string, InputValue>; seed?: number }): St;
@@ -29,6 +31,7 @@ export function go(d: Doc, st: St, state: string, mix?: [number, string | null])
 export function recolor(d: Doc, st: St, name: string, color: string): boolean;
 export function tick(d: Doc, st: St, ms: number): St;
 export function hit(d: Doc, st: St, x: number, y: number, key: 'tap' | 'grab'): number;
+export function ease(e: string | number[] | null | undefined, t: number): number;
 export function matrix(m: number[]): string;
 export function outside(d: Doc, st: St, part: number): string;
 export function markup(d: Doc, st: St, o?: { id?: string; box?: number[]; width?: number; height?: number; bg?: string | null; over?: string }): string;

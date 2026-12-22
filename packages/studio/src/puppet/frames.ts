@@ -51,14 +51,24 @@ export function lengthOf(p: Puppet, shot: Shot): number {
   return Math.max(...p.clips.filter((c) => names.includes(c.name)).map((c) => c.ms), s?.for ?? 0, 0) || 2000;
 }
 
+/** The puppet at any moment. Going forward carries on from the last one asked for; going back starts again. */
+export function runner(d: Doc, opts?: Parameters<typeof start>[1]): (ms: number) => St {
+  let st = start(d, opts), now = 0;
+  return (ms) => {
+    if (ms < now - 0.01) { st = start(d, opts); now = 0; }
+    while (now < ms - 1e-6) { const step = Math.min(1000 / 60, ms - now); tick(d, st, step); now += step; }
+    return st;
+  };
+}
+
 type Look = Parameters<typeof markup>[2];
-interface Film { puppet: Puppet; problems: Problem[]; doc: Doc; at(ms: number, o?: Look, shot?: Shot): string }
+interface Film { puppet: Puppet; problems: Problem[]; doc: Doc; at(ms: number, o?: Look): string }
 const films = new Map<string, Film>();
 /** A puppet's text, ready to draw. Read once however often it is asked for. */
 export function film(text: string): Film {
   const had = films.get(text);
   if (had) return had;
-  const { puppet, problems } = parse(text), made: Film = { puppet, problems, doc: compile(puppet), at: (ms, o, shot = {}) => watch(made.doc, shot, [ms], (st) => markup(made.doc, st, o))[0] };
+  const { puppet, problems } = parse(text), doc = compile(puppet), run = runner(doc), made: Film = { puppet, problems, doc, at: (ms, o) => markup(doc, run(ms), o) };
   if (films.size > 30) films.delete(films.keys().next().value!);
   films.set(text, made);
   return made;

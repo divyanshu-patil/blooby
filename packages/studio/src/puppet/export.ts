@@ -27,7 +27,7 @@ const union = (list: string[]) => list.map((x) => JSON.stringify(x)).join(' | ')
 const triggers = (d: Doc) => d.in.filter((i) => i.t === 't').map((i) => i.n);
 const states = (d: Doc) => [...new Set(d.layers.flatMap((l) => l.states.map((s) => s.n)))];
 const names = (d: Doc) => d.in.map((i) => i.n.replace(/\.[xy]$/, '')).filter((n, i, all) => all.indexOf(n) === i && n !== 'blink');
-const about = (d: Doc) => `${d.n}, made with Blooby. Edit its .puppet file and export it again; do not edit this one.`;
+const about = (d: Doc) => `${d.n.replace(/[*\/\n]/g, '')}, made with Blooby. Edit its .puppet file and export it again; do not edit this one.`;
 
 /** One ES module, no dependencies: `import mascot from './mascot.js'; const m = mascot(element); m.set('poke')` */
 export function toWeb(p: Puppet): PuppetFile {
@@ -53,7 +53,7 @@ export function toPage(p: Puppet): PuppetFile {
   return {
     filename: `${slug(p.name)}.html`, warnings: [],
     text: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${p.name.replace(/[<&]/g, '')}</title>
-<style>body{margin:0;min-height:100vh;display:grid;grid-template-rows:1fr auto;font:15px system-ui;background:${p.bg && /^#/.test(p.bg) ? p.bg : '#f6f1ea'}}#m{width:min(90vw,70vh);place-self:center}nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:16px}button,label{font:inherit;padding:8px 14px;border:0;border-radius:20px;background:#0001}</style>
+<style>body{margin:0;min-height:100vh;display:grid;grid-template-rows:1fr auto;font:15px system-ui;background:${p.bg && /^#[\da-f]+$/i.test(p.bg) ? p.bg : '#f6f1ea'}}#m{width:min(90vw,70vh);place-self:center}nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:16px}button,label{font:inherit;padding:8px 14px;border:0;border-radius:20px;background:#0001}</style>
 <div id="m"></div><nav></nav><script type="module">
 ${js}
 const m = mascot(document.querySelector('#m')), nav = document.querySelector('nav');
@@ -172,7 +172,7 @@ export interface ${name}Ref {
 
 export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ size = 200, state, playing = true, touch = true, onState, onEvent, onTap, label = ${JSON.stringify(d.n)}, style, ...inputs }, ref) {
   const first = useMemo(() => start(doc, { state, inputs: given(inputs) }), []);
-  const live = useSharedValue(null), frame = useSharedValue({ d: first.d, m: first.m, o: first.o, a: first.a, f: first.f, l: first.l, k: first.k });
+  const live = useSharedValue(null), frame = useSharedValue({ d: first.d, m: first.m, o: first.o, a: first.a, f: first.f, l: first.l, k: first.k, c: cutsOf(first) });
   const said = useRef({}), still = useReducedMotion(), k = ${d.w} / size;
   said.current = { onState, onEvent, onTap };
   const report = (events) => { for (const [kind, a, b] of events) kind === 'state' ? said.current.onState?.(b, a) : kind === 'tap' ? said.current.onTap?.(a) : said.current.onEvent?.(a); };
@@ -182,7 +182,7 @@ export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ s
     const st = live.value;
     tick(doc, st, Math.min(50, t.timeSincePreviousFrame ?? 16));
     if (st.events.length) { runOnJS(report)(st.events); st.events = []; }
-    frame.value = { d: st.d, m: st.m, o: st.o, a: st.a, f: st.f, l: st.l, k: st.k };
+    frame.value = { d: st.d, m: st.m, o: st.o, a: st.a, f: st.f, l: st.l, k: st.k, c: cutsOf(st) };
   }, playing && !still);
   const put = (name, value) => runOnUI((n, v) => { 'worklet'; if (live.value) set(doc, live.value, n, v); })(name, value);
   const now = JSON.stringify(given(inputs));
@@ -225,8 +225,9 @@ const Outline = memo(function Outline({ i, frame, first, halo }) {
   const width = (q.lw || 0) + (halo ? halo[0] * 2 : 0);
   return <AnimatedPath animatedProps={animatedProps} d={first.d[i]} transform={first.m[i]} fill={halo ? (q.f ? halo[1] : 'none') : first.f[i] || 'none'} stroke={width ? (halo ? halo[1] : first.l[i]) : undefined} strokeWidth={width} opacity={halo ? first.a[i] : undefined} strokeLinecap={q.cap || 'round'} strokeLinejoin="round" />;
 });
+const cutsOf = (st) => { 'worklet'; return doc.cuts.map((i) => outside(doc, st, i)); };
 const Cut = memo(function Cut({ i, frame, first }) {
-  const q = doc.parts[i], animatedProps = useAnimatedProps(() => ({ d: \`M-9999 -9999H9999V9999H-9999Z\${pathOf(q.c || [], frame.value.m[i])}\` }));
+  const n = doc.cuts.indexOf(i), animatedProps = useAnimatedProps(() => ({ d: frame.value.c[n] }));
   return <AnimatedPath animatedProps={animatedProps} d={outside(doc, first, i)} clipRule="evenodd" />;
 });
 const drawn = (q) => q.d !== undefined || q.v || q.hose;

@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { compile } from './compile';
-import { getKey, parse, print, setKey } from './doc';
+import { getKey, parse, PART_KEYS, print, setKey } from './doc';
+import * as E from './edit';
 import { frames, readCues, watch } from './frames';
 import { CHARACTERS } from './characters';
 import { KITS } from './kits';
+import { toPage, toReact, toReactNative, toWeb } from './export';
+import { toDotLottie, toLottie } from './lottie';
+import { unzip } from '../export/zip';
 import { review } from './review';
 import { hit, markup, recolor, set, start, tick } from './runtime';
 import { cubics, matched, nodesToPath, SHAPES, shapePath, type ShapeKind } from './shape';
@@ -131,9 +135,107 @@ describe('puppet', () => {
     check(!review(p).filter((n) => !n.startsWith('cut off')).length, review(p));
   });
 
+  it('puts nothing in the page but its own drawing, whatever the file says', () => {
+    const x = `"><script>alert(1)</script>`, y = `red;"onload=alert(1)`, keys = [...Object.keys(PART_KEYS), 'r', 'n', 'depth', 'd', 'taper'];
+    for (const bad of [x, y, `'${x}'`]) for (const line of [`puppet ${bad} 100 bg=${bad}`, `colors a=${bad}`, `a rect 10 fill=${bad}`, `a pen ${bad} fill=#000`, `a path "${bad}" fill=#000`, ...keys.map((k) => `a rect 10 fill=#000 line=#000,2 sticker=2,#fff ${k}=${bad}`), `a rect 10 sticker=2,${bad},${bad} fill=#000`, `a rect 10 fill=#000 line=${bad},2`, `pose p a.fill=${bad} a.x=${bad}`, `clip c 100 loop\n  a.fill=#000@0,${bad}@100`]) {
+      const p = parse(`puppet t 100\na rect 10 fill=#000\n${line.replace(/^a /, 'b ')}\nstate s pose=p play=c\n`).puppet;
+      let svg = ''; try { const d = compile(p), st = start(d); tick(d, st, 50); svg = markup(d, st); } catch { /* refused outright is fine */ }
+      check(!/<script|onload=/.test(svg), [line, svg.slice(0, 300)]);
+    }
+    // nor in the code it becomes
+    for (const bad of ['*/alert(1)/*', "x'+alert(1)+'", '</script><script>alert(1)</script>', '`${alert(1)}`']) {
+      const p = parse(`puppet "${bad}" 100 bg=#fff;${bad}\ncolors ${bad}=#fff\ninput ${bad} trigger\ninput m a|${bad}\na rect 10 fill=#000\npose ${bad} a.x=1\nstate ${bad}\nstate s emit=${bad}\nlayer ${bad}\n`).puppet;
+      for (const f of [toWeb(p), toReact(p), toReactNative(p), toPage(p)]) { const code = f.text.replace(/\/\*\*[\s\S]*?\*\//, '').replace(/<title>[^<]*<\/title>/, '').replaceAll(JSON.stringify(bad), '').replaceAll(JSON.stringify(bad).replaceAll('</script', '<\\/script'), ''); check(!code.includes('alert(1)'), [bad, f.filename, code.slice(Math.max(0, code.indexOf('alert(1)') - 80), code.indexOf('alert(1)') + 30)]); }
+    }
+  });
   it('draws the whole thing as SVG, and every kit alone', () => {
     const svg = frames(read(SAMPLE), {}, [0, 300]);
     check(svg[0].startsWith('<svg') && svg[0] !== svg[1] && !/NaN|undefined/.test(svg.join('')), svg[0].match(/.{40}(NaN|undefined).{20}/)?.[0]);
     for (const k of Object.keys(KITS)) { const d = compile(read(`puppet k 300\nuse ${k}`)); const s = markup(d, start(d)); check(!/NaN|undefined/.test(s) && s.includes('<path'), [k, s.slice(0, 200)]); }
+  });
+});
+
+describe('what the Studio does to a character', () => {
+  const text = `puppet T 200\nhead rect 80 r=10\n  eyeL ellipse 20 at=-20,0 twin=eyeR\n    pupilL ellipse 8 mask=^\n  hat star 40 at=0,-50 mask=head\ninput poke trigger\npose p eye*.x=4 hat.o=0\nclip c 1000\n  hat.rot=0@0,20@1000\nstate a play=c\nstate b pose=p\non poke -> b\n`;
+  const fresh = () => parse(text).puppet;
+  it('names both sides of a pair, and mirrors what is said of both', () => {
+    const p = fresh();
+    expect(E.baseOf(p, 'pupilR')).toMatchObject({ mirrored: true, part: { id: 'pupilL' }, other: 'pupilL' });
+    expect(E.bothOf(p, 'eyeL', 'eyeR')).toBe('eye*');
+    const x = (target: string) => { const q = fresh(); q.poses[0].set = [{ target, prop: 'x', value: 4 }]; const d = compile(q), st = start(d, { state: 'b' }); return ['eyeL', 'eyeR'].map((n) => st.m[d.parts.findIndex((y) => y.id === n)][4]); };
+    expect(x('eye*')).toEqual([84, 116]); expect(x('eyeL+eyeR')).toEqual([84, 116]); expect(x('eyeR')).toEqual([80, 124]);
+  });
+  it('renames, moves, copies and removes a part without leaving a loose end', () => {
+    const p = fresh();
+    E.renamePart(p, 'hat', 'cap'); E.renamePart(p, 'head', 'face');
+    expect(E.partOf(p, 'cap')).toMatchObject({ mask: 'face', parent: 'face' });
+    expect(E.duplicatePart(p, 'eyeL')).toBe('eyeL2');
+    E.movePart(p, 'cap', {}, [0, 10]);
+    expect(E.partOf(p, 'cap')!.parent).toBeUndefined();
+    expect(parse(print(p)).problems).toEqual([]);
+    E.removePart(p, 'cap');
+    expect(p.clips[0].tracks).toEqual([]);
+    expect(parse(print(p)).problems).toEqual([]);
+    E.renameIn(p, 'state', 'b', 'back'); E.renameIn(p, 'input', 'poke', 'tap'); E.renameIn(p, 'clip', 'c', 'spin');
+    expect(p.layers[0]).toMatchObject({ moves: [{ to: 'back', when: [{ input: 'tap' }] }], states: [{ play: ['spin'] }, {}] });
+  });
+  it('writes a key from where things were, and puts a point in without moving the line', () => {
+    const p = fresh();
+    E.writeKey(p, 'c', 'head', 'x', 500, 12);
+    expect(p.clips[0].tracks[1].keys).toEqual([{ t: 0, v: 0 }, { t: 500, v: 12 }]);
+    const nodes = parse('puppet x 9\na pen -20,0~0,-20 20,0~0,20').puppet.parts[0].shape!.nodes!, cut = E.addNode(nodes, 0, 0.5, true);
+    expect(cut).toHaveLength(3);
+    expect(E.nearestOn(nodes, cut[1].x, cut[1].y, true).far).toBeLessThan(0.1);
+    expect(E.addLines(p, 'use eyes', 'head')).toEqual(['eyeL2', 'pupilL2', 'glintL']);
+    expect(parse(print(p)).problems).toEqual([]);
+  });
+});
+
+describe('pins', () => {
+  // the beard drops 20: its sides are held to the head, its chin is pulled a further 30, its middle goes along
+  const text = (keys = '') => `puppet T 200\nhead rect 100 r=20\n  beard rect 80x60 at=0,30\n    side pin at=-40,-30 on=head twin=sideR\n    chin pin at=0,30\n    bead ellipse 8 at=0,30\nclip pull 1000\n  beard.y=0@0,20@1000\n  chin.y=0@0,30@1000\n${keys}state a play=pull\n`;
+  const at = (t: string, ms: number, state = 'a') => { const d = compile(read(t)), st = start(d, { state }); tick(d, st, 0); for (let i = 0; i < ms; i += 50) tick(d, st, 50); const i = d.parts.findIndex((q) => q.id === 'beard'), b = d.parts.findIndex((q) => q.id === 'bead'), m = st.m[i], n = st.d[i].match(/-?[\d.]+/g)!.map(Number), pts = Array.from({ length: n.length / 2 }, (_, k) => [n[k * 2] + m[4], n[k * 2 + 1] + m[5]]); return { pts, bead: st.m[b].slice(4), near: (x: number, y: number) => Math.min(...pts.map((p) => Math.hypot(p[0] - x, p[1] - y))) }; };
+  it('holds a point where it was, pulls another, and takes what sits there along', () => {
+    const rest = at(text(), 0), end = at(text(), 1000);
+    check(rest.near(60, 100) < 0.1 && rest.near(100, 160) < 0.1, rest.pts);
+    check(end.near(60, 100) < 1.5 && end.near(140, 100) < 1.5, 'its sides left the head');
+    check(end.near(100, 210) < 1.5, 'its chin did not stretch');
+    expect(end.bead[1]).toBeCloseTo(210, 0);
+  });
+  it('one pin alone moves the whole shape, and a shape with none is left as it was', () => {
+    const one = at(text().replace(/ {4}side.*\n/, ''), 1000); check(one.near(60, 150) < 0.5 && one.near(140, 210) < 0.5, one.pts);
+    expect(compile(read('puppet T 200\nhead rect 100')).parts[0].v).toBeUndefined();
+  });
+  it('is said and mirrored like any part, and says what is wrong', () => {
+    const p = read(text()); expect(print(parse(print(p)).puppet)).toBe(print(p)); check(print(p).includes('side pin at=-40,-30 twin=sideR on=head'), print(p));
+    E.renamePart(p, 'head', 'face'); expect(E.partOf(p, 'side')!.on).toBe('face'); E.removePart(p, 'beard'); expect(p.parts.map((x) => x.id)).toEqual(['face']);
+    expect(parse('puppet T 200\nx pin\n').problems[0].message).toContain('a pin goes on a part with a shape');
+    expect(parse('puppet T 200\nh rect 40\n  x pin on=h\n').problems[0].message).toContain('is not another part');
+  });
+  it('is baked into Lottie', () => { const j = JSON.parse(toLottie(read(text()), { state: 'a' }).text) as { layers: { nm: string; shapes?: { it: { ty: string; ks?: { a: number } }[] }[] }[] }; expect(j.layers.find((l) => l.nm === 'beard')!.shapes![0].it.find((i) => i.ty === 'sh')!.ks!.a).toBe(1); });
+});
+
+// how it looks in a player was compared by eye and by pixel (ASSUMPTIONS.md): this holds the shape of the file
+describe('as Lottie', () => {
+  const text = `puppet T 200 bg=#fff\ncolors a=#ff0000\ninput poke trigger\ninput mood calm|glad\nbody rect 80 fill=a sticker=6,#fff,#0003 tap=poke\n  eye ellipse 20 fill=#fff\n    pupil ellipse 8 at=4,0 fill=#000 mask=^\n  stitch ellipse 60 line=#fff,2 dash=6,4\nclip sway 1000 loop\n  body.rot=-10@0,10@500,-10@1000\nclip hop 400\n  body.y=0@0,-30@200,0@400\nstate calm play=sway\nstate glad play=hop then=calm\non poke -> glad\non mood=glad -> glad\n`;
+  type Layer = { ind: number; nm: string; ty: number; tt?: number; td?: number; parent?: number; ks: Record<string, { a: number; k: unknown }>; shapes?: { it: { ty: string; d?: { nm?: string }[] }[] }[] };
+  it('keys what moves once and hangs the rest from it, and a loop meets itself', () => {
+    const f = toLottie(read(text), { state: 'calm' }), j = JSON.parse(f.text) as { op: number; layers: Layer[]; assets: { layers: Layer[] }[] };
+    expect(f.filename).toBe('t-calm.json'); expect(j.op).toBe(60); check(!/NaN|null|undefined/.test(f.text));
+    const all = [...j.layers, ...j.assets.flatMap((a) => a.layers)], turning = all.filter((l) => l.ks.r?.a === 1), of = (l: Layer) => (j.layers.includes(l) ? j.layers : j.assets.find((a) => a.layers.includes(l))!.layers);
+    check(turning.length <= 3 && turning.every((l) => l.nm === 'body'), turning.map((l) => l.nm));
+    check(all.every((l) => l.parent === undefined || of(l).some((q) => q.ind === l.parent)), 'hung from nothing');
+    const r = turning[0].ks.r.k as { t: number; s: number[] }[]; expect(r[0].s).toEqual(r.at(-1)!.s);
+    const at = j.layers.findIndex((l) => l.tt === 1); check(j.layers[at].nm === 'pupil' && j.layers[at - 1].td === 1, j.layers.map((l) => l.nm));
+    // lottie-web throws on two dashes with no name of their own
+    const names = all.flatMap((l) => l.shapes ?? []).flatMap((s) => s.it).flatMap((i) => (i.ty === 'st' && i.d ? [i.d.map((x) => x.nm)] : []))[0]; expect(new Set(names).size).toBe(3);
+  });
+  it('is a real dotLottie state machine', async () => {
+    const f = await toDotLottie(read(text)), z = await unzip(new Uint8Array(await f.blob.arrayBuffer())), json = (n: string) => JSON.parse(new TextDecoder().decode(z.get(n)!)) as Record<string, never>, m = json('s/states.json') as unknown as { initial: string; states: { name: string; loop: boolean; segment: string; transitions: { toState: string; guards: unknown[] }[] }[]; interactions: unknown[] };
+    expect((json('a/character.json').markers as { cm: string }[]).map((x) => x.cm)).toEqual(m.states.map((s) => s.segment));
+    expect(m.states.map((s) => [s.name, s.loop])).toEqual([['calm', true], ['glad', false]]);
+    expect(m.states[0].transitions.map((t) => t.guards)).toEqual([[{ type: 'Event', inputName: 'poke' }], [{ type: 'String', inputName: 'mood', conditionType: 'Equal', compareTo: 'glad' }]]);
+    expect(m.states[1].transitions).toMatchObject([{ toState: 'calm', guards: [{ type: 'Event', inputName: 'finished' }] }]);
+    expect(m.interactions).toEqual([{ type: 'PointerDown', actions: [{ type: 'Fire', inputName: 'poke' }] }, { type: 'OnComplete', stateName: 'glad', actions: [{ type: 'Fire', inputName: 'finished' }] }]);
   });
 });

@@ -12,7 +12,7 @@ const SLOT: Record<string, number> = { x: 0, y: 1, rot: 2, s: 3, sx: 4, sy: 5, q
 const WEIGHTS = 11;
 const OPS = ['=', '!=', '>', '<', '>=', '<='];
 const r2 = (v: number) => Math.round(v * 100) / 100 || 0;
-type Full = Part & { mirrored?: boolean };
+type Full = Part & { /** the part it is the mirror image of */ mirrored?: string };
 
 /** Every part, with each twin written out as the mirror image it is. */
 export function withTwins(p: Puppet): Full[] {
@@ -25,7 +25,7 @@ export function withTwins(p: Puppet): Full[] {
       const other = (id?: string) => { if (!id || id === '^') return id; const own = name(id); if (own !== id) return own; const r = p.parts.find((y) => y.twin && (y.id === id || kids(y.id).some((z) => z.id === id))); return r ? twinId(r, id) : id; };
       const side = (s: Shape): Shape => (s.kind === 'hose' ? { ...s, side: -(s.side ?? 1), tx: s.tx && -s.tx, target: other(s.target) } : { ...s, flip: !s.flip });
       const neg = (prop: string, v: number) => (prop === 'x' || prop === 'rot' ? -v : v);
-      const y: Full = structuredClone({ ...x, id: twinId(root, x.id), parent: x === root ? x.parent : name(x.parent!), mirrored: true, at: [-x.at[0], x.at[1]] as [number, number] });
+      const y: Full = structuredClone({ ...x, id: twinId(root, x.id), parent: x === root ? x.parent : name(x.parent!), mirrored: x.id, at: [-x.at[0], x.at[1]] as [number, number] });
       delete y.twin;
       if (x.shape) y.shape = side(x.shape);
       if (x.variants) y.variants = Object.fromEntries(Object.entries(x.variants).map(([k, v]) => [k, side(v)]));
@@ -34,7 +34,7 @@ export function withTwins(p: Puppet): Full[] {
       y.move = x.move?.map((m) => ({ ...m, amp: neg(m.prop, m.amp) }));
       y.drive = x.drive?.map((m) => ({ ...m, values: m.values.map((v) => neg(m.prop, v)) }));
       y.limit = x.limit?.map((m) => (m.prop === 'x' || m.prop === 'rot' ? { ...m, min: -m.max, max: -m.min } : m));
-      y.mask = other(x.mask); y.cut = other(x.cut);
+      y.mask = other(x.mask); y.cut = other(x.cut); y.on = other(x.on);
       if (x.aim) y.aim = { ...x.aim, part: other(x.aim.part)! };
       out.push(y);
     }
@@ -54,13 +54,37 @@ const measure = (subs: number[][]) => {
   }
   return all;
 };
+type M = number[];
+const times = (a: M, b: M): M => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+const back = ([a, b, c, e, x, y]: M): M => { const q = a * e - b * c || 1e-6; return [e / q, -b / q, -c / q, a / q, (c * y - e * x) / q, (b * x - a * y) / q]; };
+/** where a part is drawn on the one it hangs from, before anything moves */
+const placed = (x: Part): M => { const r = ((x.rot ?? 0) * Math.PI) / 180, [sx, sy] = x.s ?? [1, 1], [px, py] = x.pivot ?? [0, 0], a = Math.cos(r) * sx, b = Math.sin(r) * sx, c = -Math.sin(r) * sy, e = Math.cos(r) * sy; return [a, b, c, e, x.at[0] + px - a * px - c * py, x.at[1] + py - b * px - e * py]; };
+/** the same outlines in shorter pieces, with a point at each pin that is on the line, so there is something to bend there */
+function pieces(all: number[][][], pins: number[][]): number[][][] {
+  const b = all[0].flatMap((s) => s.slice(1)), xs = b.filter((_, i) => !(i % 2)), ys = b.filter((_, i) => i % 2), long = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 6 || 1;
+  const cuts = all[0].map((s) => Array.from({ length: (s.length - 3) / 6 }, (_, i) => {
+    const q = s.slice(1 + i * 6, 9 + i * 6), on = (t: number, k: number) => { const u = 1 - t; return u * u * u * q[k] + 3 * u * u * t * q[2 + k] + 3 * u * t * t * q[4 + k] + t * t * t * q[6 + k]; }, n = Math.min(8, Math.max(1, Math.ceil(measure([[0, ...q]]) / long)));
+    const own = pins.flatMap(([x, y]) => { let best = long * 0.6, at = 0; for (let j = 1; j < 32; j++) { const far = Math.hypot(on(j / 32, 0) - x, on(j / 32, 1) - y); if (far < best) { best = far; at = j / 32; } } return at ? [at] : []; });
+    return [...own, ...Array.from({ length: n - 1 }, (_, j) => (j + 1) / n).filter((t) => own.every((o) => Math.abs(o - t) > 0.5 / n))].sort((c, d) => c - d);
+  }));
+  return all.map((subs) => subs.map((s, k) => {
+    const out = [s[0], s[1], s[2]];
+    cuts[k].forEach((ts, i) => {
+      let q = s.slice(1 + i * 6, 9 + i * 6), was = 0;
+      for (const at of ts) { if (at <= was) continue; const t = (at - was) / (1 - was), mid = (u: number[], v: number[]) => [u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t], P = [0, 2, 4, 6].map((j) => q.slice(j, j + 2)), A = mid(P[0], P[1]), B = mid(P[1], P[2]), C = mid(P[2], P[3]), D = mid(A, B), E = mid(B, C), F = mid(D, E); out.push(...A, ...D, ...F); q = [...F, ...E, ...C, ...P[3]]; was = at; }
+      out.push(...q.slice(2));
+    });
+    return out.map((v, i) => (i ? r2(v) : v));
+  }));
+}
 const COLOR = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const CSS: Record<string, string> = { white: '#ffffff', black: '#000000', red: '#ff0000', none: 'none', transparent: '#0000' };
 
 export function compile(p: Puppet): Doc {
   const flat = withTwins(p), sorted: Full[] = [];
   const kidsOf = (id: string | undefined) => flat.filter((x) => x.parent === id && !x.hidden).map((x, i) => ({ x, i })).sort((a, b) => (a.x.z ?? 0) - (b.x.z ?? 0) || a.i - b.i).map((k) => k.x);
-  const visit = (x: Full) => { sorted.push(x); kidsOf(x.id).forEach(visit); };
+  // pins before the rest of what is on a part: where that goes depends on them
+  const visit = (x: Full) => { sorted.push(x); const k = kidsOf(x.id); k.filter((y) => y.pin).forEach(visit); k.filter((y) => !y.pin).forEach(visit); };
   kidsOf(undefined).forEach(visit);
   const index = new Map(sorted.map((x, i) => [x.id, i])), order: number[] = [];
   const node = (x: Full): DocNode => { const k = kidsOf(x.id), back = k.filter((y) => (y.z ?? 0) < 0).map(node); order.push(index.get(x.id)!); return [index.get(x.id)!, back, k.filter((y) => (y.z ?? 0) >= 0).map(node)]; };
@@ -117,15 +141,15 @@ export function compile(p: Puppet): Doc {
 
   const ch: [number, number][] = [], chAt = new Map<string, number>();
   const channel = (i: number, slot: number) => { const key = `${i}.${slot}`; if (!chAt.has(key)) { chAt.set(key, ch.length); ch.push([i, slot]); } return chAt.get(key)!; };
-  /** a value on a target → the channels it sets. A twin reached by a pattern mirrors, as it does everywhere else. */
+  /** a value on a target → the channels it sets. Said of both sides at once, it mirrors on the twin, as everything else does. */
   /** opacity is said as it is, and kept as the difference from how the part was drawn */
   const drawn = (i: number, slot: number) => (slot === 7 ? sorted[i].o ?? 1 : 0);
-  const spread = (target: string, prop: string, f: (channel: number, value: (v: Value) => number) => void) => each(target, prop, (i) => {
-    const flip = target.includes('*') && sorted[i].mirrored && (prop === 'x' || prop === 'rot');
+  const spread = (target: string, prop: string, f: (channel: number, value: (v: Value) => number) => void) => { const all = targets(sorted, target); return each(target, prop, (i) => {
+    const flip = all.includes(sorted[i].mirrored ?? '') && (prop === 'x' || prop === 'rot');
     if (prop === 'shape' || prop === 'fill' || prop === 'line') { for (const name of weights[i][prop]) f(channel(i, slotOf(i, `${prop}/${name}`)), (v) => (v === name ? 1 : 0)); return; }
     const slot = slotOf(i, prop);
     if (slot >= 0) f(channel(i, slot), (v) => (flip ? -Number(v) : Number(v) - drawn(i, slot)));
-  });
+  }); };
   const easing = (e?: string): string | number[] | null => (!e || e === 'io' ? null : e.startsWith('b(') ? e.slice(2, -1).split(',').map(Number) : e);
   const poses = p.poses.map((s) => { const out: number[] = []; for (const q of s.set) spread(q.target, q.prop, (c, val) => out.push(c, val(q.value))); return out; });
   const clips: Doc['clips'] = p.clips.map((c) => {
@@ -143,6 +167,7 @@ export function compile(p: Puppet): Doc {
     };
   });
 
+  const world = (i: number): M => { const x = sorted[i], up = x.parent === undefined ? -1 : index.get(x.parent)!; return up < 0 ? placed(x) : times(world(up), placed(x)); };
   const slots = new Set(ch.map(([i, s]) => `${i}.${s}`)), masks = new Set<number>(), cuts = new Set<number>();
   const parts: DocPart[] = sorted.map((x, i) => {
     const s = x.shape, w = weights[i], q: DocPart = { id: x.id, p: x.parent === undefined ? -1 : index.get(x.parent)!, at: x.at, w: w.shape.length + w.fill.length + w.line.length };
@@ -156,8 +181,15 @@ export function compile(p: Puppet): Doc {
     if (s?.kind === 'hose') { const to = ref(s.target); if (to >= 0) q.hose = [to, s.tx ?? 0, s.ty ?? 0, s.length ?? 90, s.side ?? 1]; } else if (s) {
       const d = shapePath(s);
       if (w.shape.length) { q.v = matched([d, ...w.shape.map((n) => shapePath(x.variants![n]))]); subs = q.v[0]; } else { q.d = d; subs = cubics(d); }
+      const pins = sorted.filter((y) => y.pin && y.parent === x.id);
+      if (pins.length) { q.pins = pins.map((y) => y.at); q.v = pieces(q.v ?? [subs], q.pins); delete q.d; subs = q.v[0]; }
       const b = pathBounds(d);
       if (b) q.box = [b.x0, b.y0, b.x1, b.y1].map(r2);
+    }
+    if (x.pin && q.p >= 0) {
+      q.pin = [sorted.filter((y) => y.pin && y.parent === x.parent).indexOf(x), ...back(placed(x))];
+      const on = ref(x.on); if (on >= 0) q.on = [on, ...times(back(world(on)), world(q.p))];
+      if (x.grab || x.tap) q.box = [-26, -26, 26, 26];     // somewhere to take hold of it
     }
     // what is not said is drawn grey, so it is seen; a line on its own has nothing in it
     if (s && s.kind !== 'hose' && (x.fill || !x.line) && !(isOpen(s) && !x.fill)) q.f = [color(x.fill ?? '#d9d9d9'), ...w.fill.map(color)];
