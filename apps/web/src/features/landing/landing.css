@@ -43,6 +43,8 @@
   backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
 }
 .lp-rail { max-width: 1240px; height: 100%; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+/* the mark is the light one, for the app's dark surfaces; this page is paper */
+.lp-brand img { filter: invert(1); }
 .lp-brand { display: inline-flex; align-items: center; gap: 8px; font: 600 20px var(--sans); letter-spacing: -.02em; }
 .lp-links { display: flex; gap: 2px; }
 .lp-links a, .lp-login {

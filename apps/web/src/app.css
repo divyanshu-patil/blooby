@@ -62,7 +62,7 @@
 .ai-link input {
   flex: 1; min-width: 0; height: 44px; padding: 0 14px;
   font: 500 14px var(--mono); color: var(--ink);
-  background: var(--surface-container); border: 0; border-radius: var(--r-full);
+  background: var(--surface-container); border: 0; border-radius: var(--r-md);
 }
 .ai-link input:focus { outline: 2px solid var(--accent); outline-offset: 0; background: var(--surface-lowest); }
 
@@ -97,7 +97,7 @@
 .ai-new-token { display: flex; gap: 8px; margin: 14px 0 0; flex-wrap: wrap; }
 .ai-new-token input, .ai-new-token select {
   height: 40px; padding: 0 16px; font: 400 14px var(--ui); color: var(--ink);
-  background: var(--surface-container); border: 0; border-radius: var(--r-full);
+  background: var(--surface-container); border: 0; border-radius: var(--r-md);
 }
 .ai-new-token input { flex: 1; min-width: 200px; }
 .ai-new-token input:focus, .ai-new-token select:focus { outline: 2px solid var(--accent); outline-offset: 0; }

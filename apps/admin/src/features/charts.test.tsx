@@ -15,6 +15,11 @@ it('draws an empty chart, with no legend for a single series', () => {
   expect(screen.queryByText('views', { selector: '[data-tone]' })).toBeNull();
 });
 
+it('counts one of a thing as one', () => {
+  render(<BarChart label="visitors" series={[{ date: 'a', v: 1 }]} bars={[{ key: 'v', name: 'visitors' }]} />);
+  expect(screen.getByText(/visitor in this period/)).toBeInTheDocument();
+});
+
 it('ranks rows, or says there are none', () => {
   const { rerender } = render(<Ranked empty="none" rows={[{ key: 'a', name: 'A', value: 1 }]} />);
   expect(screen.getByText('A')).toBeInTheDocument();

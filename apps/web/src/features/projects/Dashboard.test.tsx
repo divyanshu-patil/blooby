@@ -13,7 +13,7 @@ vi.mock('@blooby/studio', async () => {
   return { ...actual, projectsApi: { list, create, update, duplicate, remove, getData } };
 });
 
-const { Dashboard } = await import('./Dashboard');
+const { Dashboard, Examples } = await import('./Dashboard');
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'p1', name: 'My mascot', visibility: 'private', thumbnailUrl: null,
@@ -204,4 +204,40 @@ it('renames with Enter, and not with an empty name', async () => {
   await userEvent.clear(again);
   await userEvent.type(again, '{Enter}');
   expect(update).toHaveBeenCalledTimes(1);
+});
+
+it('starts a puppet on an empty stage, by picking it or by double-clicking', async () => {
+  const onOpen = vi.fn();
+  render(<Dashboard onOpen={onOpen} />);
+  await screen.findByText('My mascot');
+  await userEvent.click(screen.getByRole('button', { name: /new project/i }));
+  await userEvent.click(await screen.findByRole('radio', { name: 'Blooby Puppet' }));
+  await userEvent.click(screen.getByRole('button', { name: /create project/i }));
+  await waitFor(() => expect(create).toHaveBeenCalledWith({ name: 'Untitled', project: { puppet: 'puppet "Untitled" 480\n' } }));
+  await userEvent.click(screen.getByRole('button', { name: /new project/i }));
+  await userEvent.dblClick(await screen.findByRole('radio', { name: 'Blooby Classic' }));
+  await waitFor(() => expect(create).toHaveBeenLastCalledWith({ name: 'Untitled' }));
+  expect(create).toHaveBeenCalledTimes(2);
+});
+
+it('opens one example at a time, and says why it could not', async () => {
+  const onOpen = vi.fn();
+  create.mockRejectedValueOnce(new Error('no room')).mockRejectedValueOnce('x');
+  render(<Examples onOpen={onOpen} />);
+  const pip = () => screen.getByRole('button', { name: /^Pip/ });
+  await userEvent.click(pip());
+  expect(await screen.findByRole('alert')).toHaveTextContent('no room');
+  await userEvent.click(pip());
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Could not open the example.'));
+  await userEvent.click(pip());
+  await waitFor(() => expect(onOpen).toHaveBeenCalledWith('new'));
+});
+
+it('makes one project however often Enter is pressed', async () => {
+  create.mockReturnValue(new Promise(() => {}));
+  render(<Dashboard onOpen={() => {}} />);
+  await screen.findByText('My mascot');
+  await userEvent.click(screen.getByRole('button', { name: /new project/i }));
+  await userEvent.type(await screen.findByLabelText(/project name/i), '{Enter}{Enter}');
+  expect(create).toHaveBeenCalledTimes(1);
 });

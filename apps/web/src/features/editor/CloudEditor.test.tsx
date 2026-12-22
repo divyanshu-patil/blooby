@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
@@ -65,6 +65,12 @@ it('says what it is opening rather than showing a blank screen', () => {
   getData.mockReturnValue(new Promise(() => {}));
   render(<CloudEditor projectId="p1" onExit={() => {}} />, { wrapper: MemoryRouter });
   expect(screen.getByText(/opening/i)).toBeInTheDocument();
+  const bar = screen.getByRole('progressbar');
+  expect(bar).toHaveAttribute('aria-valuenow', '0');
+  act(() => getData.mock.calls[0][1](0.6));
+  expect(bar).toHaveAttribute('aria-valuenow', '57');
+  cleanup();
+  expect(() => getData.mock.calls[0][1](0.8)).not.toThrow(); // still downloading after you left
 });
 
 it('loads the project and hands the editor its version', async () => {
@@ -117,7 +123,7 @@ it('loads the other project when the id changes', async () => {
   const { rerender } = render(<CloudEditor projectId="p1" onExit={() => {}} />, { wrapper: MemoryRouter });
   await screen.findByTestId('editor');
   rerender(<CloudEditor projectId="p2" onExit={() => {}} />);
-  await waitFor(() => expect(getData).toHaveBeenCalledWith('p2'));
+  await waitFor(() => expect(getData).toHaveBeenCalledWith('p2', expect.any(Function)));
 });
 
 it('opens someone else’s view-only project without saving, and offers a copy', async () => {

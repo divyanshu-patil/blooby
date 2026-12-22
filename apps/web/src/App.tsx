@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import {
-  Avatar, EmptyState, Icon, LegalPage, Shell, Splashscreen, WhatsNewButton, auth, authApi, configureWhatsNew, startTour, startTourWhenReady,
+  Avatar, EmptyState, Icon, LegalPage, Opening, Shell, Splashscreen, WhatsNewButton, auth, authApi, configureWhatsNew, startTour, startTourWhenReady,
   usePageViews, useSession,
   type DriveStep, type NavGroup, type SessionUser,
 } from '@blooby/studio';
 import { AuthScreen } from './features/auth/AuthScreen';
-import { Dashboard } from './features/projects/Dashboard';
+import { Dashboard, Examples } from './features/projects/Dashboard';
 import { Community } from './features/community/Community';
 import { CloudEditor } from './features/editor/CloudEditor';
 import { Connect, PENDING_CONNECT } from './features/connect/Connect';
@@ -16,6 +16,7 @@ import { Landing } from './features/landing/Landing';
 const NAV: NavGroup[] = [
   { items: [
     { id: '/projects', label: 'Projects', glyph: '◳', icon: 'grid4' },
+    { id: '/examples', label: 'Examples', glyph: '◐', icon: 'mascot' },
     { id: '/library', label: 'Library', glyph: '◈', icon: 'book' },
     { id: '/ai', label: 'AI apps', glyph: '✳', icon: 'sparkle' },
   ] },
@@ -25,8 +26,9 @@ const NAV: NavGroup[] = [
  *  back to someone teaches them nothing. */
 const WEB_TOUR: DriveStep[] = [
   { popover: { title: 'Welcome to blooby', description: 'A quick tour of where things live. You can skip it — press Escape or click outside at any point.' } },
-  { element: '[data-tour="new-project"]', popover: { title: 'Start a project', description: 'Every project is a mascot plus its timeline. It saves to the cloud as you work, so you can pick it up on another machine.' } },
+  { element: '[data-tour="new-project"]', popover: { title: 'Start a project', description: 'Two kinds: <b>Blooby Classic</b>, the round mascot with ready-made animations, and <b>Blooby Puppet</b>, a character of your own made of layers that each move by a rule. Both save as you work.' } },
   { element: '[data-tour="/projects"]', popover: { title: 'Your projects', description: 'Everything you have made, most recently edited first. Rename, duplicate, make public or delete from the ⋯ menu on each card.' } },
+  { element: '[data-tour="/examples"]', popover: { title: 'Examples', description: 'Finished puppets, alive. Open one and you get a copy to take apart: the quickest way to see how something is done.' } },
   { element: '[data-tour="/library"]', popover: { title: 'The library', description: 'Ready-made presets and expressions — built-in, official, and published by other people. Add one to drop its animation straight into your project.' } },
   { element: '[data-tour="search"]', popover: { title: 'Find things fast', description: 'Search filters projects by name as you type.' } },
   { element: '[data-tour="/ai"]', popover: { title: 'AI apps', description: 'Connect Claude, ChatGPT or Cursor and ask them to animate for you — they use the same tools as the editor, and you approve what they may do.' } },
@@ -62,7 +64,7 @@ export function App() {
   const splash = !splashDone ? <Splashscreen onDone={() => setSplashDone(true)} /> : null;
 
   if (!ready) {
-    return <>{splash}<main className="auth"><p className="state-note">Loading…</p></main></>;
+    return <>{splash}<main className="app-opening"><Opening label="Just a moment…" tip={false} /></main></>;
   }
 
   return (
@@ -86,6 +88,7 @@ export function App() {
 
           <Route element={<AppShell user={user!} tourReady={splashDone} />}>
             <Route path="/projects" element={<ProjectsRoute />} />
+            <Route path="/examples" element={<ExamplesRoute />} />
             <Route path="/library" element={<Community />} />
             <Route path="/ai" element={<AiClients />} />
           </Route>
@@ -126,7 +129,7 @@ function AppShell({ user, tourReady }: { user: SessionUser; tourReady: boolean }
       nav={NAV}
       // the URL is the source of truth for which section is active, so a deep link,
       // a refresh and the back button all highlight the right thing
-      active={NAV[0].items.find((i) => pathname.startsWith(i.id))?.id ?? '/projects'}
+      active={NAV[0].items.find((i) => pathname.startsWith(i.id))!.id}
       onNavigate={(id) => navigate(id)}
       footer={
         <div className="who">
@@ -147,6 +150,11 @@ function AppShell({ user, tourReady }: { user: SessionUser; tourReady: boolean }
 function ProjectsRoute() {
   const navigate = useNavigate();
   return <Dashboard onOpen={(id) => navigate(`/projects/${id}`)} />;
+}
+
+function ExamplesRoute() {
+  const navigate = useNavigate();
+  return <Examples onOpen={(id) => navigate(`/projects/${id}`)} />;
 }
 
 function EditorRoute() {

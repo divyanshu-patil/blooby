@@ -264,8 +264,7 @@ function useInView<T extends Element>() {
   const ref = useRef<T>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const el = ref.current!;
     const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { rootMargin: '160px' });
     io.observe(el);
     return () => io.disconnect();
@@ -275,15 +274,14 @@ function useInView<T extends Element>() {
 
 function Live({ preset }: { preset: Preset | undefined }) {
   const [ref, seen] = useInView<HTMLDivElement>();
-  return <div ref={ref} className="lp-live">{seen && preset && <AssetPreview kind="preset" data={preset} className="lp-svg" />}</div>;
+  return <div ref={ref} className="lp-live">{seen && <AssetPreview kind="preset" data={preset} className="lp-svg" />}</div>;
 }
 
 /** A recording of the real editor; plays only while visible. */
 function Clip({ name }: { name: string }) {
   const [ref, seen] = useInView<HTMLVideoElement>();
   useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
+    const v = ref.current!;
     if (seen) void v.play().catch(() => { /* autoplay refused: the poster stays */ });
     else v.pause();
   }, [seen, ref]);

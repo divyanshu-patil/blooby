@@ -75,3 +75,83 @@ it('explains a failed Gmail link coming back from Google', async () => {
   at('/emails?gmail=error&reason=access_denied');
   expect(await screen.findByText('Google sign-in was cancelled.')).toBeInTheDocument();
 });
+
+const write = async () => {
+  await userEvent.type(await screen.findByTitle('Subject line'), 'News');
+  await userEvent.type(screen.getByTitle(/plain text; a blank line/i), 'Body');
+};
+
+it('goes to Google to link, and drops the old outcome from the address first', async () => {
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign });
+  mail.mockResolvedValue({ ...linked, account: null, recipients: null });
+  connectGmail.mockResolvedValue({ url: 'https://accounts.google.com/x' });
+  at('/emails?gmail=error&reason=unheard_of');
+  expect(await screen.findByText('Linking Gmail did not work.')).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: /link gmail/i }));
+  await waitFor(() => expect(assign).toHaveBeenCalledWith('https://accounts.google.com/x'));
+  expect(screen.queryByText('Linking Gmail did not work.')).not.toBeInTheDocument();
+  vi.unstubAllGlobals();
+});
+
+it('unlinks, and names a refusal that is not an Error', async () => {
+  mail.mockResolvedValue({ ...linked, recipients: 1 });
+  disconnectGmail.mockResolvedValueOnce(undefined).mockRejectedValueOnce('x');
+  at('/emails?gmail=connected');
+  expect(await screen.findByText('Gmail linked.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Send to 1 person' })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /unlink gmail/i }));
+  await waitFor(() => expect(mail).toHaveBeenCalledTimes(2));
+  await userEvent.click(await screen.findByRole('button', { name: /unlink gmail/i }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('That did not work.');
+});
+
+it('sends a test only to you, and says when it did not arrive', async () => {
+  sendMail
+    .mockResolvedValueOnce({ sent: 1, failed: [], halted: null, next: null })
+    .mockResolvedValueOnce({ sent: 0, failed: [{ email: 'ann@gmail.com', error: 'Mailbox full' }], halted: null, next: null })
+    .mockResolvedValueOnce({ sent: 0, failed: [], halted: 'Quota', next: null });
+  at();
+  await write();
+  const go = () => userEvent.click(screen.getByRole('button', { name: /send me a test/i }));
+  await go();
+  expect(await screen.findByRole('status')).toHaveTextContent('Test sent to ann@gmail.com.');
+  expect(sendMail).toHaveBeenCalledWith({ subject: 'News', body: 'Body', test: true });
+  await go();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mailbox full');
+  await go();
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Quota'));
+});
+
+it('can be called off at the last question, and lists who it could not reach', async () => {
+  mail.mockResolvedValue({ ...linked, recipients: 1 });
+  sendMail.mockResolvedValueOnce({ sent: 1, failed: [{ email: 'bo@x.io', error: 'No such user' }], halted: null, next: null });
+  at();
+  await write();
+  const open = () => userEvent.click(screen.getByRole('button', { name: /send to 1 person/i }));
+  await open();
+  await userEvent.click(screen.getByRole('button', { name: /cancel/i }));
+  await open();
+  await userEvent.keyboard('{Escape}');
+  expect(sendMail).not.toHaveBeenCalled();
+  await open();
+  await userEvent.click(screen.getByRole('button', { name: /^send$/i }));
+  expect(await screen.findByRole('status')).toHaveTextContent('Sent to 1 person, 1 failed.');
+  expect(screen.getByText('bo@x.io — No such user')).toBeInTheDocument();
+});
+
+it('offers a retry when the page will not load, and explains a link that came back with no reason', async () => {
+  mail.mockRejectedValueOnce(new Error('offline'));
+  at('/emails?gmail=error');
+  expect(await screen.findByText('offline')).toBeInTheDocument();
+  expect(screen.getByText('Linking Gmail did not work.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
+  expect(await screen.findByTitle('Subject line')).toBeInTheDocument();
+});
+
+it('starts the brief from a release', async () => {
+  at();
+  const pick = await screen.findByTitle(/fill the brief/i) as HTMLSelectElement;
+  await userEvent.selectOptions(pick, pick.options[1]!.value);
+  expect((screen.getByTitle('What the email should say') as HTMLTextAreaElement).value).toMatch(/^What's new on blooby — /);
+});

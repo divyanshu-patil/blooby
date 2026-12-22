@@ -60,8 +60,8 @@ export function Mail() {
   });
 
   const fromRelease = (version: string) => {
-    const r = RELEASES.find((x) => x.version === version);
-    if (r) setBrief(`What's new on blooby — ${r.title} (${r.date})\n\n${r.items.map((i) => `- ${i.title}: ${i.body}`).join('\n')}`);
+    const r = RELEASES.find((x) => x.version === version)!;
+    setBrief(`What's new on blooby — ${r.title} (${r.date})\n\n${r.items.map((i) => `- ${i.title}: ${i.body}`).join('\n')}`);
   };
 
   const ready = !!subject.trim() && !!body.trim();
@@ -138,7 +138,7 @@ export function Mail() {
                       {busy === 'test' ? 'Sending…' : 'Send me a test'}
                     </button>
                     <button className="btn primary" disabled={!!busy || !ready || !data.recipients} onClick={() => setConfirm(true)} title="Send to everyone who hasn't unsubscribed">
-                      {busy === 'send' ? `Sending… ${progress?.sent ?? 0} of ${data.recipients}` : `Send to ${data.recipients} ${data.recipients === 1 ? 'person' : 'people'}`}
+                      {busy === 'send' ? `Sending… ${progress!.sent} of ${data.recipients}` : `Send to ${data.recipients} ${data.recipients === 1 ? 'person' : 'people'}`}
                     </button>
                   </div>
                   {progress && progress.failed.length > 0 && (

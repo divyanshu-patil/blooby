@@ -30,7 +30,7 @@ beforeEach(() => { useSession.mockReset(); signOut.mockReset(); h.signInWithGoog
 it('waits rather than flashing the sign-in screen before the session resolves', () => {
   useSession.mockReturnValue({ user: null, ready: false, isAdmin: false });
   at('/dashboard');
-  expect(screen.getByText(/loading/i)).toBeInTheDocument();
+  expect(screen.getByText(/just a moment/i)).toBeInTheDocument();
   expect(screen.queryByText(/sign in/i)).not.toBeInTheDocument();
 });
 
