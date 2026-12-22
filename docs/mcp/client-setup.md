@@ -1,6 +1,6 @@
 # Connecting an AI app
 
-Everything starts from **your Blooby MCP link**, shown in the editor's **MCP** tab and on the dashboard's **AI apps** page. It is the API's public address plus `/mcp`, e.g. `https://api.blooby.app/mcp`.
+Everything starts from **your Blooby MCP link**, shown in the editor's **MCP** tab and on the dashboard's **AI apps** page. It is the API's public address plus `/mcp`, e.g. `https://blooby-opal.vercel.app/mcp`.
 
 The link carries no secret. The app authenticates with OAuth: it opens a Blooby page, you approve, and it receives its own scoped key. Your Blooby password and session are never given to it.
 
@@ -21,7 +21,7 @@ The link carries no secret. The app authenticates with OAuth: it opens a Blooby 
 ## Claude Code
 
 ```sh
-claude mcp add --transport http blooby https://api.blooby.app/mcp
+claude mcp add --transport http blooby https://blooby-opal.vercel.app/mcp
 ```
 
 Then run `/mcp`, choose **blooby** → **Authenticate**, approve in the browser.
@@ -31,7 +31,7 @@ Then run `/mcp`, choose **blooby** → **Authenticate**, approve in the browser.
 `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a repo):
 
 ```json
-{ "mcpServers": { "blooby": { "url": "https://api.blooby.app/mcp" } } }
+{ "mcpServers": { "blooby": { "url": "https://blooby-opal.vercel.app/mcp" } } }
 ```
 
 Cursor shows *Needs login* — click it and approve.
@@ -42,7 +42,7 @@ Cursor shows *Needs login* — click it and approve.
 
 ```toml
 [mcp_servers.blooby]
-url = "https://api.blooby.app/mcp"
+url = "https://blooby-opal.vercel.app/mcp"
 bearer_token_env_var = "BLOOBY_TOKEN"
 ```
 
@@ -52,7 +52,7 @@ Create a personal token in the MCP tab and `export BLOOBY_TOKEN=blb_pat_…`.
 
 - **Streamable HTTP + OAuth** clients need only the URL. Discovery is standard: a 401 from `/mcp` carries `WWW-Authenticate: Bearer resource_metadata=…/.well-known/oauth-protected-resource/mcp`, which points at `/.well-known/oauth-authorization-server` (dynamic client registration, PKCE S256).
 - **Personal token** clients send `Authorization: Bearer blb_pat_…`. Create one in the MCP tab; it is shown once.
-- **stdio-only** clients bridge with `npx mcp-remote https://api.blooby.app/mcp --header "Authorization: Bearer $BLOOBY_TOKEN"`.
+- **stdio-only** clients bridge with `npx mcp-remote https://blooby-opal.vercel.app/mcp --header "Authorization: Bearer $BLOOBY_TOKEN"`.
 
 ### From your own code (TypeScript SDK)
 
@@ -61,7 +61,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const client = new Client({ name: 'my-agent', version: '1.0.0' });
-await client.connect(new StreamableHTTPClientTransport(new URL('https://api.blooby.app/mcp'), {
+await client.connect(new StreamableHTTPClientTransport(new URL('https://blooby-opal.vercel.app/mcp'), {
   requestInit: { headers: { Authorization: `Bearer ${process.env.BLOOBY_TOKEN}` } },
 }));
 await client.callTool({ name: 'project_create', arguments: { name: 'From my agent' } });
