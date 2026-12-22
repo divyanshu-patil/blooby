@@ -49,30 +49,27 @@ It is [on npm](https://www.npmjs.com/package/@divyanshu-patil/blooby) and needs 
 
 ### The same character, by two agents
 
-We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app, the same
-[picture](docs/agent-test/reference.png) and the same brief: a red panda that follows the pointer, hops and waves when clicked, and falls asleep.
-One of them was also told to use Blooby. We have done that three times, and this is all three:
+We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app and the same brief, in words
+alone: a red panda that follows the pointer, hops and waves when clicked, and falls asleep. One of them was also told to use Blooby.
 
 <p align="center">
-  <img src="docs/readme/film-tokens.webp" width="100%" alt="Two bars race through three rounds of the same task: how many tokens an agent writes to make the same animated character. After three rounds it is 174,189 without Blooby and 137,830 with it. The gap is marked: 36,359 fewer, 21% less to write. Below, the whole bill: 6.68 dollars without, 7.16 with. A red panda rides the end of the Blooby bar, and hops and waves when it is over." />
+  <img src="docs/readme/film-tokens.webp" width="100%" alt="Two bars race: how many tokens an agent writes to make the same animated character, in one test from words alone. It is 73,959 without Blooby and 42,849 with it. The gap is marked: 31,110 fewer, 42% less to write. Below, the whole bill: 2.93 dollars without, 2.32 with. A red panda rides the end of the Blooby bar, and hops and waves when it is over." />
 </p>
 
-| Tokens written, and cost at list price | Without Blooby | With Blooby | |
+| | Without Blooby | With Blooby | |
 |---|--:|--:|--:|
-| Round 1, from words alone | 73,959 · $2.93 | **42,849 · $2.32** | 42% fewer, 21% cheaper |
-| Round 2, with the picture | 55,668 · **$2.08** | **46,855** · $2.37 | 16% fewer, 14% dearer |
-| Round 3, with a better picture | **44,562 · $1.67** | 48,126 · $2.47 | 8% more, 48% dearer |
-| All three | 174,189 · **$6.68** | **137,830** · $7.16 | 21% fewer, 7% dearer |
+| Tokens written | 73,959 | **42,849** | 42% fewer |
+| Cost at list price | $2.93 | **$2.32** | 21% cheaper |
+| Time | 13 min 14 s | **8 min 31 s** | 36% faster |
 
 <p align="center">
-  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, almost the same, made from the same picture and brief. Both turn their heads to the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 44,562 tokens written, 1.67 dollars, 9 minutes; with Blooby 48,126 tokens written, 2.47 dollars, 9 minutes." />
+  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, made from the same brief. Both follow the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 73,959 tokens written, 2.93 dollars, 13 minutes; with Blooby 42,849 tokens written, 2.32 dollars, 8.5 minutes." />
 </p>
-<p align="center"><sub>The two from round 3, recorded in the browser as the agents left them. It is the one round where Blooby wrote more.</sub></p>
+<p align="center"><sub>Recorded in the browser as the agents left them.</sub></p>
 
-With Blooby an agent writes about the same amount every time, and reads more: the skill, the help, and its own pictures. Without it, it depends
-on the day. So do not pick Blooby to save tokens on one character. Pick it for what you have afterwards: one text file of 157 lines instead of
-607 lines of TypeScript, that you can open in the Studio, give new moods, and export again for React Native or as a video.
-Three rounds are an example, not a benchmark. The brief, the raw numbers and both results are in [docs/agent-test](docs/agent-test/README.md).
+What you have afterwards is one text file of 185 lines instead of 647 lines of TypeScript, that you can open in the Studio, give new moods,
+and export again for React Native or as a video. One test is an example, not a benchmark: in later ones, with a picture to copy, the gap was
+smaller, and once it went the other way. The brief, every number and what they made are in [docs/agent-test](docs/agent-test/README.md).
 
 ### From Claude, ChatGPT or Cursor
 

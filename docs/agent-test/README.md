@@ -5,7 +5,8 @@ empty Vite + React app with the same [camera](shot.mjs) to look at the running p
 [picture](reference.png) of how he should look. One also had
 Blooby installed (from a build of this repo, then `npx blooby init`), and one more line: *"Use the Blooby CLI to make him: npx blooby."*
 
-This is the third round, the one in the recording and in the folders here:
+This is the third round, whose pandas are in `with` and `without` here. The first one, in the README's film and recording, is in [round-1](round-1);
+all three are [below](#all-three-rounds).
 
 | | Without Blooby | With Blooby |
 |---|--:|--:|
@@ -41,9 +42,10 @@ These are the numbers Claude Code printed at the end of each session (`claude -p
 Each round had a newer Blooby, because each showed us what was wrong with it. After the first, whose panda had stiff arms and jagged cheeks,
 Blooby got soft limbs and rounder corners. After the second, whose panda squashed his eyes flat, waved with an arm too long and hardly turned his head,
 eyes curve shut as one shape, `critique` says when an arm is too long, and the head follows the eyes to the pointer. So these are not three
-measurements of one thing. [tokens.json](tokens.json) is what the film in the README is drawn from.
+measurements of one thing. The film in the README is drawn from the first entry of [tokens.json](tokens.json).
 
 What they made: [without](without), [with](with) (the `.bloobypuppet` is all of him; `Panda.tsx` is exported from it).
+Round 1, whose brief had no picture: [without](round-1/without), [with](round-1/with).
 
 ## The brief
 
