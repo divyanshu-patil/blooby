@@ -48,6 +48,8 @@ export interface Shape {
   words?: string; font?: string; weight?: number; gap?: number;
   /** a hose: the part it reaches to, the point on it, how long it is, and which way it bends */
   target?: string; tx?: number; ty?: number; length?: number; side?: number;
+  /** how thick it is where it starts and where it ends (then it has a fill, not a line), and 0–1 how much it turns at the elbow */
+  thick?: [number, number]; elbow?: number;
 }
 
 /** What each shape can be tuned by — the inspector's rows, the parser's keys and the docs. */
@@ -67,7 +69,7 @@ export const SHAPES: Record<ShapeKind, { label: string; params: (keyof Shape)[];
   text: { label: 'Words', params: ['weight', 'gap'], help: '"Hi!" 48 font="Baloo 2" weight=700 gap=px: words 48px tall in any Google font, drawn as outlines, so no app needs the font. \\n is a new line', init: { words: 'Hi!', weight: 600 } },
   pen: { label: 'Pen', params: ['nodes', 'open'], help: 'your own points: x,y a corner · x,y:12 a corner of radius 12 · x,y~ a smooth point · x,y~hx,hy its handle' },
   path: { label: 'Path', params: ['d'], help: 'SVG path data in px from the middle' },
-  hose: { label: 'Hose', params: ['target', 'length', 'side'], help: 'a bendy arm or leg from here to another part, always the same length', init: { length: 90, side: 1 } },
+  hose: { label: 'Hose', params: ['target', 'length', 'side', 'elbow'], help: 'a soft arm or leg from here to another part, always the same length. thick=34,24 is how thick at each end, with a fill; elbow=0..1 how much it turns in the middle; side=-1 bends the other way, side=2 like a left arm (elbow out while it hangs, down when the hand is up), -2 a right one', init: { length: 90, side: 1 } },
 };
 
 const f = (v: number) => String(Math.round(v * 100) / 100 || 0);
@@ -87,21 +89,38 @@ export function handles(nodes: Node[], i: number, closed = true): { in: [number,
   return { in: one(-1), out: one(1) };
 }
 
-/** Nodes → an outline. Radii are true circles, and give way to each other on a short side as they do in Figma. */
+type Cubic = number[];
+const point = (c: Cubic, t: number): [number, number] => { const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [0, 1].map((a) => k[0] * c[a] + k[1] * c[2 + a] + k[2] * c[4 + a] + k[3] * c[6 + a]) as [number, number]; };
+/** what is left of a curve from one place on it to another */
+function between(c: Cubic, t0: number, t1: number): Cubic {
+  const slope = (t: number) => { const u = 1 - t; return [0, 1].map((a) => u * u * (c[2 + a] - c[a]) + 2 * u * t * (c[4 + a] - c[2 + a]) + t * t * (c[6 + a] - c[4 + a])); };
+  const a = point(c, t0), b = point(c, t1), k = t1 - t0, da = slope(t0), db = slope(t1);
+  return [...a, a[0] + da[0] * k, a[1] + da[1] * k, b[0] - db[0] * k, b[1] - db[1] * k, ...b];
+}
+const STEPS = 32;
+const lengthOf = (c: Cubic) => { let l = 0, [px, py] = c; for (let i = 1; i <= STEPS; i++) { const [x, y] = point(c, i / STEPS); l += Math.hypot(x - px, y - py); px = x; py = y; } return l; };
+/** where on a curve it is so far along */
+const along = (c: Cubic, far: number) => { let l = 0, [px, py] = c; for (let i = 1; i <= STEPS; i++) { const [x, y] = point(c, i / STEPS), s = Math.hypot(x - px, y - py); if (l + s >= far) return (i - 1 + (far - l) / (s || 1)) / STEPS; l += s; px = x; py = y; } return 1; };
+
+/** Nodes → an outline. Radii are true circles, and give way to each other on a short side as they do in Figma. A corner may have a curve on either side. */
 export function nodesToPath(nodes: Node[], closed = true, smoothing = 0): string {
   const n = nodes.length;
   if (n < 2) return '';
   const at = (i: number) => nodes[((i % n) + n) % n];
   const curved = (p: Node) => !!(p.smooth || p.in || p.out);
   const handle = (i: number, way: 1 | -1) => handles(nodes, i, closed)[way > 0 ? 'out' : 'in'];
+  /** the side that leaves point i, when it is a curve */
+  const side = (i: number): Cubic | null => { const a = at(i), b = at(i + 1); if (!curved(a) && !curved(b)) return null; const o = handle(((i % n) + n) % n, 1), h = handle((((i + 1) % n) + n) % n, -1); return [a.x, a.y, a.x + o[0], a.y + o[1], b.x + h[0], b.y + h[1], b.x, b.y]; };
   // how far along each side a corner starts to turn
   const cut = nodes.map((p, i) => {
-    if (!p.r || curved(p) || (!closed && (i === 0 || i === n - 1)) || curved(at(i - 1)) || curved(at(i + 1))) return null;
-    const [ax, ay] = sub(at(i - 1), p), [bx, by] = sub(at(i + 1), p), la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
-    if (!la || !lb) return null;
-    const turn = Math.acos(Math.min(1, Math.max(-1, (ax * bx + ay * by) / (la * lb))));
+    if (!p.r || curved(p) || (!closed && (i === 0 || i === n - 1))) return null;
+    // towards the points on either side: straight there, or the way a curve sets off
+    const from = side(i - 1), on = side(i), way = (c: Cubic | null, q: Node, k: number[]): [number, number] => { if (c) for (const j of k) { const v: [number, number] = [c[j] - p.x, c[j + 1] - p.y]; if (Math.hypot(...v) > 0.01) return v; } return sub(q, p); };
+    const [ax, ay] = way(from, at(i - 1), [4, 2]), [bx, by] = way(on, at(i + 1), [2, 4]), na = Math.hypot(ax, ay), nb = Math.hypot(bx, by), la = from ? lengthOf(from) : na, lb = on ? lengthOf(on) : nb;
+    if (!na || !nb) return null;
+    const turn = Math.acos(Math.min(1, Math.max(-1, (ax * bx + ay * by) / (na * nb))));
     if (turn < 0.02 || turn > Math.PI - 0.02) return null;
-    return { t: (p.r / Math.tan(turn / 2)) * (1 + 0.6 * smoothing), turn, la, lb, a: [ax / la, ay / la], b: [bx / lb, by / lb] };
+    return { t: (p.r / Math.tan(turn / 2)) * (1 + 0.6 * smoothing), turn, la, lb, a: [ax / na, ay / na], b: [bx / nb, by / nb] };
   });
   const fit = cut.map((c, i) => {
     if (!c) return 0;
@@ -110,29 +129,24 @@ export function nodesToPath(nodes: Node[], closed = true, smoothing = 0): string
   });
   let d = '';
   const go = (x: number, y: number) => { d += d ? ` L ${P(x, y)}` : `M ${P(x, y)}`; };
+  // the curved sides, each as much of it as its corners leave
+  const left = nodes.map((_, i) => { const c = side(i); return c && between(c, fit[i] ? along(c, fit[i]) : 0, fit[(i + 1) % n] ? 1 - along([...c.slice(6), ...c.slice(4, 6), ...c.slice(2, 4), ...c.slice(0, 2)], fit[(i + 1) % n]) : 1); });
+  const curve = (c: Cubic) => { d += ` C ${P(c[2], c[3])} ${P(c[4], c[5])} ${P(c[6], c[7])}`; };
   for (let i = 0; i < n; i++) {
     const p = at(i), c = cut[i], t = fit[i];
-    const back = i > 0 ? at(i - 1) : undefined;
+    const come = left[(i - 1 + n) % n], on = left[i];
     // the side coming in
-    if (back && (curved(back) || curved(p))) {
-      const [ox, oy] = handle(i - 1, 1), [ix, iy] = handle(i, -1);
-      d += ` C ${P(back.x + ox, back.y + oy)} ${P(p.x + ix, p.y + iy)} ${P(p.x, p.y)}`;
-      continue;
-    }
-    if (!c || t < 0.01) { go(p.x, p.y); continue; }
+    if (i > 0 && come) curve(come);
+    if (!c || t < 0.01) { if (!(i > 0 && come)) go(p.x, p.y); continue; }
     // the arc: a circle's own handles, reaching a little further along the side when smoothed
     const round = t / (1 + 0.6 * smoothing), h = round * Math.tan(c.turn / 2) * (4 / 3) * Math.tan((Math.PI - c.turn) / 4), k = t - (round - h) * (1 - 0.35 * smoothing);
-    go(p.x + c.a[0] * t, p.y + c.a[1] * t);
-    d += ` C ${P(p.x + c.a[0] * (t - k), p.y + c.a[1] * (t - k))} ${P(p.x + c.b[0] * (t - k), p.y + c.b[1] * (t - k))} ${P(p.x + c.b[0] * t, p.y + c.b[1] * t)}`;
+    // on a curve it leaves the way the curve was going there
+    const end = (q: Cubic | null, first: boolean, w: number[]) => { if (!q) return [p.x + w[0] * t, p.y + w[1] * t, p.x + w[0] * (t - k), p.y + w[1] * (t - k)]; const [x, y, hx, hy] = first ? [q[0], q[1], q[2], q[3]] : [q[6], q[7], q[4], q[5]], l = Math.hypot(hx - x, hy - y); return l < 0.01 ? [x, y, p.x, p.y] : [x, y, x + ((x - hx) / l) * k, y + ((y - hy) / l) * k]; };
+    const A = end(come, false, c.a), B = end(on, true, c.b);
+    if (!(i > 0 && come)) go(A[0], A[1]);
+    d += ` C ${P(A[2], A[3])} ${P(B[2], B[3])} ${P(B[0], B[1])}`;
   }
-  if (closed) {
-    const a = at(n - 1), b = at(0);
-    if (curved(a) || curved(b)) {
-      const [ox, oy] = handle(n - 1, 1), [ix, iy] = handle(0, -1);
-      d += ` C ${P(a.x + ox, a.y + oy)} ${P(b.x + ix, b.y + iy)} ${P(b.x, b.y)}`;
-    }
-    d += ' Z';
-  }
+  if (closed) { const last = left[n - 1]; if (last) curve(last); d += ' Z'; }
   return d;
 }
 

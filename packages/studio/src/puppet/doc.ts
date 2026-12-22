@@ -109,7 +109,7 @@ const PLACE: Record<string, string> = {
   mask: 'a part: only shows inside it (^ is its parent). What is attached to it is masked too', cut: 'a part: shows only outside it', sticker: 'width,colour[,edge]: a border round it and everything on it', twin: 'a name: the same again on the other side, with everything on it', on: 'for a pin: the part it stays put on, so the outline stretches from there', hidden: 'not drawn',
 };
 export const PART_KEYS = { ...PLACE, ...Object.fromEntries(Object.entries(RULES).map(([k, r]) => [k, `${r.usage}: ${r.help}`])) } as Record<string, string>;
-const SHAPE_KEYS = ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'flip', 'open', 'reach', 'length', 'side', 'font', 'weight', 'gap'];
+const SHAPE_KEYS = ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'flip', 'open', 'reach', 'length', 'side', 'thick', 'elbow', 'font', 'weight', 'gap'];
 export const EASES = ['linear', 'in', 'out', 'io', 'back', 'hold', 'bounce', 'elastic'];
 export const BLENDS = ['multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'];
 const WORDS = ['puppet', 'colors', 'input', 'blink', 'pointer', 'pose', 'clip', 'layer', 'state', 'on', 'use'];
@@ -185,6 +185,7 @@ function readShape(w: string[]): { shape?: Shape; pin?: true; rest: [string, str
     if (k === 'r') s.r = nums(v, 'r');
     else if (k === 'font') s.font = v;
     else if (k === 'flip' || k === 'open') s[k] = v !== '0' && v !== 'false';
+    else if (k === 'thick') { const n = v.split(',').map((x) => num(x, k)); s.thick = [n[0], n[1] ?? n[0]]; }
     else if (k === 'reach') { const [t, x, y] = v.split(','); s.target = t; if (x) { s.tx = num(x, 'reach'); s.ty = num(y ?? '0', 'reach'); } }
     else s[k as 'n'] = num(v, k);
   }
@@ -474,7 +475,7 @@ export function writeShape(s: Shape): string {
   if (s.kind === 'path') out.push(quoted(s.d ?? ''));
   for (const n of s.kind === 'pen' ? s.nodes ?? [] : []) out.push(writeNode(n));
   if (s.kind === 'hose') out.push(`reach=${list([s.target, ...(s.tx || s.ty ? [s.tx ?? 0, s.ty ?? 0] : [])])}`);
-  for (const k of ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'length', 'side', 'weight', 'gap'] as const) {
+  for (const k of ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'length', 'side', 'thick', 'elbow', 'weight', 'gap'] as const) {
     const v = s[k], d = info.init?.[k] as number | number[] | undefined;
     if (v === undefined || JSON.stringify(v) === JSON.stringify(d) || (v === 0 && d === undefined)) continue;
     if (Array.isArray(v) && v.every((x) => x === 0) && !d) continue;

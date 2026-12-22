@@ -4,7 +4,7 @@
 
 ## 1. A figure with elbows and knees
 
-Two arms, two legs, and a wave, a jump and a walk that already work. Copy it, then dress it: change the shapes, keep the joints.
+Two arms, two legs, and a wave, a jump and a walk that already work. The limbs are soft: one smooth outline from the shoulder to the hand, however it bends. Copy it, then dress it: change the shapes, keep the limbs.
 
 ```bash
 cat > bo.bloobypuppet <<'END'
@@ -14,18 +14,15 @@ colors coat=#5b8def dark=#3f6fd1 skin=#ffd9b8 ink=#2a1508 shoe=#2b2b3d
 
 shadow ellipse 200x18 at=0,262 fill=#000000 o=.12
 bo group pivot=0,250
-  footB group at=-34,232 z=-2
+  footB group at=-34,232 z=1
     shoeB rect 64x32 r=18,18,8,8 at=8,8 fill=shoe
-  footF group at=34,232 z=-1
+  footF group at=34,232 z=2
     shoeF rect 64x32 r=18,18,8,8 at=8,8 fill=shoe
   hips group at=0,64
-    thighB rect 38x98 r=19 at=-32,74 pivot=0,-32 fill=dark z=-2
-      shinB rect 34x90 r=17 at=0,62 pivot=0,-30 fill=dark ik=footB
-    thighF rect 38x98 r=19 at=32,74 pivot=0,-32 fill=coat z=-1
-      shinF rect 34x90 r=17 at=0,62 pivot=0,-30 fill=coat ik=footF
-    armL rect 36x92 r=18 at=-76,-28 pivot=0,-30 fill=dark z=-1 twin=armR
-      foreL rect 32x90 r=16 at=0,59 pivot=0,-29 fill=dark ik=handL
-    handL ellipse 40 at=-96,56 fill=skin z=-1 twin=handR
+    legB hose reach=footB length=127 thick=46,36 elbow=.6 side=-1 at=-32,40 fill=dark z=-2
+    legF hose reach=footF length=127 thick=46,36 elbow=.6 side=-1 at=32,40 fill=coat z=-1
+    armL hose reach=handL length=124 thick=40,30 elbow=.5 side=2 at=-66,-58 fill=dark z=-1 twin=armR
+    handL ellipse 36 at=-96,56 fill=skin z=-1 twin=handR
     body rect 168x196 r=78,78,60,60 fill=coat
     head group at=0,-150 pivot=0,70 look=4,3 lag=220,15,12
       skull ellipse 190x176 fill=skin
@@ -43,7 +40,7 @@ clip breathe 2600 loop
   hips.y=0@0,3@1300,0@2600
   hand*.y=0@0,4@1400,0@2600
 clip wave 1800
-  handR.x=0@0,-6@90,66@260/out,34@420/out,82@600,30@780,82@960,30@1140,60@1300,0@1640
+  handR.x=0@0,-6@90,66@260/out,28@420/out,62@600,24@780,62@960,24@1140,56@1300,0@1640
   handR.y=0@0,10@90,-120@260/out,-196@420/out,-184@600,-196@780,-184@960,-196@1140,-120@1320,0@1640
   handR.rot=0@0,16@420,-14@780,16@960,-14@1140,0@1500
   hips.y=0@0,6@110/out,-3@380,0@900,0@1800
@@ -85,7 +82,10 @@ npx blooby look bo.bloobypuppet 0..1.8s/200ms --do "wave@10ms" -o wave.png
 
 ## 2. Joints
 - **A pivot is where the limb meets the body, just inside it.** Turn a limb there with `rot`. Do not slide it with x and y: it comes off. If a wing or an arm looks detached in some pose, the pivot is wrong, not the angle.
-- **One piece or two?** Wings, flippers, ears and stubby arms are one shape that turns. An arm that waves or holds, a leg that walks: two bones and `ik`. A `hose` is for soft limbs; on a robot it reads as a tube.
+- **Which kind of limb?** Animals, people, toys: a soft one, `armL hose reach=handL length=124 thick=40,30 elbow=.5 side=2 at=<shoulder> fill=dark`. Robots, tools, anything hard: two bones and `ik`, and let the joint show. Wings, flippers and ears: one shape that turns.
+- **A soft limb:** `thick` is its width at the shoulder and at the wrist, `elbow` how much it turns in the middle (0 rubber, 1 an arm), `side` which way it bends. `side=2` is an arm on the left of the picture, `-2` on the right: the elbow is out while it hangs and drops when the hand comes up. A leg takes `1` or `-1`, the way its knee points; a `twin` turns it round. Move only the hand or the foot. Two rects laid end to end on an animal look broken at the elbow: do not.
+- **Length:** at rest the hand is 85 to 95% of the length away, so the limb is nearly straight. In a wave the hand comes up beside the head and the elbow stays low, near the ribs. An upper arm that points sideways looks like a robot.
+- **Proportions:** the wrist is a fifth to a quarter of the length. The hand is at most 1.2 times as wide as the wrist, the same colour or a clear glove. Short legs are fine, but they are hoses too: from inside the body down to a foot of its own, so they bend when it crouches and trail when it hops. Lower the body, never the feet.
 - **Two bones:** upper `rect 36x92 pivot=0,-30`, lower one step deeper `at=0,59 pivot=0,-29 ik=hand`, and `hand` beside the upper bone, never under it. At rest the hand sits at 85 to 95% of the full length, so the bend has a side. `critique` says when it is too short.
 - **Which way it bends:** `ik=hand` bends to the right of the screen while the limb hangs. Choose it for the moment it is bent most: `ik=handL` for a left arm that will wave, `ik=handL,-1` for one that holds something in front. A `twin` mirrors it.
 - **Knees** bend the way it walks, so both the same way: write each leg out, not as a `twin`.
@@ -121,7 +121,15 @@ npx blooby critique tail.bloobypuppet
 npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 ```
 
-## 3. The numbers
+## 3. Fur, cheeks and faces
+- **Marks stay inside the head.** Cheeks, a muzzle and a blaze go under the head with `mask=^`, drawn past its edge so the head cuts them. A light patch that hangs over the outline looks torn off, and disappears on a light page.
+- **Cheeks are round.** Two or three smooth points and a corner or two out of sight: for a head 240 wide, `cheekL pen -150,10 -98,14~18,0 -70,56~4,22 -40,120 -150,120 fill=cream mask=^ twin=cheekR`. A fur edge is one or two big soft points in the outline of the head (`126,34~4,14`), never a row of small corners.
+- **A fox** is one shape that dips to the nose: `--from streak` has it.
+- **A handle points the way the line goes on.** Going up the left side, `-44,-6~0,-22`. The other way round it makes a spike; `critique` finds those.
+- **Light on light:** if the character and the page are nearly the same colour, darken the patch a little or put it against its own fur.
+- **From a picture:** measure first. Head, body, limbs and tail as parts of the whole height, where the eyes sit, how wide the limbs are. Then draw, look at both at the same size, and fix the biggest difference. Repeat until there is none you would point at.
+
+## 4. The numbers
 
 | | How |
 |---|---|
@@ -138,7 +146,7 @@ npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 | Sad | everything 20% slower and 10 px lower, the head forward, ears down |
 | Pop in | 0 to 1.1 to 1 in 250 to 450 ms; what is on it 60 to 80 ms after it. Leaving is quicker, with a swell of 1.05 first |
 
-## 4. What makes it look alive
+## 5. What makes it look alive
 - **Everything overlaps.** The hips lead, then chest, head, hands, then what hangs. Move their keys 40 to 80 ms apart: if all stop on the same frame, it is a machine.
 - **Paths are curves.** A hand gets from A to B on an arc: put x and y keys at different times, or give one a key in the middle.
 - **Still is never still.** Keep the breathing in every state, also under a pose.
@@ -147,9 +155,9 @@ npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 - **Several characters** are never in step. Start each 100 to 300 ms after the last and give the loops different lengths (2400, 2800, 3100). One leads, the others react to it.
 - **Loops:** end on the picture you began with. For a film of 5 s, use loops of 1000, 1250, 2500 or 5000 ms.
 
-## 5. Check it like an animator
+## 6. Check it like an animator
 1. The silhouette of the biggest pose reads with no face on it.
 2. `look` at 8 to 10 moments of one action in one picture, close together where it is fast: `0ms 90ms 160ms 240ms 330ms`. A bad path hides between two good poses.
-3. Watch the joints in each of them: nothing comes off, no arm crosses the face by accident, no foot slides while it stands.
+3. Go close to every limb at rest and in its biggest pose: `--part armR`, `--part legF`. No corner at the elbow, no ball at the wrist, nothing comes off, no arm crosses the face by accident, no foot slides while it stands.
 4. `--onion` shows the arc. `--values handR,footF` prints it.
 5. Then the change from one state to another, not only the states: `--do "poke@300ms"` with a frame every 60 ms after it.

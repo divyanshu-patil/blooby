@@ -52,26 +52,26 @@ pnpm install && pnpm --filter blooby build
 node packages/cli/dist/blooby.mjs --help
 ```
 
-### What it saves: the same character, by two agents
+### The same character, by two agents
 
 <p align="center">
-  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, made from the same brief. Both follow the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 73,959 tokens written, 2.93 dollars, 13 minutes; with Blooby 42,849 tokens written, 2.32 dollars, 8.5 minutes." />
+  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, nearly the same, made from the same picture and brief. Both follow the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 55,668 tokens written, 2.08 dollars, 10 minutes; with Blooby 46,855 tokens written, 2.37 dollars, 9 minutes." />
 </p>
 <p align="center"><sub>Recorded in the browser, as the agents left them.</sub></p>
 
-We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app and the same brief: a red
-panda that follows the pointer, hops and waves when clicked, and falls asleep. One of them was also told to use Blooby.
+We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app, the same
+[picture](docs/agent-test/reference.png) and the same brief: a red panda that follows the pointer, hops and waves when clicked, and falls asleep. One of them was also told to use Blooby.
 
 | | Without Blooby | With Blooby | |
 |---|--:|--:|--:|
-| Tokens written | 73,959 | **42,849** | 42% fewer |
-| Tokens read, nearly all from cache | 2.02 M | 2.10 M | 4% more |
-| Cost at list price | $2.93 | **$2.32** | 21% less |
-| Time | 13 min 14 s | **8 min 31 s** | 36% less |
-| What you maintain | 647 lines of TypeScript | a 185-line character file, 35 lines of TypeScript | |
+| Tokens written | 55,668 | **46,855** | 16% fewer |
+| Tokens read, nearly all from cache | **1.19 M** | 1.82 M | 54% more |
+| Cost at list price | **$2.08** | $2.37 | 14% more |
+| Time | 9 min 59 s | **9 min 19 s** | 7% less |
+| What you maintain | 679 lines of TypeScript | a 196-line character file, 46 lines of TypeScript | |
 
-Both pandas are good, and both run at 60 frames a second. The difference is what it took, and what you have afterwards: a file you can
-open in the Studio, give new moods, and export again for React Native or as a video. This is one run each, so an example and not a benchmark.
+You get nearly the same panda for about the same money. The difference is what you have afterwards: a file you can open in the Studio,
+give new moods, and export again for React Native or as a video. This is one run each, so an example and not a benchmark.
 The brief, the raw numbers and both results are in [docs/agent-test](docs/agent-test/README.md).
 
 ### From Claude, ChatGPT or Cursor

@@ -1,162 +1,166 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
-import { createRig, type Rig } from './rig';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { Rig, Z_COUNT } from './rig';
+import { BODY, CHEEK, COLOR, LEG, NOSE, SCARF, SCARF_BACK, SCARF_END, SCARF_STRIPE, TAIL, TAIL_BANDS, Z, face } from './shapes';
 
-const FUR = '#c8553d';
-const FUR_DARK = '#8f3626';
-const CREAM = '#fff1dc';
-const BROWN = '#4a2a22';
-const INK = '#26120e';
-const GREEN = '#3fa37a';
-const GREEN_DARK = '#2f8462';
+const MIRROR = 'matrix(-1 0 0 1 560 0)';
 
-const HEAD =
-  'M0-166C50-166 88-142 97-102C100-88 106-80 112-67C115-60 112-56 109-50C98-20 54 4 0 4C-54 4-98-20-109-50C-112-56-115-60-112-67C-106-80-100-88-97-102C-88-142-50-166 0-166Z';
-
-// The parts marked data-p are moved by the rig; each is drawn here around its own origin.
-
-function Arm({ side }: { side: 'L' | 'R' }) {
+function Ear() {
   return (
-    <g fill={BROWN}>
-      <path data-p={`arm${side}`} />
-      <circle data-p={`shoulder${side}`} r="15" />
-      <g data-p={`paw${side}`}>
-        <path d="M-13-8C-14-2-20 6-17 18C-13 29 13 29 17 18C20 6 14-2 13-8Z" />
-        {side === 'L' && (
-          <g data-p="pads" fill="#a8705d">
-            <ellipse cx="0" cy="6" rx="8" ry="6" />
-            <circle cx="-10" cy="14.5" r="3" />
-            <circle cx="-3.5" cy="18.5" r="3" />
-            <circle cx="3.5" cy="18.5" r="3" />
-            <circle cx="10" cy="14.5" r="3" />
-          </g>
-        )}
-      </g>
-    </g>
+    <>
+      <ellipse cx="199" cy="151.5" rx="35.5" ry="39" transform="rotate(-16 199 151.5)" fill={COLOR.fur} />
+      <ellipse cx="201" cy="158.5" rx="22" ry="29" transform="rotate(-14 201 158.5)" fill={COLOR.cream} />
+    </>
   );
 }
 
-function Ear({ side }: { side: 'L' | 'R' }) {
+function Arm({ side }: { side: 'L' | 'R' }) {
   return (
-    <g data-p={`ear${side}`}>
-      <g transform={side === 'R' ? 'scale(-1 1)' : undefined}>
-        <path fill={FUR} d="M-22 44C-44 6-47-46-32-57C-16-64 20-42 40-6L20 40Z" />
-        <path fill={CREAM} d="M-14 26C-32-6-34-36-26-42C-15-46 8-28 22-4L10 26Z" />
+    <>
+      <path data-part={`arm${side}`} fill="none" stroke={COLOR.brown} strokeWidth="35" strokeLinecap="round" />
+      <g data-part={`hand${side}`}>
+        <circle r="19" fill={COLOR.brown} />
+        {side === 'R' && (
+          <g data-part="palmR" fill={COLOR.pad}>
+            <ellipse cy="3" rx="8.2" ry="7.2" />
+            <circle cx="-10" cy="-9" r="3.6" />
+            <circle cy="-13" r="3.6" />
+            <circle cx="10" cy="-9" r="3.6" />
+          </g>
+        )}
       </g>
-    </g>
+    </>
   );
 }
 
 function Eye({ side }: { side: 'L' | 'R' }) {
   return (
-    <g data-p={`eye${side}`}>
-      <path data-p={`lid${side}`} fill={INK} stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-      <g data-p={`glint${side}`} fill="#fff">
-        <circle cx="4" cy="-5" r="4.2" />
-        <circle cx="-4" cy="5" r="2" />
-      </g>
+    <g data-part={`eye${side}`}>
+      <path data-part={`lid${side}`} fill={COLOR.ink} stroke={COLOR.ink} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+      <circle data-part={`glint${side}`} r="4.7" fill="#fff" />
     </g>
   );
 }
 
-export function Panda({ asleep }: { asleep: boolean }) {
+type Props = { asleep: boolean; onWake: () => void };
+
+export function Panda({ asleep, onWake }: Props) {
   const svg = useRef<SVGSVGElement>(null);
-  const rig = useRef<Rig>(null);
+  const rig = useRef<Rig | null>(null);
 
   useLayoutEffect(() => {
-    const r = createRig(svg.current!);
+    const r = new Rig(svg.current!);
     rig.current = r;
-    return () => r.destroy();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const begin = () => r.start(reduced.matches);
+    const look = (e: PointerEvent) => r.lookAt(e.clientX, e.clientY);
+    const ahead = () => r.lookAhead();
+    const lift = (e: PointerEvent) => e.pointerType !== 'mouse' && r.lookAhead();
+    begin();
+    reduced.addEventListener('change', begin);
+    window.addEventListener('pointermove', look);
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', ahead);
+    document.documentElement.addEventListener('pointerleave', ahead);
+    return () => {
+      r.stop();
+      reduced.removeEventListener('change', begin);
+      window.removeEventListener('pointermove', look);
+      window.removeEventListener('pointerup', lift);
+      window.removeEventListener('pointercancel', ahead);
+      document.documentElement.removeEventListener('pointerleave', ahead);
+    };
   }, []);
+
   useEffect(() => rig.current?.setAsleep(asleep), [asleep]);
 
-  const greet = () => rig.current?.greet();
-  const onKeyDown = (e: KeyboardEvent) => {
-    if ((e.key !== 'Enter' && e.key !== ' ') || e.repeat) return;
-    e.preventDefault();
-    greet();
+  const greet = () => {
+    if (asleep) {
+      // Wake first; the greeting follows once his head is up.
+      rig.current?.setAsleep(false);
+      onWake();
+    }
+    rig.current?.greet(asleep ? 0.6 : 0);
   };
 
   return (
+    // The box runs from the tips of his ears to the soles of his feet; tail, arm and z's may reach past it.
     <svg
-      ref={svg}
       id="panda"
-      width="360"
-      height="420"
-      viewBox="0 0 360 420"
+      ref={svg}
+      viewBox="60 113 440 416"
       role="button"
       tabIndex={0}
-      aria-label={asleep ? 'Red panda, asleep' : 'Red panda. Say hello'}
+      aria-label={asleep ? 'Red panda, asleep. Wake him' : 'Red panda. Say hello'}
       onClick={greet}
-      onKeyDown={onKeyDown}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!e.repeat) greet();
+      }}
     >
       <defs>
-        <clipPath id="panda-head">
-          <path d={HEAD} />
-        </clipPath>
+        <clipPath id="panda-tail"><path data-part="tail" d={TAIL} /></clipPath>
+        <clipPath id="panda-mouth"><path data-part="mouthClip" /></clipPath>
       </defs>
-      <g transform="translate(180 417.5) scale(1.0285)">
-        <ellipse data-p="shadow" cy="-3" rx="104" ry="8" fill="#e6dacb" />
-        <g className="body">
-          <path data-p="tail" fill={FUR} />
-          <path data-p="stripes" fill={FUR_DARK} />
 
-          <path data-p="legL" fill={BROWN} />
-          <path data-p="legR" fill={BROWN} />
-          <path data-p="footL" fill={BROWN} d="M-32 6C-34-10-18-20 2-20C20-20 27-10 27 4C27 14 20 16 12 16H-20C-28 16-31 13-32 6Z" />
-          <path data-p="footR" fill={BROWN} d="M32 6C34-10 18-20-2-20C-20-20-27-10-27 4C-27 14-20 16-12 16H20C28 16 31 13 32 6Z" />
+      <ellipse data-part="shadow" rx="104" ry="9" fill={COLOR.brown} fillOpacity=".12" />
 
-          <g data-p="upper">
-            <g data-p="torso">
-              <path fill={FUR} d="M-44-162C-76-146-88-74-86-22C-84 14-50 22 0 22C50 22 84 14 86-22C88-74 76-146 44-162Z" />
-              <path fill={BROWN} d="M0-146C24-146 38-98 43-48C47-8 30 6 0 6C-30 6-47-8-43-48C-38-98-24-146 0-146Z" />
-            </g>
-            <Arm side="R" />
-            <Arm side="L" />
-            <g data-p="neck">
-              <path data-p="scarf" fill={GREEN} />
-              <path data-p="scarfBand" fill={GREEN_DARK} />
-              <path fill={GREEN} d="M-62-16C-70-2-66 12-54 18C-24 32 24 32 54 18C66 12 70-2 62-16Z" />
-              <path fill={GREEN_DARK} d="M-64 1C-40 17 8 22 27 15L25 21C4 27-42 22-65 7Z" />
-              <path fill={GREEN_DARK} d="M22 8C24 2 46 0 50 6C54 14 53 28 48 33C42 37 28 37 24 32C19 26 19 15 22 8Z" />
-            </g>
-            <g data-p="head">
-              <g data-p="ears">
-                <Ear side="L" />
-                <Ear side="R" />
+      <g data-part="rump">
+        <g clipPath="url(#panda-tail)">
+          <rect x="-40" y="140" width="340" height="440" fill={COLOR.fur} />
+          {TAIL_BANDS.map((b, i) => (
+            <path key={i} data-part={`band${i}`} d={b.d} fill={b.tip ? COLOR.brown : COLOR.stripe} />
+          ))}
+        </g>
+      </g>
+
+      <g data-part="legs" fill={COLOR.brown}>
+        <path d={LEG} />
+        <path d={LEG} transform={MIRROR} />
+      </g>
+
+      <g data-part="upper">
+        <g data-part="torso">
+          <path d={BODY} fill={COLOR.fur} />
+          <ellipse cx="280" cy="431" rx="50" ry="62" fill={COLOR.brown} />
+        </g>
+        <Arm side="L" />
+        <Arm side="R" />
+
+        <g data-part="scarf">
+          <path d={SCARF_BACK} fill={COLOR.scarfDark} />
+          <path data-part="end" d={SCARF_END} fill={COLOR.scarfDark} />
+          <path data-part="endStripe" d={SCARF_STRIPE} fill={COLOR.cream} />
+          <path d={SCARF} fill={COLOR.scarf} />
+        </g>
+
+        <g data-part="head">
+          <g data-part="earL"><Ear /></g>
+          <g data-part="earR"><g transform={MIRROR}><Ear /></g></g>
+          <path d={CHEEK} fill={COLOR.cream} />
+          <path d={CHEEK} transform={MIRROR} fill={COLOR.cream} />
+          <path data-part="face" d={face(0)} fill={COLOR.fur} />
+          <g data-part="brows" fill={COLOR.cream}>
+            <ellipse cx="232" cy="187" rx="20" ry="11.5" transform="rotate(-14 232 187)" />
+            <ellipse cx="328" cy="187" rx="20" ry="11.5" transform="rotate(14 328 187)" />
+          </g>
+          <Eye side="L" />
+          <Eye side="R" />
+          <g data-part="muzzle">
+            <ellipse cx="280" cy="279" rx="47" ry="33" fill={COLOR.cream} />
+            <g data-part="snout">
+              <path data-part="mouth" fill={COLOR.ink} stroke={COLOR.ink} strokeLinecap="round" strokeLinejoin="round" />
+              <g clipPath="url(#panda-mouth)">
+                <ellipse data-part="tongue" cx="280" rx="10" fill={COLOR.tongue} />
               </g>
-              <path fill={FUR} d={HEAD} />
-              <g clipPath="url(#panda-head)">
-                <g data-p="cheeks" fill={CREAM}>
-                  <path d="M-101-66C-94-76-80-72-74-58C-67-40-58-24-42-14C-36-8-44-3-54-8C-76-16-94-32-101-50C-103-56-104-61-101-66Z" />
-                  <path d="M101-66C94-76 80-72 74-58C67-40 58-24 42-14C36-8 44-3 54-8C76-16 94-32 101-50C103-56 104-61 101-66Z" />
-                </g>
-                <g data-p="brows" fill={CREAM}>
-                  <path d="M-62-112C-64-126-50-136-38-132C-27-128-27-116-36-111C-45-107-60-103-62-112Z" />
-                  <path d="M62-112C64-126 50-136 38-132C27-128 27-116 36-111C45-107 60-103 62-112Z" />
-                </g>
-                <path data-p="muzzle" fill={CREAM} d="M0-72C22-72 30-58 38-44C48-26 34 0 0 0C-34 0-48-26-38-44C-30-58-22-72 0-72Z" />
-              </g>
-              <Eye side="L" />
-              <Eye side="R" />
-              <g data-p="nose">
-                <path data-p="mouth" fill="#8a2f2b" stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-                <path fill={INK} d="M0-63C10-63 15-59 14-54C13-48 5-43 0-43C-5-43-13-48-14-54C-15-59-10-63 0-63Z" />
-              </g>
+              <path d={NOSE} fill={COLOR.ink} />
             </g>
           </g>
         </g>
-        {[0, 1, 2, 3].map((i) => (
-          <path
-            key={i}
-            data-p={`z${i}`}
-            opacity="0"
-            d="M-9-10H9V-5L-1.5 5H9V10H-9V5L1.5-5H-9Z"
-            fill={BROWN}
-            stroke={BROWN}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        ))}
+      </g>
+
+      <g fill="none" stroke={COLOR.scarf} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" pointerEvents="none">
+        {Array.from({ length: Z_COUNT }, (_, i) => <path key={i} data-part={`z${i}`} d={Z} opacity="0" />)}
       </g>
     </svg>
   );

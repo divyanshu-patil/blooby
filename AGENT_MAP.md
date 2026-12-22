@@ -158,6 +158,9 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   is left pointing at a name that is gone.
 - `ik=hand` on the lower bone makes it and its parent reach `hand` (`tick`, after the rules, parents first). The hand hangs from the body, never from
   the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach.
+- A `hose` with `thick=a,b` is a filled limb (`hose` → `limb` in `runtime.js`): always the same number of points, so it exports as one shape. `side=±2` is an arm:
+  the bow flips from outside to below as the hand rises, passing through straight.
+- `nodesToPath` rounds corners beside curves too (`fit` is measured along the curve). A pen handle that doubles back is reported by `review.ts`, not corrected.
 - `hover` and `press` exist as inputs only when something asks for them (`compile` → `asks`). dotLottie sets them with PointerEnter/Exit/Down/Up.
 - Reduced motion: `settle` runs it to where it stops and shows that; web and React Native both.
 - Words are outlines (`shape.ts lettering`), so a font must be loaded first: `ensureFonts` / CLI `loadFonts`; `film` forgets its frames when one lands.

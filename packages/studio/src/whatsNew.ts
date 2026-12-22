@@ -84,6 +84,11 @@ export const RELEASES: Release[] = [
         body: 'Give a lower arm or a shin the IK rule and say which hand or foot it reaches for. Move the hand and the elbow finds its place; Flip bend turns it the other way. Volt the robot in Examples has two of each.',
       },
       {
+        id: 'character-limbs', surface: 'editor',
+        title: 'Soft arms and legs',
+        body: 'A hose can have a thickness now: give it a Start and an End width in Draw and it is one smooth limb from the shoulder to the hand, however it bends. Elbow says how much it turns in the middle, and “Like a left arm” keeps the elbow out at rest and low in a wave.',
+      },
+      {
         id: 'character-deliver', surface: 'editor',
         title: 'A character goes into your app alive',
         body: 'Deliver turns a character into one small file for React Native, React or any web page, about 45 KB with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',

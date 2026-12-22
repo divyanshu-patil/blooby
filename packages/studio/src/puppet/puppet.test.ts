@@ -318,3 +318,35 @@ it('a pin held to a part drawn in front of it is in place from the first moment'
   for (let i = 0; i < 5; i++) tick(d, st, 16);
   expect(st.B[d.parts.findIndex((q) => q.id === 'skin')][0]).toEqual(first);
 });
+
+it('rounds a corner that has a curve beside it, by the radius it was given', () => {
+  const by = (r: number) => cubics(nodesToPath([{ x: -50, y: 50, r }, { x: 0, y: -60, smooth: true }, { x: 50, y: 50, r }]))[0];
+  const near = (s: number[]) => Math.min(...Array.from({ length: (s.length - 1) / 2 }, (_, i) => Math.hypot(s[i * 2 + 1] - 50, s[i * 2 + 2] - 50)));
+  expect(near(by(0))).toBeLessThan(0.01); expect(near(by(20))).toBeGreaterThan(5); expect(by(20).every(Number.isFinite)).toBe(true);
+});
+
+it('a limb is one filled outline as thick as it says, and an elbow hangs out at rest and low in a wave', () => {
+  const at = (x: number, y: number, side: number) => {
+    const d = compile(read(`puppet T 400\narm hose reach=hand length=100 thick=30,20 elbow=.5 side=${side} fill=#222\nhand ellipse 20 at=${x},${y} fill=#222\nstate a\n`)), st = start(d, {});
+    expect(d.parts[0].f?.length).toBe(1); expect(d.parts[0].l).toBeUndefined(); expect(st.d[0]).toMatch(/Z$/);
+    return pathBounds(st.d[0])!;
+  };
+  const straight = at(0, 100, 2); expect(straight.x1 - straight.x0).toBeCloseTo(30, 0); expect(straight.y1).toBeCloseTo(110, 0);
+  expect(at(0, 80, 2).x0).toBeLessThan(-25); expect(at(0, 80, -2).x1).toBeGreaterThan(25);   // hanging: out
+  expect(at(-60, -40, 2).y1).toBeGreaterThan(18); expect(at(60, -40, -2).y1).toBeGreaterThan(18);   // up: low
+});
+
+it('says when a handle doubles back or a limb is far too short', () => {
+  const said = (x: string) => review(read(`puppet T 400\n${x}\nstate a\n`)).join('\n');
+  expect(said('ear pen -36,52 -43,-6~2,26 -34,-60 46,24 fill=#222')).toContain('Write it as -43,-6~-2,-26');
+  expect(said('ear pen -36,52 -43,-6~-2,-26 -34,-60 46,24 fill=#222')).not.toContain('spike');
+  expect(said('arm hose reach=hand length=60 thick=20 fill=#222\nhand ellipse 20 at=0,120 fill=#222')).toContain('too short to reach hand');
+});
+
+it('a twin is stacked beside the part it mirrors, and a state ends with its one-shot, not with the loop under it', () => {
+  const d = compile(read('puppet T 200\ncoat group\n  earL rect 20 at=-40,0 twin=earR\n  skull rect 90\nclip hop 300\n  coat.y=0@0,-20@150,0@300\nclip sway 4000 loop\n  coat.rot=0@0,3@2000,0@4000\ninput go trigger\nstate a play=sway\nstate b play=hop,sway then=a\non go in a -> b\n'));
+  expect(d.parts.map((q) => q.id)).toEqual(['coat', 'earL', 'earR', 'skull']);
+  const st = start(d, {}); set(d, st, 'go', true); tick(d, st, 16); expect(st.L[0].s).toBe(1);
+  for (let t = 0; t < 400; t += 16) tick(d, st, 16);
+  expect(st.L[0].s).toBe(0);
+});

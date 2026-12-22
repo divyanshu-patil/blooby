@@ -1,35 +1,46 @@
-import { useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Panda, type PandaRef } from './panda/Panda';
 import './App.css';
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const onReduced = (changed: () => void) => {
-  reduced.addEventListener('change', changed);
-  return () => reduced.removeEventListener('change', changed);
-};
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const onCalm = (tell: () => void) => { calm.addEventListener('change', tell); return () => calm.removeEventListener('change', tell); };
 
 export default function App() {
   const panda = useRef<PandaRef>(null);
+  const held = useRef(0);
   const [asleep, setAsleep] = useState(false);
-  const still = useSyncExternalStore(onReduced, () => reduced.matches);
+  const still = useSyncExternalStore(onCalm, () => calm.matches);
 
-  // Someone who prefers reduced motion gets a picture of him, awake or asleep, and no hop.
-  const wave = () => { if (!still) panda.current?.fire('poke'); };
-  const onKey = (e: KeyboardEvent) => {
-    if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
-    e.preventDefault();
-    wave();
+  useEffect(() => () => clearTimeout(held.current), []);
+
+  const wave = () => {
+    if (asleep) return;
+    if (!still) return panda.current?.fire('poke');
+    // Reduced motion: he holds the wave for a moment, nothing travels.
+    clearTimeout(held.current);
+    panda.current?.go('greet');
+    held.current = window.setTimeout(() => panda.current?.go('rest'), 2000);
+  };
+  const toggleSleep = () => {
+    clearTimeout(held.current);
+    if (still) panda.current?.go(asleep ? 'rest' : 'sleep');
+    setAsleep(!asleep);
   };
 
   return (
     <main>
-      <div id="panda" {...(still ? {} : { role: 'button', tabIndex: 0, 'aria-label': 'Say hello to the red panda' })} onClick={wave} onKeyDown={onKey}>
-        {/* The player reads the motion preference when it mounts, so a change of it mounts him again. */}
-        <Panda key={String(still)} ref={panda} className="panda-art" label="Red panda" asleep={asleep} pointer={{ follow: !asleep }} />
+      <div
+        id="panda"
+        role="button"
+        tabIndex={0}
+        aria-label={asleep ? 'Red panda, asleep' : 'Red panda. Press to make him wave'}
+        aria-disabled={asleep}
+        onClick={wave}
+        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); wave(); } }}
+      >
+        <Panda key={String(still)} ref={panda} className="figure" label="Red panda" asleep={asleep} pointer={{ follow: !asleep && !still }} />
       </div>
-      <button id="sleep" type="button" onClick={() => setAsleep((was) => !was)}>
-        {asleep ? 'Wake him up' : 'Put him to sleep'}
-      </button>
+      <button id="sleep" type="button" onClick={toggleSleep}>{asleep ? 'Wake him up' : 'Put him to sleep'}</button>
     </main>
   );
 }

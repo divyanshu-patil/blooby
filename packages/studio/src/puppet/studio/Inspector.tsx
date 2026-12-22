@@ -31,7 +31,7 @@ const PARAMS: Partial<Record<keyof Shape, { label: string; title: string; min: n
   from: { label: 'From', title: 'Degrees from the top: where the drawn part begins', min: 0, max: 360, step: 1 }, to: { label: 'To', title: 'Degrees from the top: where it ends', min: 0, max: 360, step: 1, rest: 360 }, hole: { label: 'Hole', title: 'Opens the middle, to make a ring', min: 0, max: 0.95, step: 0.01 },
   wobble: { label: 'Uneven', title: 'How far from round', min: 0, max: 0.5, step: 0.01 }, seed: { label: 'Which', title: 'Another one like it', min: 1, max: 60, step: 1 },
   weight: { label: 'Weight', title: 'How heavy the letters are', min: 100, max: 900, step: 100, rest: 600 }, gap: { label: 'Spacing', title: 'Space added between letters', min: -20, max: 60, step: 0.5 },
-  length: { label: 'Length', title: 'Always this long: it bows out when the ends are close', min: 10, max: 400, step: 1, rest: 90 },
+  length: { label: 'Length', title: 'Always this long: it bows out when the ends are close', min: 10, max: 400, step: 1, rest: 90 }, elbow: { label: 'Elbow', title: '0 bows evenly, like rubber; 1 turns in the middle, like an arm', min: 0, max: 1, step: 0.05 },
 };
 const BENDS: [keyof Shape, string, string, number, number, number][] = [['taper', 'Taper', 'Wider at one end than the other', -0.9, 0.9, 0.01], ['bend', 'Bend', 'Curves the whole of it, down in the middle or up', -80, 80, 1], ['lean', 'Lean', 'The top goes over to one side', -80, 80, 1]];
 
@@ -63,7 +63,8 @@ function ShapeSection({ part }: { part: Part }) {
     {info.params.map((k) => { const q = PARAMS[k]; return q ? <Num key={k} {...q} value={Number(shape[k] ?? q.rest ?? 0)} onChange={(v) => put((s) => { if (v === (q.rest ?? NaN)) delete s[k]; else (s as unknown as Record<string, number>)[k] = v; }, k)} /> : null; })}
     {shape.kind === 'hose' && <>
       <Pick label="Reaches" title="The part at its other end" value={shape.target ?? ''} options={names(puppet).map((x) => x.id).filter((id) => id !== part.id)} onChange={(v) => put((s) => { s.target = v; })} />
-      <Pick label="Bends" title="Which way it bows" value={String(shape.side ?? 1)} options={[['1', 'One way'], ['-1', 'The other']]} onChange={(v) => put((s) => { s.side = Number(v); })} />
+      <Pick label="Bends" title="Which way it bows" value={String(shape.side ?? 1)} options={[['1', 'One way'], ['-1', 'The other'], ['2', 'Like a left arm'], ['-2', 'Like a right arm']]} onChange={(v) => put((s) => { s.side = Number(v); })} />
+      <div className="px-two">{['Start', 'End'].map((c, i) => <Num key={c} label={c} title={`How thick it is at its ${c.toLowerCase()}: then it has a fill instead of a line. 0 for a line`} min={0} max={200} value={shape.thick?.[i] ?? 0} onChange={(v) => put((s) => { const t: [number, number] = s.thick ? [...s.thick] : [v, v]; t[i] = v; if (t[0] + t[1] > 0) s.thick = t; else delete s.thick; }, `thick${i}`)} />)}</div>
     </>}
     {shape.kind !== 'hose' && BENDS.map(([k, label, title, min, max, step]) => <Num key={k} label={label} title={title} min={min} max={max} step={step} value={Number(shape[k] ?? 0)} onChange={(v) => put((s) => { if (v) (s as unknown as Record<string, number>)[k] = v; else delete s[k]; }, k)} />)}
     {shape.kind !== 'hose' && <div className="px-chips">
@@ -121,7 +122,7 @@ function LookSections({ part }: { part: Part }) {
       {part.parent && <Pick label="Drawn" title="In front of what it is attached to, or behind it" value={(part.z ?? 0) < 0 ? 'back' : 'front'} options={[['front', `in front of ${part.parent}`], ['back', `behind ${part.parent}`]]} onChange={(v) => put('z', v === 'back' ? '-1' : null)} />}</>}
     </Section>
     {part.shape && <Section title="Paint" id="paint">
-      {part.shape.kind !== 'hose' && <Fill value={part.fill} onChange={(v, label) => set((x) => { if (v) x.fill = v; else delete x.fill; }, label)} />}
+      {(part.shape.kind !== 'hose' || part.shape.thick) && <Fill value={part.fill} onChange={(v, label) => set((x) => { if (v) x.fill = v; else delete x.fill; }, label)} />}
       <div className="px-f" title="A line along its outline"><span>Line</span><input type="checkbox" className="check" aria-label="Line" checked={!!part.line} onChange={(e) => set((x) => { if (e.target.checked) x.line = { color: 'ink' in puppet.colors ? 'ink' : '#24100a', width: 6 }; else { delete x.line; delete x.dash; } })} />{part.line && <Color label="Line" value={part.line.color} onChange={(v) => set((x) => { x.line!.color = v; }, 'line')} />}</div>
       {part.line && <><Num label="Width" title="How thick the line is" min={0.5} max={60} step={0.5} value={part.line.width} onChange={(v) => set((x) => { x.line!.width = v; }, 'width')} />
         <div className="px-two"><Num label="Dash" title="How long each dash is; 0 for a plain line" min={undefined} value={part.dash?.[0] ?? 0} onChange={(v) => set((x) => { if (v > 0) x.dash = [v, x.dash?.[1] ?? v]; else delete x.dash; }, 'dash')} /><Num label="Gap" title="How far apart the dashes are" value={part.dash?.[1] ?? part.dash?.[0] ?? 0} onChange={(v) => set((x) => { if (x.dash) x.dash = [x.dash[0], Math.max(0, v)]; }, 'gap')} /></div>

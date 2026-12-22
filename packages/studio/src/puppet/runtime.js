@@ -98,21 +98,43 @@ function outlineOf(q, P, B) {
   return subs.map((s) => { const o = [s[0]]; for (let i = 1; i < s.length; i += 2) { const m = pulled(q.pins, B, s[i], s[i + 1]); o.push(m[0] * s[i] + m[2] * s[i + 1] + m[4], m[1] * s[i] + m[3] * s[i + 1] + m[5]); } return o; });
 }
 
-/** A hose: from 0,0 to x,y, always `length` long, so it bows out when the two ends are close. */
-function hose(x, y, length, side) {
+/** A hose: from 0,0 to x,y, always `length` long, so it bows out when the two ends are close. `elbow` 0 bows evenly, 1 turns at the middle. */
+function hose(x, y, length, side, elbow) {
   'worklet';
-  const c = Math.hypot(x, y) || 0.001;
+  const c = Math.hypot(x, y) || 0.001, e = 0.18 + 0.3 * (elbow || 0);
+  // an arm: the elbow is out while it hangs, and down once the hand is up. On the way it comes past straight, as one does towards you
+  if (Math.abs(side) > 1) { const s = side / 2; side = s * Math.max(-1, Math.min(1, (2.5 * (y + s * x)) / c)); }
   let lo = 0, hi = length, h = 0;
   const nx = (-y / c) * side, ny = (x / c) * side;
   if (c < length) {
     for (let i = 0; i < 11; i++) {
       h = (lo + hi) / 2;
       let l = 0, px = 0, py = 0;
-      for (let j = 1; j <= 8; j++) { const t = j / 8, u = 1 - t, b1 = 3 * u * u * t, b2 = 3 * u * t * t, qx = (b1 * 0.18 + b2 * 0.82 + t * t * t) * c, qy = (b1 + b2) * h; l += Math.hypot(qx - px, qy - py); px = qx; py = qy; }
+      for (let j = 1; j <= 8; j++) { const t = j / 8, u = 1 - t, b1 = 3 * u * u * t, b2 = 3 * u * t * t, qx = (b1 * e + b2 * (1 - e) + t * t * t) * c, qy = (b1 + b2) * h; l += Math.hypot(qx - px, qy - py); px = qx; py = qy; }
       if (l < length) lo = h; else hi = h;
     }
   }
-  return [[0, 0, 0, x * 0.18 + nx * h, y * 0.18 + ny * h, x * 0.82 + nx * h, y * 0.82 + ny * h, x, y]];
+  return [[0, 0, 0, x * e + nx * h, y * e + ny * h, x * (1 - e) + nx * h, y * (1 - e) + ny * h, x, y]];
+}
+/** A hose with flesh on it: `a` thick where it starts, `b` where it ends, and round at both. */
+function limb(c, a, b) {
+  'worklet';
+  const N = 8, P = [], Q = [], T = [], U = [], V = [], pt = (t, k) => { const u = 1 - t; return u * u * u * c[k] + 3 * u * u * t * c[k + 2] + 3 * u * t * t * c[k + 4] + t * t * t * c[k + 6]; };
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, u = 1 - t, g = (k) => u * u * (c[k + 2] - c[k]) + 2 * u * t * (c[k + 4] - c[k + 2]) + t * t * (c[k + 6] - c[k + 4]), dx = g(1), dy = g(2), l = Math.hypot(dx, dy) || 1, r = (a + (b - a) * t) / 2, x = pt(t, 1), y = pt(t, 2);
+    // each side leans in as it gets thinner
+    const d = (b - a) / 6 / Math.max(l, 8), w = Math.hypot(1, d); U.push([(dx + dy * d) / l / w, (dy - dx * d) / l / w]); V.push([(dx - dy * d) / l / w, (dy + dx * d) / l / w]);
+    T.push([dx / l, dy / l]); P.push([x + (dy / l) * r, y - (dx / l) * r]); Q.push([x - (dy / l) * r, y + (dx / l) * r]);
+  }
+  const o = [1, P[0][0], P[0][1]], k = 0.5523;
+  // along one side, the end, back along the other, and the start
+  const run = (S, T, i, j, s) => { const l = Math.max(0, ((S[j][0] - S[i][0]) * T[i][0] + (S[j][1] - S[i][1]) * T[i][1]) * s) / 3, m = Math.max(0, ((S[j][0] - S[i][0]) * T[j][0] + (S[j][1] - S[i][1]) * T[j][1]) * s) / 3; o.push(S[i][0] + T[i][0] * l * s, S[i][1] + T[i][1] * l * s, S[j][0] - T[j][0] * m * s, S[j][1] - T[j][1] * m * s, S[j][0], S[j][1]); };
+  const cap = (A, B, t, r) => { const nx = (A[0] - B[0]) / 2, ny = (A[1] - B[1]) / 2, mx = (A[0] + B[0]) / 2 + t[0] * r, my = (A[1] + B[1]) / 2 + t[1] * r; o.push(A[0] + t[0] * r * k, A[1] + t[1] * r * k, mx + nx * k, my + ny * k, mx, my, mx - nx * k, my - ny * k, B[0] + t[0] * r * k, B[1] + t[1] * r * k, B[0], B[1]); };
+  for (let i = 0; i < N; i++) run(P, U, i, i + 1, 1);
+  cap(P[N], Q[N], T[N], b / 2);
+  for (let i = N; i > 0; i--) run(Q, V, i, i - 1, -1);
+  cap(Q[0], P[0], [-T[0][0], -T[0][1]], a / 2);
+  return [o];
 }
 
 // ---------------------------------------------------------------------------
@@ -297,7 +319,8 @@ export function tick(d, st, dt) {
     const q = d.parts[i], P = st.P[i];
     if (q.hose) {
       const T = st.m[q.hose[0]], m = st.m[i], wx = T[0] * q.hose[1] + T[2] * q.hose[2] + T[4] - m[4], wy = T[1] * q.hose[1] + T[3] * q.hose[2] + T[5] - m[5], det = m[0] * m[3] - m[1] * m[2] || 1e-6;
-      st.d[i] = pathOf(hose((m[3] * wx - m[2] * wy) / det, (m[0] * wy - m[1] * wx) / det, q.hose[3], q.hose[4]));
+      const h = hose((m[3] * wx - m[2] * wy) / det, (m[0] * wy - m[1] * wx) / det, q.hose[3], q.hose[4], q.hose[7]);
+      st.d[i] = pathOf(q.hose[5] ? limb(h[0], q.hose[5], q.hose[6]) : h);
     } else if (q.v) {
       let key = '';
       for (let j = 1; j < q.v.length; j++) key += `${r2(P[SLOTS + j - 1] * 10)},`;

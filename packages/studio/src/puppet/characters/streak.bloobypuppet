@@ -43,16 +43,17 @@ coin group at=0,10 pivot=0,170 tap=flip
     field ellipse 296x296 fill=leaf
     ring ellipse 268x268 line=deep,5 dash=2,13
     fox group at=0,14 pivot=0,30 lift=8 look=9,7,2 drive=hover,s,1,1.16
-      earL pen -36,52:6 -43,-6~2,26 -34,-60:10 14,-22~-22,-20 46,24:6 at=-54,-64 pivot=2,40 fill=fur look=-3,-2 swing=150,9,14 z=-1 twin=earR
+      earL pen -26,58:8 -42,-4~-3,-22 -36,-62:13 12,-28~18,14 48,24:8 at=-56,-62 pivot=2,40 fill=fur look=-3,-2 swing=150,9,14 z=-1 twin=earR
         darkL ellipse 74x48 at=-32,-62 rot=-24 fill=dark mask=^
-        inL pen -24,46:6 -28,2~1,17 -25,-34:7 5,-8~-14,-13 24,30:6 fill=cream
-      head pen 0,-74~56,0 94,-10~10,30 116,40:12 0,98~-44,0 -116,40:12 -94,-10~10,-30 fill=fur
-        mask pen -140,24 -62,2~30,0 0,38 62,2~30,0 140,24 140,130 -140,130 fill=cream mask=^ look=4,3
+        inL pen -14,54:8 -27,6~-3,-16 -25,-32:9 6,-10~11,10 26,32:8 fill=cream
+      head pen 0,-76~62,0 100,0~5,22 122,34~4,14 96,66~-14,12 0,96~-40,0 -96,66~-14,-12 -122,34~4,-14 -100,0~5,-22 fill=fur
+        mask pen -150,30 -66,10~28,0 -20,34~10,11 0,40~8,0 20,34~10,-11 66,10~28,0 150,30 150,130 -150,130 fill=cream mask=^ look=4,3
       face group look=8,6
-        use dots y=-8 gap=100 size=24
-        use shut y=-8 gap=100 size=38 width=8
-        use grin y=60 w=70 h=42
-        nose ellipse 34x24 at=0,28 fill=ink look=5,4
+        use dots y=-10 gap=104 size=26
+        use shut y=-10 gap=104 size=38 width=8
+        use cheeks y=42 gap=164 size=30 color=pink
+        use grin y=70 w=46 h=28 teeth=#7d1420
+        nose pen -17,-9:8 17,-9:8 0,13:9 at=0,36 fill=ink look=5,4
 
 input flip trigger
 blink every=2.5..5

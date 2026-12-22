@@ -5,21 +5,21 @@ colors shell=#a5dbb9 shade=#7fc09a leaf=#3f7d58 deep=#2b5a3f ink=#1f2a24 visor=#
 
 ground ellipse 210x20 at=0,330 fill=#1f2a24 o=.13
 bot group at=0,140 pivot=0,180
-  footB group at=-18,158 z=-4
+  footB group at=-31,158 z=-4
     bootB rect 70x34 r=18,20,8,8 at=11,10 fill=leaf
       soleB rect 76x11 r=5 at=2,14 fill=ink
     cuffB rect 34x17 r=7 at=0,-6 fill=deep
-  footF group at=18,158 z=-2
+  footF group at=31,158 z=-2
     bootF rect 70x34 r=18,20,8,8 at=11,10 fill=leaf
       toeF rect 34x34 r=6,20,8,4 at=18,0 fill=shell mask=^
       soleF rect 76x11 r=5 at=2,14 fill=ink
     cuffF rect 36x17 r=7 at=0,-6 fill=deep
   torso group at=0,-34 pivot=0,100
-    thighB rect 30x78 r=15 at=-18,130 pivot=0,-24 fill=shade z=-3
+    thighB rect 30x78 r=15 at=-28,130 pivot=0,-24 fill=shade z=-3
       shinB rect 26x74 r=13 at=0,48 pivot=0,-24 fill=shade ik=footB
       kneeB ellipse 31x31 at=0,24 fill=deep
         capB ellipse 13x13 fill=shade
-    thighF rect 32x80 r=16 at=18,130 pivot=0,-24 fill=shell z=-1
+    thighF rect 32x80 r=16 at=28,130 pivot=0,-24 fill=shell z=-1
       shinF rect 28x74 r=14 at=0,48 pivot=0,-24 fill=shell ik=footF
         stripeF rect 28x9 r=0 at=0,8 fill=shade mask=^
       kneeF ellipse 34x34 at=0,24 fill=leaf

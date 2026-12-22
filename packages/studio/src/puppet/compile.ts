@@ -14,12 +14,12 @@ const OPS = ['=', '!=', '>', '<', '>=', '<='];
 const r2 = (v: number) => Math.round(v * 100) / 100 || 0;
 type Full = Part & { /** the part it is the mirror image of */ mirrored?: string };
 
-/** Every part, with each twin written out as the mirror image it is. */
+/** Every part, with each twin written out as the mirror image it is, stacked right after the one it mirrors. */
 export function withTwins(p: Puppet): Full[] {
   const out: Full[] = [...p.parts], has = (id: string) => p.parts.some((x) => x.id === id);
   const kids = (id: string): Part[] => p.parts.filter((x) => x.parent === id).flatMap((x) => [x, ...kids(x.id)]);
   for (const root of p.parts.filter((x) => x.twin)) {
-    const group = [root, ...kids(root.id)], name = (id: string) => (group.some((x) => x.id === id) ? twinId(root, id) : id);
+    const group = [root, ...kids(root.id)], made: Full[] = [], name = (id: string) => (group.some((x) => x.id === id) ? twinId(root, id) : id);
     for (const x of group) {
       if (has(twinId(root, x.id))) continue;
       const other = (id?: string) => { if (!id || id === '^') return id; const own = name(id); if (own !== id) return own; const r = p.parts.find((y) => y.twin && (y.id === id || kids(y.id).some((z) => z.id === id))); return r ? twinId(r, id) : id; };
@@ -37,8 +37,9 @@ export function withTwins(p: Puppet): Full[] {
       y.mask = other(x.mask); y.cut = other(x.cut); y.on = other(x.on);
       if (x.ik) y.ik = { part: other(x.ik.part)!, side: x.ik.side < 0 ? 1 : -1 };
       if (x.aim) y.aim = { ...x.aim, part: other(x.aim.part)! };
-      out.push(y);
+      made.push(y);
     }
+    out.splice(Math.max(...group.map((x) => out.indexOf(x))) + 1, 0, ...made);
   }
   return out;
 }
@@ -176,7 +177,7 @@ export function compile(p: Puppet): Doc {
     const at = (n?: string) => l.states.findIndex((s) => s.name === n), known = (a: string[], b: { name: string }[]) => a.map((n) => b.findIndex((x) => x.name === n)).filter((i) => i >= 0);
     return {
       n: l.name,
-      states: l.states.map((s) => { const c = known(s.play ?? [], p.clips); return { n: s.name, p: known(s.pose ?? [], p.poses), c, ms: Math.max(0, ...c.map((i) => p.clips[i].ms)), ...(s.for ? { for: s.for } : {}), then: at(s.then), ...mix(s.mix), ...(s.emit ? { emit: s.emit } : {}) }; }),
+      states: l.states.map((s) => { const c = known(s.play ?? [], p.clips); return { n: s.name, p: known(s.pose ?? [], p.poses), c, ms: Math.max(0, ...(c.some((i) => !p.clips[i].loop) ? c.filter((i) => !p.clips[i].loop) : c).map((i) => p.clips[i].ms)), ...(s.for ? { for: s.for } : {}), then: at(s.then), ...mix(s.mix), ...(s.emit ? { emit: s.emit } : {}) }; }),
       moves: l.moves.filter((m) => at(m.to) >= 0).map((m) => ({ ...(m.from ? { f: m.from.map(at).filter((i) => i >= 0) } : {}), to: at(m.to), w: m.when.map(test), ...mix(m.mix) })),
     };
   });
@@ -192,7 +193,7 @@ export function compile(p: Puppet): Doc {
     if (x.lift) q.lift = x.lift;
     const ref = (id?: string) => (id === '^' ? q.p : id ? index.get(id) ?? -1 : -1);
     let subs: number[][] | undefined;
-    if (s?.kind === 'hose') { const to = ref(s.target); if (to >= 0) q.hose = [to, s.tx ?? 0, s.ty ?? 0, s.length ?? 90, s.side ?? 1]; } else if (s) {
+    if (s?.kind === 'hose') { const to = ref(s.target); if (to >= 0) q.hose = [to, s.tx ?? 0, s.ty ?? 0, s.length ?? 90, s.side ?? 1, ...(s.thick || s.elbow ? [s.thick?.[0] ?? 0, s.thick?.[1] ?? 0, s.elbow ?? 0] : [])]; } else if (s) {
       const d = shapePath(s);
       if (w.shape.length) { q.v = matched([d, ...w.shape.map((n) => shapePath(x.variants![n]))]); subs = q.v[0]; } else { q.d = d; subs = cubics(d); }
       const pins = sorted.filter((y) => y.pin && y.parent === x.id);
@@ -206,8 +207,9 @@ export function compile(p: Puppet): Doc {
       if (x.grab || x.tap) q.box = [-26, -26, 26, 26];     // somewhere to take hold of it
     }
     // what is not said is drawn grey, so it is seen; a line on its own has nothing in it
-    if (s && s.kind !== 'hose' && (x.fill || !x.line) && !(isOpen(s) && !x.fill)) q.f = [color(x.fill ?? '#d9d9d9'), ...w.fill.map(color)];
-    if (s && (x.line || (!x.fill && isOpen(s)))) { q.l = [color(x.line?.color ?? '#24100a'), ...w.line.map(color)]; q.lw = x.line?.width ?? 6; if (x.cap) q.cap = x.cap; }
+    const solid = !!s && (s.kind === 'hose' ? !!s.thick : !isOpen(s));
+    if (s && (s.kind !== 'hose' || s.thick) && (x.fill || !x.line) && (solid || x.fill)) q.f = [color(x.fill ?? '#d9d9d9'), ...w.fill.map(color)];
+    if (s && (x.line || (!x.fill && !solid))) { q.l = [color(x.line?.color ?? '#24100a'), ...w.line.map(color)]; q.lw = x.line?.width ?? 6; if (x.cap) q.cap = x.cap; }
     const trims = slots.has(`${i}.9`) || x.drive?.some((d) => d.prop === 'trim') || x.move?.some((d) => d.prop === 'trim');
     if (x.dash) q.dash = x.dash.length % 2 ? [...x.dash, ...x.dash] : x.dash;
     if (trims) { q.trim = 1; q.len = r2(measure(subs ?? [])); }
