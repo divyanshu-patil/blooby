@@ -6,8 +6,8 @@
 <h1 align="center">Blooby</h1>
 
 <p align="center">
-  <b>Build a mascot, animate it, and ship it as a real dotLottie state machine.</b><br />
-  A browser studio for character animation: Lottie, <code>.lottie</code>, GIF, MP4, PNG or a React Native component.
+  <b>Tell your coding agent to make a character. It draws one, rigs it, animates it and puts it in your app.</b><br />
+  A command line for agents, a studio for people, and one text file between them.
 </p>
 
 <p align="center">
@@ -18,51 +18,129 @@
 </p>
 
 <p align="center">
-  <img src="docs/readme/editor.gif" width="100%" alt="The Blooby editor playing the Hello Wave preset: layers on the left, the mascot waving on the dark stage, its transform and squash in the inspector, and the preset's keyframes passing under the playhead." />
+  <img src="docs/readme/film-hero.webp" width="100%" alt="Bram, a bearded character, fills the frame and laughs. He shrinks into a wall of nine as four round Blooby Classic mascots and four Blooby Puppet characters pop up round him, and then a grid of forty-five spirals out from the middle, each doing something different." />
 </p>
-<p align="center"><sub>The <i>Hello Wave</i> preset from the app mascot kit. The mascot, the layer list, the keyframes and the numbers are the editor's own (<code>pnpm --filter @blooby/api readme:hero</code>).</sub></p>
+<p align="center"><sub>Drawn by Blooby itself, like nearly every picture on this page: <code>pnpm --filter @blooby/api readme:films</code>.</sub></p>
 
-## What it is
+## For coding agents
 
-A Blooby mascot is a sphere seen from the front, with features placed on its surface **by angle, not by pixel**.
-Drag an eye sideways and it arcs across the face and narrows near the rim, the way it would on a real ball.
-On top of that rig sit freeform layers (shapes, SVG, text, drawn curves, rubber-hose hands and legs), a clip
-timeline with keyframes, a dotLottie state machine, and a Copilot that edits through the same functions the UI uses.
+<img src="docs/readme/film-agent.webp" width="100%" alt="A terminal on the left: someone asks a coding agent for a sign-in owl, a charging robot, a streak coin and a badge. It runs blooby new, look, critique and export, and on the right the four characters are put together piece by piece. Then all four play: the owl hides its eyes while a password is typed, the robot charges, the coin flips and the penguin wakes up." />
 
-The editor, renderer and exporters run entirely in the browser. `apps/api` adds accounts, cloud projects, a
-community preset catalogue, admin tooling and the MCP server. Without it, the editor still runs offline on
-the built-in presets.
+A character is one text file, so an agent can write it, look at it, fix it and ship it without opening an app. The command line
+gives it eyes: `look` puts any moments in one small picture, and `critique` says in words what is wrong. What comes out is a component
+that answers to your app: props, the pointer, taps.
 
-## What you can make
+```bash
+npx blooby init                                        # a skill for Claude Code, Codex, Cursor and others
+npx blooby new hoot.bloobypuppet --from hoot           # start from one that works, or from nothing
+npx blooby look hoot.bloobypuppet 0..1s/200ms --do "cover@100ms" -o look.png
+npx blooby critique hoot.bloobypuppet
+npx blooby export hoot.bloobypuppet --format react -o src/
+```
 
-| | |
-|---|---|
-| **Characters** | Several mascots per project, each a body, a **face** layer, eyes and rubber-hose hands and legs that keep their length. Pin a foot or a hand in the world and the limb bends around it. One-click poses, saved mascot templates, roles for any layer |
-| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for React, React Native or the web, about 45 KB. Five finished ones to take apart |
-| **Motion** | Keyframes on every property with Bézier easing and a value graph, squash & stretch, anchor points, procedural shake / float / pendulum / **walk cycle** / follow-through / **jelly** |
-| **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
-| **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |
-| **States** | Each timeline is a state. Rules like *"when `mood == 2`, play Dance"* from any state, in a node graph, exported as a **real dotLottie state machine** |
-| **Presets** | 128 built-ins: moods and idles, text, app screens, the app mascot kit, and cinematic ones (Portal Entrance, Full Body Morph, Glitch Materialize, 3D Card Flip, a 20-second showreel). Every part of one is an ordinary layer, key or effect |
-| **Copilot** | An agent that inspects, searches presets, edits in small batches, previews and verifies. Every run can be reverted or reapplied |
-| **Admin** | Moderation, users, projects, what AI agents reported they could not do, official presets and a splashscreen builder on the editor's own renderer |
+```tsx
+<Hoot cover={typingPassword} />
+```
 
-<img src="docs/readme/characters.gif" width="720" alt="Three Blooby Puppet characters following a pointer, reacting to a tap and changing mood" />
+It works offline and needs no account. The skill holds what we know about motion: joints, timings, a figure with a wave, a jump and a
+walk to start from. An agent that gets stuck can tell us with `blooby report`.
 
-### Ship it
+It is not on npm yet, so build it from here first:
 
-| Format | Notes |
-|---|---|
-| Lottie JSON | Baked per frame from the same scene the canvas draws. Guides are left out. Blend modes, trim offset, flicker, jitter, echo, depth, camera, particles and per-letter motion bake exactly. **Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks have no Lottie equivalent here**: they are drawn in the editor, GIF, MP4 and PNG, and the export lists which layers lost them |
-| `.lottie` | Every state in one composition, with markers and the state machine (`s/<id>.json`) |
-| React Native pack | The `.lottie`, `blooby.machine.json` and a generated `Mascot.tsx` for `@lottiefiles/dotlottie-react-native` |
-| GIF / MP4 / WebM / PNG | Rasterised in the browser. The video container depends on `MediaRecorder` support |
+```bash
+pnpm install && pnpm --filter blooby build
+node packages/cli/dist/blooby.mjs --help
+```
 
-## Showcase
+### What it saves: the same character, by two agents
 
-Fifteen of the built-in presets, played straight off the renderer. Under each: the systems it is built
-from and every property it keys. Open one in the editor and each of these is an ordinary layer, effect,
-modifier or keyframe track you can select and change. Nothing in the engine is special-cased for them.
+<p align="center">
+  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, made from the same brief. Both follow the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 73,959 tokens written, 2.93 dollars, 13 minutes; with Blooby 42,849 tokens written, 2.32 dollars, 8.5 minutes." />
+</p>
+<p align="center"><sub>Recorded in the browser, as the agents left them.</sub></p>
+
+We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app and the same brief: a red
+panda that follows the pointer, hops and waves when clicked, and falls asleep. One of them was also told to use Blooby.
+
+| | Without Blooby | With Blooby | |
+|---|--:|--:|--:|
+| Tokens written | 73,959 | **42,849** | 42% fewer |
+| Tokens read, nearly all from cache | 2.02 M | 2.10 M | 4% more |
+| Cost at list price | $2.93 | **$2.32** | 21% less |
+| Time | 13 min 14 s | **8 min 31 s** | 36% less |
+| What you maintain | 647 lines of TypeScript | a 185-line character file, 35 lines of TypeScript | |
+
+Both pandas are good, and both run at 60 frames a second. The difference is what it took, and what you have afterwards: a file you can
+open in the Studio, give new moods, and export again for React Native or as a video. This is one run each, so an example and not a benchmark.
+The brief, the raw numbers and both results are in [docs/agent-test](docs/agent-test/README.md).
+
+### From Claude, ChatGPT or Cursor
+
+Blooby is an MCP server too. Copy your link from the editor's **AI → Connect AI apps** tab, add it to your AI app as a connector,
+approve it on the Blooby page it opens, and ask it to animate. Each edit is saved as it lands and shows up in your open editor.
+See [docs/mcp](docs/mcp/README.md). `npx blooby mcp` is the same on your own computer.
+
+## How one is made
+
+<img src="docs/readme/film-making.webp" width="100%" alt="Volt the robot being made in Blooby. His parts drop into place one by one, bones appear and a cursor lifts his hand while the elbow follows by itself, keyframes appear and he walks. Then the editor falls away and he cheers beside an owl, a flipping coin and a girl with curly hair, each doing something else." />
+
+Draw the parts, give them joints, set the keys, done. **Blooby Puppet** characters are layers, and each layer has a rule: this one looks
+at the pointer, that one trails on a spring, this arm bends to wherever its hand goes. The Studio and the text file are two views of
+the same thing, so you can take over from your agent at any point, and it from you.
+
+### They answer
+
+<img src="docs/readme/film-pointer.webp" width="100%" alt="Four characters watch one cursor cross the frame. It clicks each of them: Bram laughs, Juno winks, the axolotl waves and the fox coin flips over." />
+
+The exported file is live. It follows the pointer, answers taps and drags, rests when it is off screen and holds still for people who
+ask for reduced motion. One file of about 45 KB for React, React Native or the web, with nothing to install on the web.
+
+### They have states
+
+<img src="docs/readme/film-states.webp" width="100%" alt="Bram beside a state machine with four moods: calm, happy, cross and sleepy. A dot runs along the arrows from one to the next, his face changes with it, and so does the line of code underneath." />
+
+Moods and inputs are declared in the file and become props. Changing one blends from wherever the character is, mid-blink or mid-laugh.
+
+### They change shape
+
+<img src="docs/readme/film-shapes.webp" width="100%" alt="Three characters change shape at once: circle, flower, star, heart, drop and more, each with its handles and its numbers, while their eyes keep looking about." />
+
+Every shape turns into every other one, corner by corner: rectangles with a radius per corner, taper and bend, squircles, stars, blobs,
+hearts, drops, or your own drawing with the pen or from an SVG.
+
+### Eight to take apart
+
+<table>
+<tr>
+<td width="25%" valign="top"><img src="docs/readme/film-char-volt.webp" width="100%" alt="Volt walks while his battery fills, throws it, catches it and jumps" /><br /><b>Volt</b><br /><sub>A phone charging. Takes a <code>progress</code></sub></td>
+<td width="25%" valign="top"><img src="docs/readme/film-char-hoot.webp" width="100%" alt="Hoot reads along, hides its eyes and cheers" /><br /><b>Hoot</b><br /><sub>Sign in. Hides its eyes with <code>cover</code></sub></td>
+<td width="25%" valign="top"><img src="docs/readme/film-char-streak.webp" width="100%" alt="A fox on a coin laughs, and the coin flips over" /><br /><b>Streak</b><br /><sub>A streak coin. Tap it and it turns over</sub></td>
+<td width="25%" valign="top"><img src="docs/readme/film-char-pip.webp" width="100%" alt="Pip falls asleep on a grey badge and wakes up in colour" /><br /><b>Pip</b><br /><sub>A badge, <code>locked</code> or not</sub></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><img src="docs/readme/film-char-bram.webp" width="100%" alt="Bram looks round, laughs, and gets cross" /><br /><b>Bram</b><br /><sub>Four moods, and a beard with pins in it</sub></td>
+<td width="25%" valign="top"><img src="docs/readme/film-char-juno.webp" width="100%" alt="Juno winks, gasps and cheers, her hoops swinging" /><br /><b>Juno</b><br /><sub>Winks, gasps and cheers</sub></td>
+<td width="25%" valign="top"><img src="docs/readme/film-char-lotl.webp" width="100%" alt="Lotl waves and blows bubbles" /><br /><b>Lotl</b><br /><sub>A sticker that waves</sub></td>
+<td width="25%" valign="top"><img src="docs/readme/film-char-otis.webp" width="100%" alt="Otis the baker goes from sad to beaming with a number from 0 to 10" /><br /><b>Otis</b><br /><sub>A review from 0 to 10, on one face</sub></td>
+</tr>
+</table>
+
+```bash
+npx blooby new mine.bloobypuppet --from volt
+```
+
+## Blooby Classic
+
+<img src="docs/readme/film-classic.webp" width="100%" alt="Four Blooby Classic mascots, round bodies with two eyes, each playing one ready-made animation after another: a dance, a wave, falling in love, melting, thinking." />
+
+The other kind of character, and the quickest: a flat body with two eyes. It is a sphere seen from the front, with features placed on it
+**by angle, not by pixel**, so an eye you drag sideways arcs across the face and narrows near the rim. It comes with 128 ready-made
+animations and exports as a real dotLottie state machine.
+
+<details>
+<summary><b>Fifteen of the ready-made animations</b>, with what each is built from and every property it keys</summary>
+
+Open one in the editor and each of these is an ordinary layer, effect, modifier or keyframe track you can select and change.
 
 <!-- showcase:start (written by pnpm --filter @blooby/api readme:hero) -->
 <table>
@@ -94,27 +172,30 @@ modifier or keyframe track you can select and change. Nothing in the engine is s
 </table>
 <!-- showcase:end -->
 
-## Use it from your coding agent
+</details>
 
-<p align="center">
-  <img src="docs/readme/thanks.gif" width="320" alt="A round green mascot pops up, looks from side to side, and six bright shapes spring out and float round it above the word Thanks!" />
-</p>
-<p align="center"><sub>One line and a colour: <code>npx blooby new thanks.blooby.json --preset "Thanks"</code>. The shapes, their springs and the word are ordinary layers.</sub></p>
+## What you can make
 
-[`packages/cli`](packages/cli/README.md) is a command line and a local MCP server over the same engine: an agent designs,
-checks and exports a mascot in your repo, with no account. `blooby login` links yours, to move projects and presets both ways.
-It is not on npm yet, so build it from here:
+| | |
+|---|---|
+| **Characters** | Several mascots per project, each a body, a **face** layer, eyes and rubber-hose hands and legs that keep their length. Pin a foot or a hand in the world and the limb bends around it. One-click poses, saved mascot templates, roles for any layer |
+| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for React, React Native or the web, about 45 KB. Eight finished ones to take apart |
+| **Motion** | Keyframes on every property with Bézier easing and a value graph, squash & stretch, anchor points, procedural shake / float / pendulum / **walk cycle** / follow-through / **jelly** |
+| **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
+| **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |
+| **States** | Each timeline is a state. Rules like *"when `mood == 2`, play Dance"* from any state, in a node graph, exported as a **real dotLottie state machine** |
+| **Presets** | 128 built-ins: moods and idles, text, app screens, the app mascot kit, and cinematic ones (Portal Entrance, Full Body Morph, Glitch Materialize, 3D Card Flip, a 20-second showreel). Every part of one is an ordinary layer, key or effect |
+| **Copilot** | An agent that inspects, searches presets, edits in small batches, previews and verifies. Every run can be reverted or reapplied |
+| **Admin** | Moderation, users, projects, what AI agents reported they could not do, official presets and a splashscreen builder on the editor's own renderer |
 
-```bash
-pnpm install && pnpm --filter blooby build
-node packages/cli/dist/blooby.mjs --help
-```
+### What it exports
 
-## Use it from Claude, ChatGPT or Cursor
-
-Blooby is an MCP server. Copy your link from the editor's **AI → Connect AI apps** tab, add it to your AI app
-as a connector, approve on the Blooby page it opens, and ask it to animate. Each edit it makes is saved as it
-lands and shows up in your open editor. See [docs/mcp](docs/mcp/README.md).
+| Format | Notes |
+|---|---|
+| Lottie JSON | Baked per frame from the same scene the canvas draws. Guides are left out. Blend modes, trim offset, flicker, jitter, echo, depth, camera, particles and per-letter motion bake exactly. **Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks have no Lottie equivalent here**: they are drawn in the editor, GIF, MP4 and PNG, and the export lists which layers lost them |
+| `.lottie` | Every state in one composition, with markers and the state machine (`s/<id>.json`) |
+| React Native pack | The `.lottie`, `blooby.machine.json` and a generated `Mascot.tsx` for `@lottiefiles/dotlottie-react-native` |
+| GIF / MP4 / WebM / PNG | Rasterised in the browser. The video container depends on `MediaRecorder` support |
 
 ## Quick start
 
