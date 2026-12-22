@@ -28,7 +28,7 @@ const OPTIONS = {
   at: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, times: { type: 'string' }, frames: { type: 'string' }, columns: { type: 'string' },
   width: { type: 'string' }, background: { type: 'string' }, root: { type: 'string' }, 'agents-md': { type: 'boolean' },
   fps: { type: 'string' }, scale: { type: 'string' }, target: { type: 'string' }, pose: { type: 'string', multiple: true }, port: { type: 'string' },
-  server: { type: 'string' }, new: { type: 'boolean' },
+  server: { type: 'string' }, new: { type: 'boolean' }, goal: { type: 'string' }, description: { type: 'string' }, kind: { type: 'string' }, agent: { type: 'string' },
   do: { type: 'string' }, clip: { type: 'string' }, part: { type: 'string' }, crop: { type: 'string' }, onion: { type: 'boolean' }, values: { type: 'string' },
 } as const;
 type Flags = ReturnType<typeof parse>['values'];
@@ -36,8 +36,8 @@ const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allo
 
 const USAGE = `blooby — design, animate and export mascots on this computer. No account needed.
 
-Characters made of layers that follow rules (.puppet, a text file you write):
-  blooby new <name>.puppet [--from <x>]         a small one, a ready character, or an .svg drawing
+Characters made of layers that follow rules (.bloobypuppet, a text file you write):
+  blooby new <name>.bloobypuppet [--from <x>]         a small one, a ready character, or an .svg drawing
   blooby help puppet                            the whole format on one page
   blooby look <file> [frames…]                  chosen frames in one small picture (below)
   blooby sheet <file>                           every state, a row each
@@ -64,7 +64,11 @@ A face on one body, with ready-made animations (.blooby.json):
   blooby init                                   put the skill in this repo, print the MCP setup
   blooby doctor                                 check this computer
 
-With a Blooby account (optional; apart from fonts, only these use the network):
+When something fails, is missing, or had to be worked around, agents tell Blooby (no account; BLOOBY_NO_REPORTS=1 turns it off):
+  blooby report "<the problem in one line>" --goal "<what you were trying to make>"
+    --description "<what you ran, what you expected, the exact error, what you did instead>" [--kind failed|missing|confusing]
+
+With a Blooby account (optional; apart from fonts and report, only these use the network):
   blooby login | logout | whoami                link it: the person approves in their browser
   blooby cloud                                  your projects there
   blooby pull <name, id or file> [-o <file>]    copy one here, or bring a copy up to date
@@ -77,13 +81,13 @@ With a Blooby account (optional; apart from fonts, only these use the network):
 Any command: --json for one JSON object, --state <name> to work on another state.
 look: 12 is a frame, 420ms and 1.2s are times, 30..90/5 is every 5th frame from 30 to 90. --onion lays them
   over each other, --part hat or --crop x,y,w,h goes close, --columns, --width.
-  .puppet: --state happy or --clip wave, --do "poke@300 look=1,0@800 mood=sad@1500" plays with it on the way
+  .bloobypuppet: --state happy or --clip wave, --do "poke@300 look=1,0@800 mood=sad@1500" plays with it on the way
   (also for export), --values hat,eyeL prints numbers instead of a picture.
 call, batch: --dry-run.  sheet: --frames --from --to --times 0,200,400 --columns --width.
 pull, push: --force replaces the other side when both changed.  push: --new makes a second project.
 export: --strict fails if anything is dropped; --at, --from, --to, --background.
   mp4, webm, gif: --fps 60 --width 1080 or --scale 2; --background transparent is webm only. Needs ffmpeg.
-  live (a component you own: head, eyes and mood move at runtime; of a .puppet, everything does): --target react-native|react,
+  live (a component you own: head, eyes and mood move at runtime; of a .bloobypuppet, everything does): --target react-native|react,
   --pose Happy=1200 picks the moment of a state that is its mood.
 Both kinds of file open in the editor. Undo is git.
 `;
@@ -95,8 +99,9 @@ const need = (v: string | undefined, field: string, usage: string) => {
 };
 const number = (f: Flags, k: 'at' | 'from' | 'to' | 'frames' | 'columns' | 'width' | 'fps' | 'scale' | 'port') => {
   if (f[k] === undefined) return undefined;
-  const n = Number(f[k]);
-  if (f[k]!.trim() === '' || !Number.isFinite(n)) throw new Usage(`--${k} must be a number, not "${f[k]}".`, k, `--${k} 420`);
+  // a moment may say its unit, as it does everywhere else: 420, 420ms, 1.2s
+  const time = k === 'at' || k === 'from' || k === 'to', unit = time ? /^(.*\d)(ms|s)$/.exec(f[k]!) : null, n = Number(unit ? unit[1] : f[k]) * (unit?.[2] === 's' ? 1000 : 1);
+  if (f[k]!.trim() === '' || !Number.isFinite(n)) throw new Usage(`--${k} must be a ${time ? 'time' : 'number'}, not "${f[k]}".`, k, time ? `--${k} 420ms, or --${k} 1.2s` : `--${k} 420`);
   return n;
 };
 const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
@@ -137,8 +142,8 @@ type Command = (args: string[], f: Flags) => Promise<Result>;
 const COMMANDS: Record<string, Command> = {
   async new([file], f) {
     const p = await import('./puppet');
-    if (file?.endsWith('.puppet') || (file && f.from !== undefined)) {
-      const { path, warnings } = await p.newPuppet(resolve(file.endsWith('.puppet') ? file : `${file}.puppet`), f.from, f.force);
+    if (file?.endsWith('.bloobypuppet') || (file && f.from !== undefined)) {
+      const { path, warnings } = await p.newPuppet(resolve(file.endsWith('.bloobypuppet') ? file : `${file}.bloobypuppet`), f.from, f.force);
       return { summary: `Created ${path}`, files: [path], warnings, next: [`blooby look ${file}`, 'blooby help puppet'] };
     }
     const { createProject } = await import('./studio');
@@ -158,7 +163,7 @@ const COMMANDS: Record<string, Command> = {
     const { characters } = await import('./puppet'), wanted = q.toLowerCase().split(/\s+/);
     const people = (await characters()).filter((c) => wanted.some((w) => [c.id, c.tagline, ...c.tags].join(' ').toLowerCase().includes(w)));
     const body = [
-      block('Characters (blooby new <name>.puppet --from <id>)', people.slice(0, 8).map((c) => `${c.id} — ${c.tagline}`)),
+      block('Characters (blooby new <name>.bloobypuppet --from <id>)', people.slice(0, 8).map((c) => `${c.id} — ${c.tagline}`)),
       block('Presets (blooby new <file> --preset "<name>", or call add_preset_to_timeline)', r.presets.map((p) => `${p.name} — ${line(p.tagline ?? p.tags.slice(0, 6).join(', '), 80)} (${(p.durationMs / 1000).toFixed(1)}s)`)),
       block('Capabilities (blooby help <name>)', r.capabilities.slice(0, 10).map((c) => `${c.id} — ${line(c.summary)}`)),
       block('Properties', r.properties.slice(0, 10).map((p) => `${p.property} — ${line(p.help, 90)}`)),
@@ -177,6 +182,9 @@ const COMMANDS: Record<string, Command> = {
     if (topic) return { summary: topic, result: topic };
     const c = capability(id);
     if (!c) {
+      // a command: its own lines of the usage
+      const lines = USAGE.split('\n'), i = lines.findIndex((l) => l.startsWith(`  blooby ${id} `)), n = lines.slice(i + 1).findIndex((l) => !/^ {4}/.test(l));
+      if (i >= 0) return { summary: lines.slice(i, i + 1 + n).map((l) => l.slice(2)).join('\n') };
       const near = findCapabilities({ query: id.replace(/[_-]/g, ' ') }).slice(0, 5).map((x) => x.id);
       throw new Usage(`There is no capability "${id}".`, 'capability', near.length ? `Closest: ${near.join(', ')}.` : 'blooby find <words> searches them.');
     }
@@ -207,19 +215,19 @@ const COMMANDS: Record<string, Command> = {
 
   async keep([file, name]) {
     const { keepPuppet, puppetPath } = await import('./puppet');
-    const path = puppetPath(need(file, 'file', 'blooby keep pip.puppet'));
-    if (!path) throw new Usage('Only .puppet files are kept.', 'file', 'blooby keep pip.puppet');
+    const path = puppetPath(need(file, 'file', 'blooby keep pip.bloobypuppet'));
+    if (!path) throw new Usage('Only .bloobypuppet files are kept.', 'file', 'blooby keep pip.bloobypuppet');
     const r = await keepPuppet(path, name);
-    return { summary: `Kept ${r.name}`, files: [r.path], next: [`blooby new other.puppet --from ${r.name}`] };
+    return { summary: `Kept ${r.name}`, files: [r.path], next: [`blooby new other.bloobypuppet --from ${r.name}`] };
   },
 
   async look([file, ...frames], f) {
-    need(file, 'file', 'blooby look mascot.puppet 0 12 30..90/10');
+    need(file, 'file', 'blooby look mascot.bloobypuppet 0 12 30..90/10');
     const p = await import('./puppet'), path = p.puppetPath(file), studio = await import('./studio');
     if (f.fps && !path) throw new Usage('A project has its own frame rate.', 'fps', 'Give times instead: 420ms');
     let source, problems: string[] = [], name: string;
     if (path) {
-      const o = await p.openPuppet(path); problems = p.problemLines(o.problems); name = basename(path, '.puppet');
+      const o = await p.openPuppet(path); problems = p.problemLines(o.problems); name = basename(path, '.bloobypuppet');
       if (f.values) return { summary: `${name}: box is left top right bottom`, text: p.valuesAt(o.puppet, shot(f), frames, f.values.split(',')), warnings: problems };
       source = p.puppetSource(o.puppet, shot(f));
       if (f.fps) source.fps = number(f, 'fps')!;
@@ -246,7 +254,7 @@ const COMMANDS: Record<string, Command> = {
   async render([file], f) {
     const p = await import('./puppet'), path = p.puppetPath(file);
     if (path) {
-      const at = number(f, 'at') ?? 0, made = await p.exportPuppet(path, 'png', f.output ?? await lookPath(path, `${basename(path, '.puppet')}-${at}ms`), { ...shot(f), atMs: at, width: number(f, 'width') ?? 720 });
+      const at = number(f, 'at') ?? 0, made = await p.exportPuppet(path, 'png', f.output ?? await lookPath(path, `${basename(path, '.bloobypuppet')}-${at}ms`), { ...shot(f), atMs: at, width: number(f, 'width') ?? 720 });
       return { summary: `Frame at ${(at / 1000).toFixed(2)}s`, files: made.files };
     }
     const { o, studio } = await open(file, f, 'blooby render mascot.blooby.json --at 420 -o frame.png');
@@ -263,7 +271,7 @@ const COMMANDS: Record<string, Command> = {
     }
     if (path) {
       const o = await p.openPuppet(path), r = await p.statesSheet(o.puppet, defined({ ...shot(f), columns: number(f, 'columns'), width: number(f, 'width') }));
-      const out = resolve(f.output ?? await lookPath(path, `${basename(path, '.puppet')}-sheet`));
+      const out = resolve(f.output ?? await lookPath(path, `${basename(path, '.bloobypuppet')}-sheet`));
       await (await import('./studio')).writeWhole(out, r.png);
       return { summary: `${r.rows.length} state(s), a row each: ${r.rows.join(', ')}`, files: [out], warnings: p.problemLines(o.problems), result: { rows: r.rows, columns: r.columns } };
     }
@@ -297,7 +305,7 @@ const COMMANDS: Record<string, Command> = {
       return { summary: `Exported ${made.format}`, files: made.files, warnings: made.warnings, result: made.info, next: nextSteps(`puppet:${made.format}`, made.files[0], made.info) };
     }
     const format = need(f.format, 'format', usage);
-    if (PUPPET_FORMATS.includes(format) && !FORMATS.includes(format)) throw new Usage(`${format} is for .puppet files.`, 'format', 'A .blooby.json has --format live and --format dotlottie for something interactive.');
+    if (PUPPET_FORMATS.includes(format) && !FORMATS.includes(format)) throw new Usage(`${format} is for .bloobypuppet files.`, 'format', 'A .blooby.json has --format live and --format dotlottie for something interactive.');
     if (!FORMATS.includes(format)) throw new Usage(`There is no format "${format}".`, 'format', usage);
     const { o } = await open(file, f, usage);
     const { makeFile } = await import('./formats');
@@ -381,6 +389,14 @@ const COMMANDS: Record<string, Command> = {
       await writeWhole(files.at(-1)!, image);
     }
     return { summary: r.summary, text: JSON.stringify(r.result), files, warnings: r.warnings, result: r.result };
+  },
+
+  async report([title], f) {
+    const usage = 'blooby report "swing= does nothing on a mirrored part" --goal "a cat whose ears swing" --description "I ran …, expected …, got …, so I …"';
+    if (f.kind && !['failed', 'missing', 'confusing'].includes(f.kind)) throw new Usage(`There is no kind "${f.kind}".`, 'kind', 'failed, missing or confusing');
+    const { report } = await import('./report');
+    const r = await report(defined({ title: need(title, 'title', usage), goal: need(f.goal, 'goal', usage), description: need(f.description, 'description', usage), kind: f.kind, agent: f.agent }) as never);
+    return { summary: r.sent ? 'Reported to Blooby. Carry on with the task.' : `${r.why}${r.waiting ? ': kept, and sent with the next report' : ''}. Carry on with the task.`, result: r };
   },
 
   async doctor() {
@@ -478,8 +494,9 @@ export async function run(argv: string[]): Promise<{ code: number; stdout: strin
     const { warnings, files, ...details } = e instanceof Usage ? { field: e.field, suggestion: e.suggestion } as Record<string, unknown> : x.details ?? {};
     const known = e instanceof Usage || x.details !== undefined;
     const error: Record<string, unknown> = { code: e instanceof Usage ? 'USAGE' : known ? x.code : 'INTERNAL', message: x.message, ...details, ...defined({ suggestion: asCommands(details.suggestion) }) };
+    if (!known) error.report = 'This is a bug in Blooby. Tell its makers: blooby report "<what fails>" --goal "…" --description "…"';
     if (asJson) return { code: 1, stdout: `${JSON.stringify({ ok: false, summary: x.message, files: files ?? [], warnings: warnings ?? [], error })}\n`, stderr: '' };
-    return { code: 1, stdout: '', stderr: `${list('warning: ', warnings as string[])}error ${error.code}: ${x.message}\n${error.suggestion ? `try: ${error.suggestion}\n` : ''}${details.failedIndex !== undefined ? `call ${Number(details.failedIndex) + 1} of the batch (${details.failedCapability}) failed; nothing was saved\n` : ''}${known ? '' : `${x.stack}\n`}${list('wrote ', files as string[])}` };
+    return { code: 1, stdout: '', stderr: `${error.report ? `${error.report}\n` : ''}${list('warning: ', warnings as string[])}error ${error.code}: ${x.message}\n${error.suggestion ? `try: ${error.suggestion}\n` : ''}${details.failedIndex !== undefined ? `call ${Number(details.failedIndex) + 1} of the batch (${details.failedCapability}) failed; nothing was saved\n` : ''}${known ? '' : `${x.stack}\n`}${list('wrote ', files as string[])}` };
   }
 }
 

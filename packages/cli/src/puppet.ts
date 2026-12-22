@@ -2,28 +2,30 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import {
-  activeTimeline, CapabilityError, cast, CHARACTERS, compOf, groupBox, lengthOf, markup, parsePuppet, printPuppet, puppetFromSvg, puppetValues, readCues, reviewPuppet, sheetSvg,
-  puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
+  activeTimeline, CapabilityError, cast, CHARACTERS, compOf, groupBox, markup, parsePuppet, printPuppet, puppetFromSvg, puppetValues, readCues, reviewPuppet, sheetSvg, showing,
+  type Project, puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
 } from '@blooby/studio/engine';
 import { appOf } from './describe';
 import { PUPPET_FORMATS } from './names';
 import { homeDir, loadFonts, png, writeWhole, type Made, type OpenFile } from './studio';
 
-/** Rule-based characters: a .puppet file is text, so making one is writing it, and this looks at it and exports it. */
+/** Rule-based characters: a .bloobypuppet file is text, so making one is writing it, and this looks at it and exports it. */
 
 const fail = (code: string, message: string, details: Record<string, unknown> = {}) => new CapabilityError(code, message, details);
 
-/** The .puppet file a person means, or null when it is a project. `pip` finds pip.puppet. */
+/** The .bloobypuppet file a person means, or null when it is a project. `pip` finds pip.bloobypuppet. */
 export function puppetPath(file: string | undefined): string | null {
   if (!file) return null;
   const path = resolve(file);
-  if (path.endsWith('.puppet')) return path;
-  return !existsSync(path) && !existsSync(`${path}.blooby.json`) && existsSync(`${path}.puppet`) ? `${path}.puppet` : null;
+  if (path.endsWith('.bloobypuppet')) return path;
+  return !existsSync(path) && !existsSync(`${path}.blooby.json`) && existsSync(`${path}.bloobypuppet`) ? `${path}.bloobypuppet` : null;
 }
 
 export interface OpenPuppet { path: string; text: string; puppet: Puppet; problems: Problem[] }
 export async function openPuppet(path: string): Promise<OpenPuppet> {
   const text = await readFile(path, 'utf8').catch(() => { throw fail('NO_FILE', `There is no file ${path}.`, { field: 'file', suggestion: `blooby new ${basename(path)} creates one.` }); });
+  // its words are outlines in the file it becomes, so their typeface has to be here first
+  await loadFonts({ puppet: text, timelines: [] } as unknown as Project);
   const { puppet, problems } = parsePuppet(text);
   return { path, text, puppet, problems };
 }
@@ -32,14 +34,14 @@ const sound = (o: OpenPuppet) => { if (o.problems.length) throw fail('PUPPET_PRO
 
 const library = () => join(homeDir(), 'library');
 export async function characters() {
-  const own = (await readdir(library()).catch(() => [])).filter((f) => f.endsWith('.puppet')).map((f) => ({ id: f.slice(0, -7), name: f.slice(0, -7), tagline: 'kept on this computer', tags: [] as string[], text: '' }));
+  const own = (await readdir(library()).catch(() => [])).filter((f) => f.endsWith('.bloobypuppet')).map((f) => ({ id: f.slice(0, -7), name: f.slice(0, -7), tagline: 'kept on this computer', tags: [] as string[], text: '' }));
   return [...own, ...CHARACTERS.filter((c) => !own.some((o) => o.id === c.id))];
 }
 
 /** A new one: from a character, from one kept before, from an SVG, or a small one to grow. */
 export async function newPuppet(path: string, from: string | undefined, force?: boolean) {
   if (existsSync(path) && !force) throw fail('FILE_EXISTS', `${path} already exists.`, { field: 'file', suggestion: 'Choose another name, or pass --force to replace it.' });
-  const warnings: string[] = [], name = basename(path, '.puppet');
+  const warnings: string[] = [], name = basename(path, '.bloobypuppet');
   let text: string;
   if (!from) text = STARTER.replace('NAME', /\s/.test(name) ? `"${name}"` : name);
   else if (/\.svg$/i.test(from)) {
@@ -47,7 +49,7 @@ export async function newPuppet(path: string, from: string | undefined, force?: 
     if (!got) throw fail('INVALID_VALUE', `There is nothing to draw in ${from}.`, { field: 'from', suggestion: 'Export the drawing as SVG, with "include id attribute" on so its layers keep their names.' });
     text = printPuppet(got.puppet); warnings.push(...got.warnings);
   } else {
-    const id = from.toLowerCase(), kept = await readFile(join(library(), `${basename(id)}.puppet`), 'utf8').catch(() => null);
+    const id = from.toLowerCase(), kept = await readFile(join(library(), `${basename(id)}.bloobypuppet`), 'utf8').catch(() => null);
     const found = kept ?? CHARACTERS.find((c) => c.id === id || c.name.toLowerCase() === id)?.text;
     if (!found) throw fail('NOT_FOUND', `There is no character "${from}".`, { field: 'from', suggestion: `One of: ${(await characters()).map((c) => c.id).join(', ')}, or an .svg file.` });
     text = found;
@@ -59,7 +61,7 @@ const STARTER = `puppet NAME 400
 colors skin=#ffb44f dark=#e88f2a ink=#2a130b
 
 body group at=0,20 look=4,2
-  face squircle 230x220 n=3 fill=skin
+  face squircle 230x220 n=3 fill=skin tap=poke
     shade ellipse 260x120 at=0,120 fill=dark mask=^ o=.5
     use cheeks
     use smile y=44
@@ -82,10 +84,10 @@ on poke -> happy mix=90
 `;
 
 /** Keeps one on this computer, to start others from. */
-export async function keepPuppet(path: string, name = basename(path, '.puppet')) {
-  const o = sound(await openPuppet(path)), to = join(library(), `${name.toLowerCase().replace(/[^\w-]+/g, '-')}.puppet`);
+export async function keepPuppet(path: string, name = basename(path, '.bloobypuppet')) {
+  const o = sound(await openPuppet(path)), to = join(library(), `${name.toLowerCase().replace(/[^\w-]+/g, '-')}.bloobypuppet`);
   await writeWhole(to, o.text);
-  return { path: to, name: basename(to, '.puppet') };
+  return { path: to, name: basename(to, '.bloobypuppet') };
 }
 
 export function describePuppet({ puppet: p, text }: OpenPuppet) {
@@ -104,7 +106,7 @@ export function describePuppet({ puppet: p, text }: OpenPuppet) {
 interface Source { size: { width: number; height: number }; fps: number; ms: number; draw(times: number[], box?: number[], clear?: boolean): Promise<string[]>; boxOf?(times: number[], part: string): number[] | null }
 
 /** `12` is a frame, `420ms` and `1.2s` are times, `30..90/5` is every fifth frame between two. */
-export function moments(specs: string[], fps: number, lengthMs: number): number[] {
+export function moments(specs: string[], fps: number, lengthMs: number, most = 60): number[] {
   const bad = (s: string) => fail('INVALID_VALUE', `"${s}" is not a moment.`, { field: 'frames', suggestion: '12 (a frame) · 420ms · 1.2s · 30..90/5 (every 5th frame) · 0s..2s/250ms' });
   const at = (s: string, whole: string) => { const m = /^(\d+(?:\.\d+)?)(ms|s|f)?$/.exec(s); if (!m) throw bad(whole); return m[2] === 'ms' ? +m[1] : m[2] === 's' ? +m[1] * 1000 : (+m[1] * 1000) / fps; };
   const list = specs.flatMap((s) => s.split(',')).filter(Boolean).flatMap((s) => {
@@ -115,7 +117,7 @@ export function moments(specs: string[], fps: number, lengthMs: number): number[
     return Array.from({ length: Math.min(400, Math.floor((to - from) / step + 1e-6) + 1) }, (_, i) => from + i * step);
   });
   const all = list.length ? list : Array.from({ length: 8 }, (_, i) => (lengthMs * i) / 8);
-  if (all.length > 60) throw fail('INVALID_VALUE', `That is ${all.length} frames; 60 fit on a sheet.`, { field: 'frames', suggestion: 'Give a larger step: 0..240/10' });
+  if (all.length > most) throw fail('INVALID_VALUE', `That is ${all.length} frames; ${most} fit.`, { field: 'frames', suggestion: 'Give a larger step: 0..240/10' });
   return [...new Set(all.map((t) => Math.round(t * 100) / 100))].sort((a, b) => a - b);
 }
 
@@ -126,7 +128,7 @@ const watched = <T>(f: () => T): T => { try { return f(); } catch (e) { throw fa
 export function puppetSource(p: Puppet, a: LookOptions): Source {
   const shot = shotOf(p, a), d = cast(p, shot);
   return {
-    size: { width: p.size[0], height: p.size[1] }, fps: 60, ms: Math.max(lengthOf(p, shot), ...(shot.cues ?? []).map((c) => c.at + 1200)),
+    size: { width: p.size[0], height: p.size[1] }, fps: 60, ms: showing(p, shot),
     draw: async (times, box, clear) => watched(() => watch(d, shot, times, (st) => markup(d, st, { bg: clear ? null : a.background ?? p.bg ?? '#ffffff', box }))),
     boxOf: (times, part) => {
       const i = d.parts.findIndex((q) => q.id === part);
@@ -151,7 +153,7 @@ export async function lookSheet(s: Source, specs: string[], a: { part?: string; 
   let box: number[] | undefined;
   if (a.crop) { box = a.crop.split(',').map(Number); if (box.length !== 4 || box.some((v) => !Number.isFinite(v)) || box[2] <= 0 || box[3] <= 0) throw fail('INVALID_VALUE', `--crop takes x,y,width,height, not "${a.crop}".`, { field: 'crop', suggestion: '--crop 120,80,200,200' }); }
   if (a.part) {
-    if (!s.boxOf) throw fail('INVALID_VALUE', '--part works on .puppet files.', { field: 'part', suggestion: '--crop x,y,width,height works on both.' });
+    if (!s.boxOf) throw fail('INVALID_VALUE', '--part works on .bloobypuppet files.', { field: 'part', suggestion: '--crop x,y,width,height works on both.' });
     const b = s.boxOf(times, a.part);
     if (b) { const pad = 0.12 * Math.max(b[2] - b[0], b[3] - b[1]) + 4; box = [b[0] - pad, b[1] - pad, b[2] - b[0] + pad * 2, b[3] - b[1] + pad * 2]; }
   }
@@ -170,7 +172,7 @@ export async function statesSheet(p: Puppet, a: LookOptions & { columns?: number
 }
 
 export const valuesAt = (p: Puppet, a: LookOptions, specs: string[], ids: string[]) => {
-  const shot = shotOf(p, a), d = cast(p, shot), s = puppetSource(p, a), times = moments(specs, s.fps, s.ms);
+  const shot = shotOf(p, a), d = cast(p, shot), s = puppetSource(p, a), times = moments(specs, s.fps, s.ms, 400);
   return watched(() => watch(d, shot, times, (st, at) => `${Math.round(at)}ms\n${puppetValues(d, st, ids).replace(/^/gm, '  ')}`)).join('\n');
 };
 export const notesOn = (o: OpenPuppet) => [...problemLines(o.problems), ...(o.problems.length ? [] : reviewPuppet(o.puppet))];
@@ -181,7 +183,7 @@ export const notesOn = (o: OpenPuppet) => [...problemLines(o.problems), ...(o.pr
 const TEXT: Record<string, (p: Puppet) => PuppetFile> = { web: toWeb, html: toPage, react: toReact, 'react-native': toReactNative };
 
 export async function exportPuppet(path: string, format: string, out: string | undefined, a: Record<string, unknown> & LookOptions, strict?: boolean): Promise<Made & { format: string }> {
-  const o = sound(await openPuppet(path)), p = o.puppet, name = basename(path, '.puppet');
+  const o = sound(await openPuppet(path)), p = o.puppet, name = basename(path, '.bloobypuppet');
   if (format === 'live') { const deps = appOf(resolve(out ?? '.', 'x'))?.deps ?? appOf(path)?.deps ?? {}; format = (a.target as string | undefined) ?? (deps['react-native'] ? 'react-native' : deps.react ? 'react' : 'web'); }
   const target = resolve(out ?? '.'), folder = /[\\/]$/.test(out ?? './') || !extname(target);
   const save = async (file: string, data: string | Uint8Array, warnings: string[], info: Record<string, unknown>) => {

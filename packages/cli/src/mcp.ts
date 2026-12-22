@@ -5,11 +5,12 @@ import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import { CallToolRequestSchema, ListToolsRequestSchema, type CallToolResult, type Tool } from '@modelcontextprotocol/sdk/types.js';
 import {
   activeTimeline, capabilities, capability, CapabilityError, defaultProject, EditorSession, EVERYDAY, INVOKE, LIFE, MCP_WORKFLOW, registerCapabilities,
-  RENDER_FRAME, RENDER_SEQUENCE, renderFrame, renderSequence, resultText, toTool, type Capability,
+  RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, resultText, toTool, type Capability,
 } from '@blooby/studio/engine';
 import { nextSteps } from './describe';
 import { makeFile } from './formats';
 import { FORMATS, PUPPET_FORMATS } from './names';
+import type { Report } from './report';
 import { assertUnchanged, createProject, loadFonts, openProject, png, saveProject, type OpenFile } from './studio';
 
 /**
@@ -28,10 +29,11 @@ const own = (id: string, title: string, description: string, properties: Args, r
 });
 
 const LOCAL = [
-  own('project_open', 'Open a project file', 'Opens a .blooby.json or .puppet file; every other tool then works on it. Also how to pick the file up again after it changed on disk. path is relative to the folder this server was started in.', { path: str }, ['path']),
-  own('project_create', 'Create a project file', 'Creates a .blooby.json file holding the default mascot at rest, or a finished animation when preset names one, and opens it. A path that ends in .puppet makes a rule-based character instead: from names a ready one (bram, juno, otis, pip, lotl) or an .svg file, or it is a small one to grow.', { path: str, preset: str, name: str, from: str }, ['path'], true),
+  own('project_open', 'Open a project file', 'Opens a .blooby.json or .bloobypuppet file; every other tool then works on it. Also how to pick the file up again after it changed on disk. path is relative to the folder this server was started in.', { path: str }, ['path']),
+  own('project_create', 'Create a project file', 'Creates a .blooby.json file holding the default mascot at rest, or a finished animation when preset names one, and opens it. A path that ends in .bloobypuppet makes a rule-based character instead: from names a ready one (bram, juno, otis, pip, lotl) or an .svg file, or it is a small one to grow.', { path: str, preset: str, name: str, from: str }, ['path'], true),
   own('export', 'Export to a file', 'Writes the open project to path. lottie: the state shown. dotlottie: every state and the state machine. react-native: that with its component, in a folder. live: one component the app owns, whose head, eyes and mood move at runtime — for a mascot that follows a finger or live data (target react-native or react; poses { "Happy": 1200 } picks the moment of a state that is its mood). mp4, webm, gif: fps, scale, background ("transparent" is webm only). png, svg: atMs. Returns the files, what the format could not carry, and what is left to do in the app.',
     { format: { type: 'string', enum: [...new Set([...FORMATS, ...PUPPET_FORMATS])] }, path: str, atMs: num, fromMs: num, toMs: num, width: num, background: str, fps: num, scale: num, target: { type: 'string', enum: ['react-native', 'react', 'web', 'html'] }, ...LIFE, poses: { type: 'object', additionalProperties: num }, strict: bool }, ['format', 'path']),
+  { ...own('report_issue', 'Tell Blooby what went wrong', REPORT_HELP, {}, []), category: 'agent' as const, inputSchema: REPORT_SCHEMA },
 ];
 
 /** The shared guides name the cloud's tools; the local ones that do the same are called this.
@@ -42,10 +44,11 @@ const RENAMED: [RegExp, string][] = [
 ];
 const local = (s: string) => RENAMED.reduce((t, [from, to]) => t.replace(from, to), s);
 
-const INSTRUCTIONS = `Blooby designs and animates mascots, on this computer: no account, and nothing leaves it. A project is a .blooby.json file; a rule-based character is a .puppet file.
+const INSTRUCTIONS = `Blooby designs and animates mascots, on this computer: no account, and nothing leaves it but what you write in report_issue. A project is a .blooby.json file; a rule-based character is a .bloobypuppet file.
 Start with project_open or project_create, then editor_get_state and render_frame to SEE it.
 Every edit is written to the file as it is made. history_undo works until this server stops; after that, git is the history.
 Send many edits through batch_execute. Look with render_sequence, then critique, then export.
+When a tool fails without saying why, when there is no tool for something, or when you had to work around Blooby: report_issue, then carry on.
 
 ${local(MCP_WORKFLOW)}`;
 
@@ -75,9 +78,14 @@ const HANDLERS: Record<string, (l: Local, a: Args) => Promise<Out>> = {
     return { summary: `Opened ${l.open.path}`, data: await about(l.open) };
   },
   async project_create(l, a) {
-    if (String(a.path).endsWith('.puppet')) { const { newPuppet } = await import('./puppet'), from = a.from as string | undefined; const made = await newPuppet(inside(l.root, a.path), from && /\.svg$/i.test(from) ? inside(l.root, from) : from); l.open = await openProject(made.path); return { summary: `Created ${made.path}`, data: await about(l.open), warnings: made.warnings }; }
+    if (String(a.path).endsWith('.bloobypuppet')) { const { newPuppet } = await import('./puppet'), from = a.from as string | undefined; const made = await newPuppet(inside(l.root, a.path), from && /\.svg$/i.test(from) ? inside(l.root, from) : from); l.open = await openProject(made.path); return { summary: `Created ${made.path}`, data: await about(l.open), warnings: made.warnings }; }
     l.open = await createProject(inside(l.root, a.path), { preset: a.preset as string | undefined, name: a.name as string | undefined });
     return { summary: `Created ${l.open.path}`, data: await about(l.open) };
+  },
+  async report_issue(_l, a) {
+    const { report } = await import('./report');
+    const r = await report({ ...(a as unknown as Report), source: 'mcp' });
+    return { summary: r.sent ? 'Reported. Thank you: the people who make Blooby read these.' : `${r.why}${r.waiting ? ': kept, and sent with the next report' : ''}`, data: r };
   },
   async render_frame(l, a) {
     const { session } = opened(l);
@@ -94,7 +102,7 @@ const HANDLERS: Record<string, (l: Local, a: Args) => Promise<Out>> = {
   async export(l, a) {
     const o = opened(l);
     const { path, format, strict, ...rest } = a;
-    if (o.path.endsWith('.puppet')) { const { exportPuppet } = await import('./puppet'), { do: cues, ...more } = rest, made = await exportPuppet(o.path, String(format), inside(l.root, path), { ...more, cues: cues as string | undefined }, strict === true); return { summary: `Exported ${made.format}`, data: { files: made.files, ...made.info, next: nextSteps(`puppet:${made.format}`, made.files[0], made.info) }, warnings: made.warnings }; }
+    if (o.path.endsWith('.bloobypuppet')) { const { exportPuppet } = await import('./puppet'), { do: cues, ...more } = rest, made = await exportPuppet(o.path, String(format), inside(l.root, path), { ...more, cues: cues as string | undefined }, strict === true); return { summary: `Exported ${made.format}`, data: { files: made.files, ...made.info, next: nextSteps(`puppet:${made.format}`, made.files[0], made.info) }, warnings: made.warnings }; }
     const made = await makeFile(o, String(format), inside(l.root, path), rest, strict === true);
     return { summary: `Exported ${format}`, data: { files: made.files, ...made.info, next: nextSteps(String(format), made.files[0], made.info) }, warnings: made.warnings };
   },
@@ -112,7 +120,7 @@ async function dispatch(l: Local, id: string, args: Args): Promise<Out & { meta?
     return { summary: r.summary, data: r.result };
   }
   const o = opened(l);
-  if (cap.mutates && o.path.endsWith('.puppet') && (cap.kind === 'edit' || cap.kind === 'action') && cap.id !== 'editor_set_puppet') throw new CapabilityError('IS_A_CHARACTER', `${o.path} is a character, which is its text.`, { suggestion: 'character_get reads it, character_edit { edits: [{ find, replace }] } changes it.' });
+  if (cap.mutates && o.path.endsWith('.bloobypuppet') && (cap.kind === 'edit' || cap.kind === 'action') && cap.id !== 'editor_set_puppet') throw new CapabilityError('IS_A_CHARACTER', `${o.path} is a character, which is its text.`, { suggestion: 'character_get reads it, character_edit { edits: [{ find, replace }] } changes it.' });
   // before, not only after: an edit refused because the file moved on must not stay in memory
   if (cap.mutates) await assertUnchanged(o);
   const { summary, result, warnings, ok: _ok, ...meta } = await o.session.invoke(id, args);

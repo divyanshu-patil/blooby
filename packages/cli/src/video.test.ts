@@ -22,7 +22,7 @@ beforeAll(async () => {
 afterEach(() => { vi.unstubAllEnvs(); });
 
 it.skipIf(!ffmpegVersion())('a 60 fps mp4 has sixty different frames in a second', async () => {
-  const made = await go('export', at('m'), '--format', 'mp4', '--fps', '60', '--to', '1000', '--scale', '0.25', '-o', at('m.mp4'));
+  const made = await go('export', at('m'), '--format', 'mp4', '--fps', '60', '--to', '1s', '--scale', '0.25', '-o', at('m.mp4'));
   expect(made).toMatchObject({ ok: true, files: [at('m.mp4')], result: { frames: 60, fps: 60, width: 180, durationMs: 1000 } });
   const frames = execFileSync('ffmpeg', ['-v', 'error', '-i', at('m.mp4'), '-f', 'framemd5', '-'], { encoding: 'utf8' }).split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split(',').at(-1));
   expect(new Set(frames).size).toBe(60);

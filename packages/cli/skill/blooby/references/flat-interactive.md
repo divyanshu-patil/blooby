@@ -9,7 +9,7 @@ It looks at the finger, blinks, and changes when it is touched or when the app h
 | Hands, legs, floating shapes, text | no | yes |
 | Needs | two libraries every Expo app can have; nothing on the web | the dotLottie player, and a development build on phones |
 
-If it has to look at something, use `live`. If it has to wave, dance or hold something when tapped, use states with an `Event` input: `references/states.md`.
+If it has to look at something, use `live`. If it has to wave, dance or hold something when tapped, use states with an `Event` input: `references/flat-states.md`.
 
 ## 1. Give it moods
 

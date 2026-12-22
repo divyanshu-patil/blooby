@@ -38,7 +38,7 @@ export async function pull(what: string, out: string | undefined, force = false)
     return doc;
   })();
   // a character's file is its text, a mascot's the whole document: which it is decides what the file is called
-  const named = async (base: string) => resolve(`${base}${(await document()).puppet ? '.puppet' : '.blooby.json'}`);
+  const named = async (base: string) => resolve(`${base}${(await document()).puppet ? '.bloobypuppet' : '.blooby.json'}`);
   const path = out ? (/\.(json|puppet)$/.test(out) ? resolve(out) : await named(out)) : linked ? file : await named(slug(name));
   const here = await readFile(path, 'utf8').catch(() => null), before = known[real(path)];
   if (here !== null && !force) {
@@ -51,7 +51,7 @@ export async function pull(what: string, out: string | undefined, force = false)
   }
 
   const doc = await document();
-  if (path.endsWith('.puppet') && !doc.puppet) throw fail('INVALID_VALUE', `“${name}” is not a character, so it does not fit in a .puppet file.`, `-o ${slug(name)}.blooby.json`, 'output');
+  if (path.endsWith('.bloobypuppet') && !doc.puppet) throw fail('INVALID_VALUE', `“${name}” is not a character, so it does not fit in a .bloobypuppet file.`, `-o ${slug(name)}.blooby.json`, 'output');
   const text = fileText(path, (await EditorSession.open({ ...doc, name })).project);
   await writeWhole(path, text);
   await remember(path, { projectId, version, hash: hash(text), url });
@@ -69,7 +69,7 @@ export async function push(file: string, o: { force?: boolean; asNew?: boolean }
     const twin = (result.projects as { id: string; name: string }[]).find((p) => p.name.toLowerCase() === name.toLowerCase());
     if (twin) throw fail('ALREADY_THERE', `You already have a project called “${twin.name}” in Blooby, and this file has never been linked to it.`, `--new makes a second project. To work on that one: blooby pull ${twin.id}`);
   }
-  const { result } = await cloud('project_push', { project: path.endsWith('.puppet') ? packProject({ ...session.project, name }) : JSON.parse(disk), ...(link ? { projectId: link.projectId, ...(o.force ? { force: true } : { expectedVersion: link.version }) } : { name }) }).catch((e: CapabilityError) => {
+  const { result } = await cloud('project_push', { project: path.endsWith('.bloobypuppet') ? packProject({ ...session.project, name }) : JSON.parse(disk), ...(link ? { projectId: link.projectId, ...(o.force ? { force: true } : { expectedVersion: link.version }) } : { name }) }).catch((e: CapabilityError) => {
     if (e.code !== 'REVISION_CONFLICT') throw e;
     throw fail('REVISION_CONFLICT', `This project was changed in Blooby since version ${link!.version}, which this file is from. Nothing was sent.`, `blooby pull ${link!.projectId} -o theirs.blooby.json to compare them, or --force to replace what is there.`);
   });

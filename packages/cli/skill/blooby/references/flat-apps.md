@@ -14,7 +14,7 @@ import LottieView from 'lottie-react-native';
 
 **States:** `--format react-native -o components/mascot/` writes the component, the `.lottie` and a README. It needs `@lottiefiles/dotlottie-react-native`, `config.resolver.assetExts.push('lottie')` in `metro.config.js`, and a development build: it does not run in Expo Go.
 
-**Follows a finger, blinks, reacts to a tap:** `--format live`. The whole screen is in `references/interactive.md`.
+**Follows a finger, blinks, reacts to a tap:** `--format live`. The whole screen is in `references/flat-interactive.md`.
 
 ## React on the web
 
@@ -34,7 +34,7 @@ export function Mascot() {
 }
 ```
 
-**Follows the pointer, blinks, reacts to a click:** `--format live`, in `references/interactive.md`.
+**Follows the pointer, blinks, reacts to a click:** `--format live`, in `references/flat-interactive.md`.
 
 ## Plain HTML
 

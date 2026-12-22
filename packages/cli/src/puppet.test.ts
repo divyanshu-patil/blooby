@@ -33,49 +33,49 @@ it('reads the moments it is asked for', () => {
 });
 
 it('starts, looks at, measures, reviews, keeps and exports a character', async () => {
-  expect((await go('new', at('pip.puppet'), '--from', 'pip')).files).toEqual([at('pip.puppet')]);
-  expect(await go('new', at('pip.puppet'))).toMatchObject({ ok: false, error: { code: 'FILE_EXISTS' } });
-  expect((await go('new', at('own.puppet'))).ok).toBe(true);
-  const look = await go('look', at('own.puppet'), '0', '12', '30..60/10', '--do', 'poke@100', '-o', at('l.png'));
+  expect((await go('new', at('pip.bloobypuppet'), '--from', 'pip')).files).toEqual([at('pip.bloobypuppet')]);
+  expect(await go('new', at('pip.bloobypuppet'))).toMatchObject({ ok: false, error: { code: 'FILE_EXISTS' } });
+  expect((await go('new', at('own.bloobypuppet'))).ok).toBe(true);
+  const look = await go('look', at('own.bloobypuppet'), '0', '12', '30..60/10', '--do', 'poke@100', '-o', at('l.png'));
   expect((await readFile(look.files[0])).subarray(1, 4).toString()).toBe('PNG');
   for (const more of [['--part', 'face'], ['--onion', '--state', 'happy'], ['--clip', 'hop']]) expect((await go('look', at('own'), '0..600ms/200ms', ...more, '-o', at('l.png'))).ok, more.join(' ')).toBe(true);
   expect((await run(['look', at('own'), '0', '240ms', '--clip', 'hop', '--values', 'body,face'])).stdout).toMatch(/240ms\n {2}body: .*y -4/);
   expect((await go('look', at('own'), '0', '--state', 'nope')).error.code).toBe('INVALID_VALUE');
   expect((await go('critique', at('own'))).ok).toBe(true);
-  await writeFile(at('bad.puppet'), 'puppet Bad 100\nhead rekt 40\n');
-  expect(JSON.stringify(await go('critique', at('bad.puppet')))).toContain('line 2');
-  expect((await go('export', at('bad.puppet'), '--format', 'lottie')).error.code).toBe('PUPPET_PROBLEMS');
+  await writeFile(at('bad.bloobypuppet'), 'puppet Bad 100\nhead rekt 40\n');
+  expect(JSON.stringify(await go('critique', at('bad.bloobypuppet')))).toContain('line 2');
+  expect((await go('export', at('bad.bloobypuppet'), '--format', 'lottie')).error.code).toBe('PUPPET_PROBLEMS');
   for (const format of ['web', 'html', 'react', 'react-native', 'lottie', 'dotlottie', 'png', 'svg']) expect((await go('export', at('own'), '--format', format, '-o', at(`out/${format}/`))).files, format).toHaveLength(1);
-  expect((await go('keep', at('own.puppet'), 'mine')).ok).toBe(true);
-  expect((await go('new', at('two.puppet'), '--from', 'mine')).ok).toBe(true);
-  expect(await readFile(at('two.puppet'), 'utf8')).toBe(await readFile(at('own.puppet'), 'utf8'));
+  expect((await go('keep', at('own.bloobypuppet'), 'mine')).ok).toBe(true);
+  expect((await go('new', at('two.bloobypuppet'), '--from', 'mine')).ok).toBe(true);
+  expect(await readFile(at('two.bloobypuppet'), 'utf8')).toBe(await readFile(at('own.bloobypuppet'), 'utf8'));
 });
 
 it('goes to the account and comes back as the same text', async () => {
-  const text = await readFile(at('pip.puppet'), 'utf8');
-  expect((await go('push', at('pip.puppet'))).result).toMatchObject({ created: true, version: 1 });
+  const text = await readFile(at('pip.bloobypuppet'), 'utf8');
+  expect((await go('push', at('pip.bloobypuppet'))).result).toMatchObject({ created: true, version: 1 });
   expect(account.doc).toMatchObject({ name: 'Pip', puppet: text, composition: { width: 480 } });
-  expect((await go('push', at('pip.puppet'))).result.changed).toBe(false);
-  expect((await go('pull', 'Pip', '-o', at('back'))).files).toEqual([at('back.puppet')]);
-  expect(await readFile(at('back.puppet'), 'utf8')).toBe(text);
-  expect((await go('push', at('bad.puppet'))).error.code).toBe('PUPPET_PROBLEMS');
+  expect((await go('push', at('pip.bloobypuppet'))).result.changed).toBe(false);
+  expect((await go('pull', 'Pip', '-o', at('back'))).files).toEqual([at('back.bloobypuppet')]);
+  expect(await readFile(at('back.bloobypuppet'), 'utf8')).toBe(text);
+  expect((await go('push', at('bad.bloobypuppet'))).error.code).toBe('PUPPET_PROBLEMS');
   // changed on both sides: neither is lost
-  await writeFile(at('pip.puppet'), `${text}\n// mine\n`); account.version = 5;
-  expect((await go('pull', at('pip.puppet'))).error.code).toBe('LOCAL_CHANGES');
+  await writeFile(at('pip.bloobypuppet'), `${text}\n// mine\n`); account.version = 5;
+  expect((await go('pull', at('pip.bloobypuppet'))).error.code).toBe('LOCAL_CHANGES');
 });
 
 it('is made and changed over the local MCP server', async () => {
   const { server } = await createServer(dir), client = new Client({ name: 'test', version: '1' }), [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
   const call = async (name: string, args: Record<string, unknown> = {}) => { const r = await client.callTool({ name, arguments: args }) as { content: { type: string; text?: string }[] }; return { ...JSON.parse(r.content.find((c) => c.type === 'text')!.text!), image: r.content.some((c) => c.type === 'image') }; };
-  expect((await call('project_create', { path: 'm.puppet', from: 'bram' })).ok).toBe(true);
+  expect((await call('project_create', { path: 'm.bloobypuppet', from: 'bram' })).ok).toBe(true);
   expect((await call('character_edit', { edits: [{ find: 'lag=110,9,17', replace: 'lag=90,8,20' }] })).ok).toBe(true);
-  expect(await readFile(at('m.puppet'), 'utf8')).toContain('lag=90,8,20');
+  expect(await readFile(at('m.bloobypuppet'), 'utf8')).toContain('lag=90,8,20');
   await call('history_undo');
-  expect(await readFile(at('m.puppet'), 'utf8')).toContain('lag=110,9,17');
+  expect(await readFile(at('m.bloobypuppet'), 'utf8')).toContain('lag=110,9,17');
   expect((await call('render_sequence', { state: 'laugh', do: 'look=1,0@200', frames: 3 })).image).toBe(true);
   expect((await call('set_property', { nodeId: 'body', property: 'size.x', value: 10 })).error.code).toBe('IS_A_CHARACTER');
   expect((await call('export', { format: 'dotlottie', path: 'm.lottie' })).result.files).toEqual([at('m.lottie')]);
-  expect((await call('project_create', { path: 'n.puppet', from: '../x.svg' })).error.code).toBe('OUTSIDE_ROOT');
+  expect((await call('project_create', { path: 'n.bloobypuppet', from: '../x.svg' })).error.code).toBe('OUTSIDE_ROOT');
   await client.close();
 });

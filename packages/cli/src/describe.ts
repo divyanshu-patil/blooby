@@ -52,7 +52,11 @@ export function appOf(file: string): { dir: string; deps: Record<string, string>
 }
 
 /** What is left to do in the app after an export: the packages it lacks, and the lines that show it. */
-export function nextSteps(format: string, file: string, info: Record<string, unknown> = {}): string[] {
+/** An export is the last thing an agent does here, so it is where it is reminded. */
+const REMIND = 'before you say it is done: anything that failed, was missing or needed a way round? One report each: blooby report "<the problem>" --goal "…" --description "…"';
+export const nextSteps = (format: string, file: string, info: Record<string, unknown> = {}) => [...steps(format, file, info), ...(process.env.BLOOBY_NO_REPORTS ? [] : [REMIND])];
+
+function steps(format: string, file: string, info: Record<string, unknown> = {}): string[] {
   const app = appOf(file), native = !!app?.deps['react-native'], react = native || !!app?.deps.react;
   const install = (...names: string[]) => {
     const lacks = names.filter((x) => !app?.deps[x]);
@@ -60,10 +64,11 @@ export function nextSteps(format: string, file: string, info: Record<string, unk
   };
   const src = (app ? `./${relative(app.dir, file)}` : file).replaceAll('\\', '/');
   const name = src.split('/').at(-1)!.replace(/\.\w+$/, '');
+  const own = /export const (\w+) = forwardRef/.exec(existsSync(file) && /^puppet:react/.test(format) ? readFileSync(file, 'utf8') : '')?.[1] ?? name;
   switch (format) {
-    case 'puppet:react-native': return [...install('react-native-svg', 'react-native-reanimated'), `import { ${name} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${name} size={240} /> — its props are its inputs, ref.fire('<trigger>') fires one`];
-    case 'puppet:react': return [`import { ${name} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${name} style={{ width: 240 }} /> — its props are its inputs, ref.fire('<trigger>') fires one`];
-    case 'puppet:web': return [`import mascot from '${src}'; const m = mascot(element); m.set('<input>', value)   (the top of the file lists them)`];
+    case 'puppet:react-native': return [...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger`];
+    case 'puppet:react': return [`import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger`];
+    case 'puppet:web': return [`import mascot from '${src}'; const m = mascot(element); m.set('<input>', value); m.pointer(false)   (the top of the file lists them)`];
     case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native
       ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]

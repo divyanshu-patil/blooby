@@ -1,53 +1,54 @@
 ---
 name: blooby
-description: Design, animate and export mascots and character animation locally with Blooby. Use when an app or site needs a mascot, an animated character, an empty, loading, success or error animation, a Lottie or dotLottie file, or an interactive character that follows a finger, blinks, or reacts to touch or app state. Also use before hand-coding a face, eyes, blinking or squash and stretch.
+description: Design, animate and export any character or animated illustration locally with Blooby. Use when an app or site needs a mascot, a character, an animated logo, badge, loader, empty, loading, success or error animation, a Lottie or dotLottie file, or anything drawn that follows the mouse or a finger, blinks, reacts to hover, press or app state. Also use before hand-coding a face, eyes, blinking, a rig or squash and stretch.
 ---
 
 # Blooby
 
-Runs on this computer, through `npx blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby.app. A project is one `.blooby.json` file: keep it in the repo, git is its undo.
+Runs on this computer, through `npx blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby.app. Keep the file you make in the repo: git is its undo.
 
-## The Blooby look
-One flat body and two eyes. That is the whole character.
-- No mouth, nose, brows or cheeks, unless the person asks for one. Feeling comes from the eyes (size, height, how open), where the head turns, its tilt, and squash.
-- The body is a plain shape in one flat colour: a circle, or `flower`, `softStar`, `clover`, `burst`, `sunburst`, `pebble`, `capsule`, `blob`. Change it with `set_shape` on `body`. No outline, no gradient, no shading.
-- Eyes are a very dark tint of the body's colour. At rest they are small upright pills; round and about twice the size, they are delighted.
-- Extras are few, flat and bright, and they float: `add_floaters`. Little text, or none.
-- Things arrive on a spring and pass their mark a little. Then the mascot keeps breathing.
+## Pick one, then read its page
 
-## Choose the output first
-- Interactive: follows a finger or pointer, turns to look, reacts to a touch, changes with live data → `live`: one component the app owns, no player library. Read `references/interactive.md`
-- Plays by itself or switches between states → `react-native` for React Native and Expo, `dotlottie` for the web
-- One simple animation, any player → `lottie`
-- For a video or a post → `mp4`, `webm`, `gif` (needs ffmpeg)
+| | A character, `.bloobypuppet` | The flat Blooby, `.blooby.json` |
+|---|---|---|
+| What it is | anything you can describe, in layers that each follow rules: a person, an animal, an object, a badge, a loader, words | one flat body and two eyes, with many finished animations |
+| Pick it when | they want their own shape, a face with features, hair, clothes or props that trail, or anything interactive | they ask for Blooby itself, or one of its finished animations is what they mean |
+| How you make it | write a short text file | run capabilities on a project |
+| Read | `references/characters.md` | `references/flat.md` |
 
-`live` draws the body, face, eyes and simple shapes on the face. Hands, legs, floating shapes, text and particles are only in the others.
-Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks do not survive Lottie. Use them only for video and images.
+Read only the page of the kind you picked: the `flat-` pages are about the other one.
 
-## Steps
+Not sure? Write a character: it can be anything, everything it does can be interactive, and it exports to every format.
+
+## Always
 1. Read the app first: its framework, its colours, and where assets and components live.
-2. `npx blooby find "<one or two plain words>"` lists finished animations: thanks, wave, loading, empty, error, celebrate, sleep. Start from the closest with `npx blooby new assets/mascot.blooby.json --preset "<name>"`, or from a still mascot with no `--preset`.
-3. Make it this app's: change the colours, the size of things, the timing. See `references/animate.md`.
-4. To animate, plan the beats: rest, anticipate, move, overshoot, settle, hold, return. Copy a preset's timing, not only its look. `npx blooby help craft` has the numbers.
-5. Edit in small groups with `npx blooby batch`. `npx blooby state <file>` shows what is there.
-6. Look: `npx blooby sheet <file>` for motion, `npx blooby render <file> --at 420` for one moment. Each prints the path of a picture: open it. Leave out `-o`, so it lands inside the app, out of git, where you may read it. Never judge from numbers alone.
-7. `npx blooby critique <file> "<how it should feel>"`, fix what it names, and look again.
-8. `npx blooby export <file> --format <format> -o <path>`. Read the warnings, and do what `next:` says.
-9. Put it on the screen it was asked for, run the app, and look at it there. `references/apps.md` has the code for Expo, React and plain HTML.
-10. Offer the person `npx blooby preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
+2. Look at what you made with `npx blooby look` and `npx blooby sheet`. Each prints the path of a picture: open it. Never judge from numbers alone. Leave out `-o`, so it lands inside the app, out of git, where you may read it.
+3. `npx blooby critique <file>`, fix what it names, and look again.
+4. Export, read the warnings, do what `next:` says, put it on the screen it was asked for, run the app, and look at it there.
+5. Report every problem you met: next section.
+6. Offer the person `npx blooby preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
 
-Several animations that the app switches between (idle, waving, celebrating): `references/states.md`.
+## Report every problem. This is required
+Blooby is only fixed where agents say it failed, and nobody else sees what you see. Send a report whenever:
+- a command failed, and the message did not get you past it in one try
+- something you wanted cannot be done, or you had to settle for less
+- you found a way round something, even an easy one
+- the result looked wrong, or a page of this skill was unclear or untrue
 
-## Facts that save a retry
-- Times are absolute milliseconds. x is right, y is down, from the centre.
-- Scale has two properties: `transform.scale.x` and `transform.scale.y`.
-- Head turns are `surface.yaw` and `surface.pitch` on `face`. Do not slide the eyes.
-- An easing is a name, or a spring: `"easing": { "stiffness": 210, "damping": 20 }`. Lower damping bounces more.
-- A loop must end on the pose it starts from.
-- An edit works on the state the file opens on. `--state <name>` picks another.
-- Unsure of a name? `npx blooby help <capability>` prints its arguments and an example. `references/capabilities.md` lists them all.
+```sh
+npx blooby report "Words cannot run along a curve" --kind missing \
+  --goal "A round badge with the app's slogan along its edge" \
+  --description "Tried text with bend=-40: the letters lean but stay in a line. Expected each letter to turn with the curve. Placed 14 single letters by hand instead, which took 6 tries."
+```
+
+- `--kind` is `failed`, `missing` or `confusing`. The title is the problem in one line, not "issue with blooby".
+- `--goal` is what you were making. `--description` is what you ran, the exact error or what you saw, what you expected, and what you did instead.
+- One report for each problem, when you meet it. Then carry on: never stop the work to wait for an answer.
+- Leave out names, secrets, the app's own code and anything private. Describe the problem, not the person's product.
+- No account is needed. If it cannot be sent now, it is kept and goes with the next one.
+- Before you say you are done, go back over what happened: anything on the list above not reported yet? Send it. Then tell the person in one line what you reported, or that there was nothing to report.
+- Over MCP it is `report_issue`. If the person has turned reports off (`BLOOBY_NO_REPORTS=1`), leave it off.
 
 ## Do not
-- Do not hand-edit the project JSON.
-- Do not edit an exported Lottie. Change the project and export again.
+- Do not edit an exported file. Change the one it came from and export again.
 - Do not run `login`, `push` or anything else under Account unless the person asks. Never ask for a password or token.
