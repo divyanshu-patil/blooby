@@ -15,19 +15,21 @@ export const PLAYER = `${lean(runtimeSource)}\n${lean(playerSource)}`;
 const word = (name: string) => name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => w[0]?.toUpperCase() + w.slice(1)).join('').replace(/^\d/, 'M$&') || 'Mascot';
 const slug = (name: string) => name.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'mascot';
 
+/** inputs nobody sets: the player does */
+const OWN = /^(blink|hover|press)$/;
 /** its inputs, as the props of a component */
 const props = (d: Doc, pad: string) => {
   const xy = new Set(d.in.filter((i) => i.n.endsWith('.x')).map((i) => i.n.slice(0, -2)));
   return [
-    ...d.in.filter((i) => !/\.[xy]$/.test(i.n) && i.t !== 't' && i.n !== 'blink').map((i) => `${pad}${JSON.stringify(i.n)}?: ${i.t === 'c' ? i.o!.map((x) => JSON.stringify(x)).join(' | ') : i.t === 'b' ? 'boolean' : 'number'};${i.t === 'n' ? `   // ${i.a} to ${i.b}` : ''}`),
+    ...d.in.filter((i) => !/\.[xy]$/.test(i.n) && i.t !== 't' && !OWN.test(i.n)).map((i) => `${pad}${JSON.stringify(i.n)}?: ${i.t === 'c' ? i.o!.map((x) => JSON.stringify(x)).join(' | ') : i.t === 'b' ? 'boolean' : 'number'};${i.t === 'n' ? `   // ${i.a} to ${i.b}` : ''}`),
     ...[...xy].map((n) => `${pad}${n}?: [number, number];   // each -1 to 1${n === 'look' ? '; the eyes follow the pointer when this is not given' : n === 'turn' ? ': the whole thing turned like a card' : ''}`),
   ].join('\n');
 };
 const union = (list: string[]) => list.map((x) => JSON.stringify(x)).join(' | ') || 'never';
 const triggers = (d: Doc) => d.in.filter((i) => i.t === 't').map((i) => i.n);
 const states = (d: Doc) => [...new Set(d.layers.flatMap((l) => l.states.map((s) => s.n)))];
-const names = (d: Doc) => d.in.map((i) => i.n.replace(/\.[xy]$/, '')).filter((n, i, all) => all.indexOf(n) === i && n !== 'blink');
-const about = (d: Doc) => `${d.n.replace(/[*\/\n]/g, '')}, made with Blooby. Edit its .puppet file and export it again; do not edit this one.`;
+const names = (d: Doc) => d.in.map((i) => i.n.replace(/\.[xy]$/, '')).filter((n, i, all) => all.indexOf(n) === i && !OWN.test(n));
+const about = (d: Doc) => `${d.n.replace(/[*\/\n]/g, '')}, made with Blooby. Edit its .bloobypuppet file and export it again; do not edit this one.`;
 
 /** One ES module, no dependencies: `import mascot from './mascot.js'; const m = mascot(element); m.set('poke')` */
 export function toWeb(p: Puppet): PuppetFile {
@@ -37,8 +39,9 @@ export function toWeb(p: Puppet): PuppetFile {
     text: `/** ${about(d)}
  *   import mascot from './${slug(p.name)}.js';
  *   const m = mascot(document.querySelector('#here'));
- *   m.set('${names(d).find((n) => n !== 'look' && n !== 'turn') ?? 'look'}', …)      inputs: ${names(d).join(', ')}
+ *   ${triggers(d)[0] ? `m.set('${triggers(d)[0]}')` : `m.set('${names(d).find((n) => n !== 'look' && n !== 'turn') ?? 'look'}', …)`}      inputs: ${names(d).join(', ')}
  *   m.go('${states(d)[0] ?? 'state'}')      states: ${states(d).join(', ') || 'none'}
+ *   m.pointer(false)      takes no notice of the mouse; or some of { follow, touch, sensitivity, amount, smooth, near }
  */
 ${PLAYER}
 export const doc = ${JSON.stringify(d)};
@@ -58,7 +61,7 @@ export function toPage(p: Puppet): PuppetFile {
 ${js}
 const m = mascot(document.querySelector('#m')), nav = document.querySelector('nav');
 const button = (text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = f; nav.append(b); };
-for (const i of doc.in) { if (/^(look|turn)\\./.test(i.n) || i.n === 'blink') continue;
+for (const i of doc.in) { if (/^(look|turn)\\./.test(i.n) || /^(blink|hover|press)$/.test(i.n)) continue;
   if (i.t === 't') button(i.n, () => m.set(i.n));
   else if (i.t === 'c') for (const x of i.o) button(i.n + ': ' + x, () => m.set(i.n, x));
   else if (i.t === 'b') { let on = !!i.v; button(i.n, () => m.set(i.n, on = !on)); }
@@ -81,6 +84,8 @@ export interface ${name}Props {
 ${props(d, '  ')}
   /** where it starts */
   state?: ${union(states(d))};
+  /** How it minds the mouse or a finger. false: not at all. Default: as it was made */
+  pointer?: boolean | { /** looks at it */ follow?: boolean; /** taps and drags */ touch?: boolean; /** 2 looks round at half the distance */ sensitivity?: number; /** how far it looks, 0 to 1 */ amount?: number; /** 0 at once, 1 lazily */ smooth?: number; /** only this near, in its own widths */ near?: number };
   /** other colours for its palette */
   colors?: Partial<Record<${union(Object.keys(d.names))}, string>>;
   onState?(state: string, layer: string): void;
@@ -94,14 +99,15 @@ export interface ${name}Ref {
   go(state: ${union(states(d))}): void;
 }
 
-export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ state, colors, onState, onEvent, onTap, label, className, style, ...inputs }, ref) {
-  const box = useRef(null), it = useRef(null), said = useRef({});
+export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ state, pointer, colors, onState, onEvent, onTap, label, className, style, ...inputs }, ref) {
+  const box = useRef(null), it = useRef(null), said = useRef({}), minding = () => (inputs.look ? { ...(typeof pointer === 'object' ? pointer : pointer === false ? { touch: false } : {}), follow: false } : pointer);
   said.current = { onState, onEvent, onTap };
   useEffect(() => {
-    const m = it.current = mount(box.current, doc, { state, label, follow: !inputs.look, inputs: Object.fromEntries(Object.entries(inputs).filter(([, v]) => v !== undefined)), onState: (...a) => said.current.onState?.(...a), onEvent: (...a) => said.current.onEvent?.(...a), onTap: (...a) => said.current.onTap?.(...a) });
+    const m = it.current = mount(box.current, doc, { state, label, pointer: minding(), inputs: Object.fromEntries(Object.entries(inputs).filter(([, v]) => v !== undefined)), onState: (...a) => said.current.onState?.(...a), onEvent: (...a) => said.current.onEvent?.(...a), onTap: (...a) => said.current.onTap?.(...a) });
     return () => m.stop();
   }, []);
-  const now = JSON.stringify(inputs), paint = JSON.stringify(colors ?? {});
+  const now = JSON.stringify(inputs), paint = JSON.stringify(colors ?? {}), mind = JSON.stringify(minding() ?? null);
+  useEffect(() => { const how = JSON.parse(mind); if (how !== null) it.current?.pointer(how); }, [mind]);
   useEffect(() => { for (const [k, v] of Object.entries(JSON.parse(now))) it.current?.set(k, v); }, [now]);
   useEffect(() => { for (const [k, v] of Object.entries(JSON.parse(paint))) it.current?.color(k, v); }, [paint]);
   useImperativeHandle(ref, () => ({ fire: (t) => it.current?.set(t), go: (s) => it.current?.go(s) }), []);
@@ -155,8 +161,8 @@ ${props(d, '  ')}
   state?: ${union(states(d))};
   /** false: it does not move by itself, and stops costing anything once still */
   playing?: boolean;
-  /** looks at the finger, and takes taps and drags. Default true */
-  touch?: boolean;
+  /** How it minds the finger. false: not at all. Default: as it was made */
+  pointer?: boolean | { /** looks at it */ follow?: boolean; /** taps and drags */ touch?: boolean; /** 2 looks round at half the distance */ sensitivity?: number; /** how far it looks, 0 to 1 */ amount?: number; /** 0 at once, 1 lazily */ smooth?: number; /** only this near, in its own widths */ near?: number };
   onState?(state: string, layer: string): void;
   onEvent?(name: string): void;
   onTap?(part: string): void;
@@ -170,38 +176,44 @@ export interface ${name}Ref {
   set(input: ${union(names(d))}, value: number | boolean | string | [number, number]): void;
 }
 
-export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ size = 200, state, playing = true, touch = true, onState, onEvent, onTap, label = ${JSON.stringify(d.n)}, style, ...inputs }, ref) {
-  const first = useMemo(() => start(doc, { state, inputs: given(inputs) }), []);
-  const live = useSharedValue(null), frame = useSharedValue({ d: first.d, m: first.m, o: first.o, a: first.a, f: first.f, l: first.l, k: first.k, c: cutsOf(first) });
-  const said = useRef({}), still = useReducedMotion(), k = ${d.w} / size;
+export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ size = 200, state, playing = true, pointer: minds, onState, onEvent, onTap, label = ${JSON.stringify(d.n)}, style, ...inputs }, ref) {
+  const still = useReducedMotion(), first = useMemo(() => { const st = start(doc, { state, inputs: given(inputs) }); if (still) settle(doc, st); return st; }, []);
+  const live = useSharedValue(null), frame = useSharedValue({ d: first.d, m: first.m, o: first.o, a: first.a, f: first.f, l: first.l, k: first.k, c: cutsOf(doc, first) });
+  const said = useRef({}), k = ${d.w} / size;
   said.current = { onState, onEvent, onTap };
   const report = (events) => { for (const [kind, a, b] of events) kind === 'state' ? said.current.onState?.(b, a) : kind === 'tap' ? said.current.onTap?.(a) : said.current.onEvent?.(a); };
   const begin = useMemo(() => ({ state, inputs: given(inputs) }), []);
-  useFrameCallback((t) => {
-    if (!live.value) live.value = start(doc, begin);
-    const st = live.value;
-    tick(doc, st, Math.min(50, t.timeSincePreviousFrame ?? 16));
+  const alive = () => { 'worklet'; if (!live.value) live.value = start(doc, begin); return live.value; };
+  const show = (st) => {
+    'worklet';
     if (st.events.length) { runOnJS(report)(st.events); st.events = []; }
-    frame.value = { d: st.d, m: st.m, o: st.o, a: st.a, f: st.f, l: st.l, k: st.k, c: cutsOf(st) };
-  }, playing && !still);
-  const put = (name, value) => runOnUI((n, v) => { 'worklet'; if (live.value) set(doc, live.value, n, v); })(name, value);
+    frame.value = { d: st.d, m: st.m, o: st.o, a: st.a, f: st.f, l: st.l, k: st.k, c: cutsOf(doc, st) };
+  };
+  useFrameCallback((t) => { const st = alive(); tick(doc, st, Math.min(50, t.timeSincePreviousFrame ?? 16)); show(st); }, playing && !still);
+  // less motion was asked for: it is shown where each thing ends, and not on the way there
+  const rest = () => { 'worklet'; if (still) { settle(doc, alive()); show(live.value); } };
+  useEffect(() => { if (still) report(first.events); }, []);
+  const mind = JSON.stringify(minds ?? null);
+  useEffect(() => { const how = JSON.parse(mind); if (how !== null) runOnUI((h) => { 'worklet'; pointer(doc, alive(), h); rest(); })(how); }, [mind]);
+  const put = (name, value) => runOnUI((n, v) => { 'worklet'; set(doc, alive(), n, v); rest(); })(name, value);
   const now = JSON.stringify(given(inputs));
-  useEffect(() => { for (const [n, v] of Object.entries(JSON.parse(now))) put(n, v); }, [now]);
-  useImperativeHandle(ref, () => ({ fire: (t) => put(t, true), set: put, go: (s) => runOnUI((n) => { 'worklet'; if (live.value) go(doc, live.value, n); })(s) }), []);
+  const told = useRef(now);   // what it began with it knows already
+  useEffect(() => { if (told.current === now) return; told.current = now; for (const [n, v] of Object.entries(JSON.parse(now))) put(n, v); }, [now]);
+  useImperativeHandle(ref, () => ({ fire: (t) => put(t, true), set: put, go: (s) => runOnUI((n) => { 'worklet'; go(doc, alive(), n); rest(); })(s) }), []);
   const finger = (e, how) => runOnUI((x, y, w) => {
     'worklet';
     const st = live.value;
     if (!st) return;
-    if (w === 2) { st.drag = null; set(doc, st, 'look', [0, 0]); return; }
-    if (w === 0) {
+    if (w !== 1) { const on = w === 0 && st.ptr.touch && hit(doc, st, x, y, 'id') >= 0; set(doc, st, 'hover', on); set(doc, st, 'press', on); }
+    if (w === 2) { st.drag = null; if (st.ptr.follow) set(doc, st, 'look', [0, 0]); rest(); return; }
+    if (w === 0 && st.ptr.touch) {
       const g = hit(doc, st, x, y, 'grab'), t = hit(doc, st, x, y, 'tap');
       if (g >= 0) { st.drag = { p: g, x: 0, y: 0 }; st.held = [x, y]; }
       if (t >= 0) { set(doc, st, doc.parts[t].tap, true); st.events.push(['tap', doc.parts[t].id]); }
-    } else if (st.drag) { st.drag = { p: st.drag.p, x: x - st.held[0], y: y - st.held[1] }; return; }
-    const dx = (x - doc.w / 2) / (doc.w * 0.7), dy = (y - doc.h / 2) / (doc.h * 0.7), far = Math.max(1, Math.hypot(dx, dy));
-    set(doc, st, 'look', [dx / far, dy / far]);
+    } else if (st.drag) { st.drag = { p: st.drag.p, x: x - st.held[0], y: y - st.held[1] }; rest(); return; }
+    point(doc, st, x - doc.w / 2, y - doc.h / 2, doc.w, doc.w * 0.7); rest();
   })(e.nativeEvent.locationX * k, e.nativeEvent.locationY * k, how);
-  const hands = touch ? { onStartShouldSetResponder: () => true, onResponderGrant: (e) => finger(e, 0), onResponderMove: (e) => finger(e, 1), onResponderRelease: (e) => finger(e, 2), onResponderTerminate: (e) => finger(e, 2) } : {};
+  const hands = minds !== false ? { onStartShouldSetResponder: () => true, onResponderGrant: (e) => finger(e, 0), onResponderMove: (e) => finger(e, 1), onResponderRelease: (e) => finger(e, 2), onResponderTerminate: (e) => finger(e, 2) } : {};
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={[{ width: size, height: (size * ${d.h}) / ${d.w} }, style]} {...hands}>
       <View pointerEvents="none"><Drawing frame={frame} first={first} size={size} /></View>
@@ -225,7 +237,7 @@ const Outline = memo(function Outline({ i, frame, first, halo }) {
   const width = (q.lw || 0) + (halo ? halo[0] * 2 : 0);
   return <AnimatedPath animatedProps={animatedProps} d={first.d[i]} transform={first.m[i]} fill={halo ? (q.f ? halo[1] : 'none') : first.f[i] || 'none'} stroke={width ? (halo ? halo[1] : first.l[i]) : undefined} strokeWidth={width} opacity={halo ? first.a[i] : undefined} strokeLinecap={q.cap || 'round'} strokeLinejoin="round" />;
 });
-const cutsOf = (st) => { 'worklet'; return doc.cuts.map((i) => outside(doc, st, i)); };
+const cutsOf = (doc, st) => { 'worklet'; return doc.cuts.map((i) => outside(doc, st, i)); };
 const Cut = memo(function Cut({ i, frame, first }) {
   const n = doc.cuts.indexOf(i), animatedProps = useAnimatedProps(() => ({ d: frame.value.c[n] }));
   return <AnimatedPath animatedProps={animatedProps} d={outside(doc, first, i)} clipRule="evenodd" />;

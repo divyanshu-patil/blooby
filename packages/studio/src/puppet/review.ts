@@ -27,7 +27,8 @@ export function review(p: Puppet): string[] {
     for (const t of c.tracks) {
       const a = t.keys[0], b = t.keys.at(-1);
       if (!a || !b) continue;
-      if (c.loop && (a.v !== b.v || b.t < c.ms || a.t > 0)) out.push(`clip ${c.name}: ${t.target}.${t.prop} starts at ${a.v} (${a.t}ms) and ends at ${b.v} (${b.t}ms of ${c.ms}), so the loop jumps. Begin and end on the same value.`);
+      const round = t.prop === 'rot' ? 360 : t.target === 'turn' ? 4 : 0, back = a.v === b.v || (round && (Number(b.v) - Number(a.v)) % round === 0);
+      if (c.loop && (!back || b.t < c.ms || a.t > 0)) out.push(`clip ${c.name}: ${t.target}.${t.prop} starts at ${a.v} (${a.t}ms) and ends at ${b.v} (${b.t}ms of ${c.ms}), so the loop jumps. Begin and end on the same value.`);
       if (b.t > c.ms) out.push(`clip ${c.name}: ${t.target}.${t.prop} has a key at ${b.t}ms, after the clip ends at ${c.ms}.`);
     }
     if (!states.some(({ s }) => s.play?.includes(c.name))) out.push(`clip ${c.name} is never played. Add play=${c.name} to a state.`);
@@ -53,8 +54,10 @@ export function review(p: Puppet): string[] {
   if (outside.size) out.push(`cut off by the edge of the ${d.w}x${d.h} canvas: ${[...outside].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([i, [px, when]]) => `${d.parts[i].id} by ${px}px (${when})`).join(', ')}.`);
   const never = d.parts.map((q, i) => ({ q, i })).filter(({ q, i }) => (q.d !== undefined || q.v) && !seen.has(i) && !q.show && !(q.p >= 0 && d.parts[q.p].show) && !q.drive?.some((x) => x[1] === 7));
   if (never.length) out.push(`never seen in any state: ${never.map(({ q }) => q.id).join(', ')}. A pose can show them: part.o=1.`);
-  if (!d.parts.some((q) => q.blink)) out.push('nothing blinks. Put blink=.06 on the eyes, or use eyes.');
-  if (!d.parts.some((q) => q.look)) out.push('nothing follows the gaze. Put look=6,4 on the face and look=12,9 on the pupils.');
+  // a coin or a loader has no eyes to blink
+  const alive = d.parts.some((q) => /eye|pupil|face|head/i.test(q.id));
+  if (alive && !d.parts.some((q) => q.blink)) out.push('nothing blinks. Put blink=.06 on the eyes, or use eyes.');
+  if (alive && !d.parts.some((q) => q.look)) out.push('nothing follows the gaze. Put look=6,4 on the face and look=12,9 on the pupils.');
   return out;
 }
 

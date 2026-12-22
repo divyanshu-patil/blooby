@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Icon, NumberField } from '../../ui/bits';
 import { names, NUMERIC, numeric, PROPS, targets, type Clip, type Puppet, type Track } from '../doc';
 import { easeOf, freeName, moveKeys, removeIn, removeKeys, renameIn, writeKey } from '../edit';
-import { edit, say, sayTo, select, targetOf, ui, usePlayTime, usePuppet, useStudio, valueOn, type KeyRef } from './state';
+import { edit, GAZE, say, sayTo, select, targetOf, ui, usePlayTime, usePuppet, useStudio, valueOn, type KeyRef } from './state';
 import { Word } from './controls';
 
 const LEFT = 268, HUES = ['#fbbf79', '#7fc7ff', '#b6e07a', '#ff9d8a', '#d2a8ff', '#6fe0c8', '#ffd84d', '#ff8fc7'];
@@ -67,7 +67,7 @@ export function Timeline() {
         <Clock />
         {clip && <button className="px-mini" aria-pressed={!!clip.loop} title="Goes round and round, or plays once and holds its end" onClick={() => edit((p) => { const c = p.clips.find((x) => x.name === clip.name)!; if (c.loop) delete c.loop; else c.loop = true; })}><Icon name="loop" size={14} /></button>}
         <div className="px-cliptabs" role="tablist" aria-label="Clips and poses">
-          {puppet.clips.map((c) => tab('clip', c.name))}<button className="px-mini" title="A new clip: keys over time" onClick={() => add('clip')}>+ Clip</button>
+          {puppet.clips.map((c) => tab('clip', c.name))}<button className="px-mini" data-tour="px-new-clip" title="A new clip: keys over time" onClick={() => add('clip')}>+ Clip</button>
           <span className="px-gap" />{puppet.poses.map((c) => tab('pose', c.name))}<button className="px-mini" title="A new pose: how it differs from the way it was drawn" onClick={() => add('pose')}>+ Pose</button>
         </div>
         {mine && free.length > 0 && <select className="sel" aria-label="Add a property" title={`Something else of ${mine} to move`} value="" onChange={(e) => { const q = e.target.value; edit((p) => { const v = q === 'o' ? p.parts.find((x) => x.id === s.sel[0])?.o ?? 1 : PROPS[q].rest; if (clip) writeKey(p, clip.name, mine, q, useStudio.getState().at, v); else say(p, s.on!, mine, q, 0, v); }); }}><option value="">+ {mine}</option>{free.map((q) => <option key={q} value={q}>{PROPS[q].label}</option>)}</select>}
@@ -76,7 +76,7 @@ export function Timeline() {
       </div>
       {clip ? s.graph ? <Graph clip={clip} rows={rows.filter((r) => !s.sel.length || !rows.some((q) => hit(q.target)) || hit(r.target))} k={k} lane={lane} step={step} body={body} scrub={scrub} hit={hit} />
         : <div className="px-lanes" ref={body} onPointerDown={(e) => { if (!(e.target as Element).closest('.px-tl')) lasso(e); }}>
-          <div className="px-ruler" onPointerDown={scrub}><span className="px-tl" /><div className="px-ln" style={{ width: lane }}>{Array.from({ length: Math.floor(ms / step) + 1 }, (_, i) => <span key={i} style={{ left: i * step * k }}>{said(i * step)}</span>)}<b style={{ left: lane }} title="Drag to make it longer or shorter" onPointerDown={(e) => { const x0 = e.clientX, from = puppet, last = Math.max(50, ...clip.tracks.flatMap((t) => t.keys.map((q) => q.t))); track(e, (ev) => edit((p) => { p.clips.find((c) => c.name === clip.name)!.ms = Math.max(last, Math.round((ms + (ev.clientX - x0) / k) / 10) * 10); }, 'cliplen', from)); }} /></div></div>
+          <div className="px-ruler" data-tour="px-ruler" onPointerDown={scrub}><span className="px-tl" /><div className="px-ln" style={{ width: lane }}>{Array.from({ length: Math.floor(ms / step) + 1 }, (_, i) => <span key={i} style={{ left: i * step * k }}>{said(i * step)}</span>)}<b style={{ left: lane }} title="Drag to make it longer or shorter" onPointerDown={(e) => { const x0 = e.clientX, from = puppet, last = Math.max(50, ...clip.tracks.flatMap((t) => t.keys.map((q) => q.t))); track(e, (ev) => edit((p) => { p.clips.find((c) => c.name === clip.name)!.ms = Math.max(last, Math.round((ms + (ev.clientX - x0) / k) / 10) * 10); }, 'cliplen', from)); }} /></div></div>
           {rows.map((r) => { const open = !shut.includes(r.target), on = hit(r.target); return <div key={r.target}>
             <div className="px-tr px-tg" data-row data-on={on || undefined}>
               <span className="px-tl" onClick={() => select(targets(names(puppet), r.target).slice(0, 1))}><button className="px-twirl" data-open={open || undefined} title={open ? 'Fold' : 'Unfold'} aria-label={open ? 'Fold' : 'Unfold'} onClick={(e) => { e.stopPropagation(); setShut(open ? [...shut, r.target] : shut.filter((x) => x !== r.target)); }}>▸</button><span className="px-name">{r.target}</span></span>
@@ -99,7 +99,7 @@ function Rename({ value, done }: { value: string; done: (v: string) => void }) {
 function Label({ t, clip, on, hue }: { t: Track; clip: Clip; on: boolean; hue?: string }) {
   const at = usePlayTime(), { puppet } = usePuppet(), v = valueOn(puppet, { kind: 'clip', name: clip.name }, t.target, t.prop, at), key = t.keys.find((q) => Math.abs(q.t - at) < 1), jump = (way: 1 | -1) => { const next = way > 0 ? t.keys.find((q) => q.t > at + 1) : [...t.keys].reverse().find((q) => q.t < at - 1); if (next) ui({ at: next.t, playing: false, turns: 0 }); };
   return <span className="px-tl px-tp" data-on={on || undefined}>
-    {hue && <i className="px-hue" style={{ background: hue }} />}<span className="px-name" title={PROPS[t.prop]?.help}>{label(t.prop)}</span>
+    {hue && <i className="px-hue" style={{ background: hue }} />}<span className="px-name" title={GAZE[t.target]?.help ?? PROPS[t.prop]?.help}>{GAZE[t.target]?.[t.prop as 'x' | 'y'] ?? label(t.prop)}</span>
     {numeric(t.prop) ? <NumberField value={Number(v)} step={PROPS[t.prop]?.step || 0.01} onChange={(n) => edit((p) => writeKey(p, clip.name, t.target, t.prop, useStudio.getState().at, n), `tl.${t.target}.${t.prop}`)} /> : <output className="px-out">{String(v)}</output>}
     <button className="px-nav" title="To the key before" aria-label="Key before" onClick={() => jump(-1)}>◂</button>
     <button className="px-dia" data-has data-on={key || undefined} title={key ? 'Remove this key' : 'Keep a key here'} aria-label="Key" onClick={() => edit((p) => (key ? removeKeys(p, clip.name, [{ target: t.target, prop: t.prop, t: key.t }]) : writeKey(p, clip.name, t.target, t.prop, at, v!)))} />
@@ -122,7 +122,7 @@ function Graph({ clip, rows, k, lane, step, body, scrub, hit }: { clip: Clip; ro
   const scale = (t: Track) => { const vs: number[] = []; t.keys.forEach((q, i) => { vs.push(Number(q.v)); const a = t.keys[i - 1]; if (a) for (let u = 0.1; u < 1; u += 0.1) vs.push(Number(a.v) + (Number(q.v) - Number(a.v)) * easeOf(q.ease, u)); }); const lo = Math.min(...vs), hi = Math.max(...vs), gap = hi - lo < 1e-6 ? PROPS[t.prop]?.step * 20 || 1 : 0, a = lo - gap / 2, b = hi + gap / 2; return { y: (v: number) => pad + (1 - (v - a) / (b - a)) * (h - pad * 2), per: (b - a) / (h - pad * 2) }; };
   const pull = (e: React.PointerEvent, move: (dx: number, dy: number, lab: string, ev: PointerEvent) => void) => { e.preventDefault(); e.stopPropagation(); const x0 = e.clientX, y0 = e.clientY, lab = `graph${Date.now()}`, go = (ev: PointerEvent) => move(ev.clientX - x0, ev.clientY - y0, lab, ev), up = () => { removeEventListener('pointermove', go); removeEventListener('pointerup', up); }; addEventListener('pointermove', go); addEventListener('pointerup', up); };
   return <div className="px-lanes px-graph" ref={body}>
-    <div className="px-ruler" onPointerDown={scrub}><span className="px-tl" /><div className="px-ln" style={{ width: lane }}>{Array.from({ length: Math.floor(clip.ms / step) + 1 }, (_, i) => <span key={i} style={{ left: i * step * k }}>{said(i * step)}</span>)}</div></div>
+    <div className="px-ruler" data-tour="px-ruler" onPointerDown={scrub}><span className="px-tl" /><div className="px-ln" style={{ width: lane }}>{Array.from({ length: Math.floor(clip.ms / step) + 1 }, (_, i) => <span key={i} style={{ left: i * step * k }}>{said(i * step)}</span>)}</div></div>
     <div className="px-graphbody">
       <div className="px-graphlist">{rows.map((r) => <div key={r.target}><div className="px-tr px-tg" data-on={hit(r.target) || undefined}><span className="px-tl" onClick={() => select(targets(names(puppet), r.target).slice(0, 1))}><span className="px-name">{r.target}</span></span></div>{r.tracks.map((t) => <div key={t.prop} className="px-tr"><Label t={t} clip={clip} on={false} hue={HUES[all.indexOf(t) % HUES.length]} /></div>)}</div>)}</div>
       <svg width={lane + 12} height={h} style={{ overflow: 'visible' }}>

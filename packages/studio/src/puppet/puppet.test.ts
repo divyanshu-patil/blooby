@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { compile } from './compile';
 import { getKey, parse, PART_KEYS, print, setKey } from './doc';
 import * as E from './edit';
-import { frames, readCues, watch } from './frames';
+import { film, frames, readCues, showing, watch } from './frames';
 import { CHARACTERS } from './characters';
 import { KITS } from './kits';
 import { toPage, toReact, toReactNative, toWeb } from './export';
 import { toDotLottie, toLottie } from './lottie';
 import { unzip } from '../export/zip';
 import { review } from './review';
-import { hit, markup, recolor, set, start, tick } from './runtime';
+import { hit, markup, recolor, set, settle, start, tick, point, pointer } from './runtime';
+import { fontDataFrom, projectFonts, registerFont } from '../core/fonts';
+import type { Project } from '../core/types';
 import { cubics, matched, nodesToPath, SHAPES, shapePath, type ShapeKind } from './shape';
 import { pathBounds } from '../core/path';
 
@@ -68,7 +70,7 @@ describe('puppet', () => {
 
   it('draws every shape inside its box, and turns any one into any other', () => {
     for (const kind of Object.keys(SHAPES) as ShapeKind[]) {
-      if (['pen', 'path', 'hose', 'line'].includes(kind)) continue;
+      if (['pen', 'path', 'hose', 'line', 'text'].includes(kind)) continue;
       const s = SHAPES[kind], b = pathBounds(shapePath({ kind, w: 100, h: 60, ...s.init }))!;
       check(b.x0 > -54 && b.x1 < 54 && b.y0 > -38 && b.y1 < 38 && b.x1 - b.x0 > 60, [kind, b]);
     }
@@ -128,6 +130,21 @@ describe('puppet', () => {
     const p = hit(d, st, 60, 360, 'grab'); check(d.parts[p]?.id === 'handL', p);
     const x = st.m[p][4]; st.drag = { p, x: -200, y: 0 }; for (let t = 0; t < 500; t += 16) tick(d, st, 16);
     check(st.m[p][4] < x - 25 && st.m[p][4] > x - 45, [x, st.m[p][4]]);
+  });
+
+  it('minds the pointer as much as it is told to, in its file and from code', () => {
+    const src = 'puppet a 100\npointer sensitivity=2 amount=0.5 near=3\nx rect 20 look=10,0', p = read(src), d = compile(p), st = start(d), at = () => Math.round(st.raw[0] * 100) / 100;
+    check(print(p).includes('pointer sensitivity=2 amount=.5 near=3') && print(read(print(p))) === print(p), print(p));
+    point(d, st, 25, 0, 100, 100); check(at() === 0.25, ['half of half way round, at twice the sensitivity', at()]);
+    point(d, st, 280, 0, 100, 100); check(at() === 0.5, ['never further than its amount', at()]);
+    point(d, st, 310, 0, 100, 100); check(at() === 0, ['too far off to mind', at()]);
+    pointer(d, st, { near: 0, amount: 1 }); point(d, st, 310, 0, 100, 100); check(at() === 1 && st.ptr.sensitivity === 2, st.ptr);
+    pointer(d, st, false); check(at() === 0 && !st.ptr.touch, 'lets go'); point(d, st, 50, 0, 100, 100); check(at() === 0, at());
+    set(d, st, 'look', [1, 0]); check(at() === 1, 'code can still say where to look');
+    const slow = (smooth: number) => { const s = start(d); pointer(d, s, { smooth }); set(d, s, 'look', [1, 0]); for (let t = 0; t < 160; t += 16) tick(d, s, 16); return s.inp[0]; };
+    check(slow(0) > 0.9 && slow(0) < 1.2 && slow(1) < 0.4, [slow(0), slow(1)]);
+    check(read('puppet a 100\npointer off').pointer?.touch === false && !read(print(read('puppet a 100\npointer off'))).pointer!.follow, 'off');
+    for (const bad of ['pointer speed=2', 'pointer amount=4', 'pointer follow=2', 'pointer sensitivity=0']) { let said = ''; try { read(`puppet a 100\n${bad}`); } catch (e) { said = String(e); } check(said.includes('pointer'), [bad, said]); }
   });
 
   it.each(CHARACTERS.map((c) => [c.id, c.text]))('%s reads cleanly, comes back the same, and has nothing to fix', (_, text) => {
@@ -238,4 +255,49 @@ describe('as Lottie', () => {
     expect(m.states[1].transitions).toMatchObject([{ toState: 'calm', guards: [{ type: 'Event', inputName: 'finished' }] }]);
     expect(m.interactions).toEqual([{ type: 'PointerDown', actions: [{ type: 'Fire', inputName: 'poke' }] }, { type: 'OnComplete', stateName: 'glad', actions: [{ type: 'Fire', inputName: 'finished' }] }]);
   });
+});
+
+describe('words, the pointer over it, and a gaze of its own', () => {
+  it('draws words in their typeface, and as blocks until it is here', () => {
+    const text = 'puppet T 200\nhi text "Hi\\nyou" 40 font="Test Face" weight=700 gap=2 fill=#000\n', p = read(text);
+    expect(print(p)).toContain('hi text "Hi\\nyou" 40 weight=700 gap=2 font="Test Face"');
+    expect(parse(print(p)).puppet.parts).toEqual(p.parts);
+    expect(projectFonts({ puppet: text, timelines: [] } as unknown as Project)).toEqual([{ family: 'Test Face', weight: 700, style: 'normal' }]);
+    const before = film(text).at(0), blocks = pathBounds(shapePath(p.parts[0].shape!))!;
+    check(blocks.y1 - blocks.y0 > 40 && blocks.x0 < 0 && blocks.x1 > 0, blocks);
+    const square = { advanceWidth: 500, getPath: () => ({ commands: [{ type: 'M', x: 0, y: 0 }, { type: 'L', x: 0.4, y: 0 }, { type: 'L', x: 0.4, y: -0.7 }, { type: 'Z' }] }) };
+    registerFont({ family: 'Test Face', weight: 700, style: 'normal' }, fontDataFrom({ unitsPerEm: 1000, ascender: 900, descender: -200, charToGlyph: () => square, getKerningValue: () => 0 } as never));
+    check(film(text).at(0) !== before, 'drawn again once the typeface is here');
+    expect(parse('puppet T 200\nhi text\n').problems[0].message).toContain('text needs its words');
+  });
+  it('knows the pointer is over it only when something asks', () => {
+    const base = 'puppet T 200\nb rect 40';
+    check(!compile(read(`${base}\n`)).in.some((i) => i.n === 'hover'));
+    const d = compile(read(`${base} drive=hover,s,1,2\nstate a\nstate b\non press -> b\non !press in b -> a\n`)), st = start(d);
+    check(set(d, st, 'hover', true) && set(d, st, 'press', true));
+    for (let i = 0; i < 120; i++) tick(d, st, 16);
+    check(Math.abs(st.m[0][0] - 2) < 0.02 && st.L[0].s === 1, [st.m[0], st.L[0].s]);
+  });
+  it('looks about and turns round in a clip, on top of the pointer', () => {
+    const p = read('puppet T 200\nfront rect 40 look=10,0 show=turn.x<1\nback rect 40 show=turn.x>1\nclip go 1000 loop\n  look.x=0@0,1@500/linear,0@1000\n  turn.x=-1@0,3@1000/linear\nstate a play=go\n'), d = compile(p);
+    const [half, late] = watch(d, {}, [250, 750], (st) => ({ x: st.m[0][4], on: st.o.map(Boolean) }));
+    check(half.x > 100 && half.on[0] && !half.on[1] && !late.on[0] && late.on[1], [half, late]);
+    check(!review(p).some((x) => x.includes('jumps')), review(p));
+    E.removePart(p, 'back'); expect(p.clips[0].tracks.map((t) => t.target)).toEqual(['look', 'turn']);
+    expect(parse('puppet T 200\nb rect 40\npose a look.rot=4\n').problems).toHaveLength(1);
+  });
+  it('turns the wing and not once more what hangs from its mirror image', () => {
+    const d = compile(read('puppet T 200\nwingL group at=-40,0 twin=wingR\n  feather rect 10x40\npose up wing*.rot=90\nstate a pose=up\n')), [st] = watch(d, {}, [0], (x) => structuredClone(x.m)), m = Object.fromEntries(d.parts.map((q, i) => [q.id, st[i]]));
+    expect(m['wingR-feather'][1]).toBeCloseTo(-m.feather[1]);
+  });
+  it('is filmed for whole rounds, so a loop still loops', () => {
+    const p = read('puppet T 200\nb rect 40\ninput go trigger\nclip walk 800 loop\n  b.y=0@0,4@400,0@800\nstate a play=walk\n');
+    expect([showing(p, {}), showing(p, { cues: readCues('go@0') }), showing(p, { cues: readCues('go@300') })]).toEqual([800, 800, 1600]);
+  });
+});
+
+it('ends where the story ends for someone who asked for less motion', () => {
+  const d = compile(read('puppet T 200\nb rect 40\ninput poke trigger\nclip drop 1500\n  b.y=-90@0,0@1500\nclip hop 400\n  b.y=0@0,-50@200,0@400\nstate in play=drop then=wait\nstate wait pose=\nstate idle\nstate hop play=hop then=idle\non after>900 in wait -> idle\non poke -> hop\n'.replace(' pose=\n', '\n'))), st = start(d);
+  settle(d, st); expect(st.L[0].s).toBe(2); expect(st.m[0][5]).toBeCloseTo(100);
+  set(d, st, 'poke', true); settle(d, st); expect(st.L[0].s).toBe(2);
 });

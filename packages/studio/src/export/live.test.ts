@@ -113,7 +113,7 @@ it('draws the held pose of every built-in', async () => {
     if (w.off >= 0.5) bad.push(`${preset.name} @${atMs}: ${w.off.toFixed(2)} ${w.where}`);
   }
   expect(bad).toEqual([]);
-});
+}, 120_000);     // every preset there is, drawn: 12 seconds of work, more on a busy machine
 
 it('says what it leaves out, picks the moment asked for, and refuses what is not there', async () => {
   const s = await EditorSession.open(defaultProject());

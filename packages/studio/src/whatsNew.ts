@@ -40,13 +40,38 @@ export const RELEASES: Release[] = [
   {
     version: '2026.12.22',
     date: '22 December 2026',
-    title: 'A Studio for characters, floating shapes and springs',
+    title: 'Blooby Puppet: characters that look back',
     items: [
       {
         id: 'character-studio', surface: 'dashboard',
         title: 'Characters made of layers, each with a rule of its own',
-        body: 'New project → A character opens a Studio built for them. Draw parts with real shape tools, down to a radius for every corner, a pen and points you can drag. Then give each part a rule: how far it goes with the gaze, how it trails behind, swings, stops, blinks, or follows a number from your app. Animate clips and poses with keys and curves, wire up the states, and try it alive at any moment. Five characters are ready to start from: Bram, Juno, Otis, Pip and Lotl.',
-        tour: [step('new-project', 'Start one', 'Create a project and choose A character.')],
+        body: 'New project now asks which kind: Blooby Classic, the round mascot with ready-made animations, or Blooby Puppet, a character of your own on an empty stage. Draw parts with real shape tools, down to a radius for every corner, a pen and points you can drag. Then give each part a rule: how far it goes with the gaze, how it trails behind, swings, stops, blinks, or follows a number from your app. Animate clips and poses with keys and curves, wire up the states, and try it alive at any moment. A step-by-step tour comes with it.',
+        tour: [step('new-project', 'Start one', 'Choose Blooby Puppet, name it and create.')],
+      },
+      {
+        id: 'examples', surface: 'dashboard',
+        title: 'Finished characters to take apart',
+        body: 'Examples in the sidebar holds Bram, Juno, Otis, Pip and Lotl, alive and watching your pointer. Open one and it becomes a copy in your projects: change anything.',
+      },
+      {
+        id: 'studio-look', surface: 'dashboard',
+        title: 'One dark room for all of Blooby',
+        body: 'The dashboard, both editors, sign in and the rest now share the character Studio’s look: dark, tighter and quieter, so the character is the brightest thing on the screen. Opening a project shows how far it really is.',
+      },
+      {
+        id: 'character-rig', surface: 'editor',
+        title: 'Handles on every joint',
+        body: 'In a character, Rig shows each joint on the stage. Drag one to move the part and everything it carries, turn it with the round arrow, and drag the joint itself to change what it turns about. A click takes the whole character; click again to go further in.',
+      },
+      {
+        id: 'character-pointer', surface: 'editor',
+        title: 'You decide how much it follows the mouse',
+        body: 'Pointer in a character’s Rig page turns following on or off, and sets how strongly, how far away and how quickly it looks. The same settings are in the code you export: a pointer prop in React and React Native, m.pointer() on a web page.',
+      },
+      {
+        id: 'character-words', surface: 'editor',
+        title: 'Words, hovers and glances in a character',
+        body: 'Draw words in any Google font; your app does not need the font. A state can wait for hover or press, with nothing to wire up. And clips and poses can move the gaze and turn the whole character like a card: pick nothing on the Animate page and look for Gaze and turn.',
       },
       {
         id: 'character-pins', surface: 'editor',
@@ -56,7 +81,7 @@ export const RELEASES: Release[] = [
       {
         id: 'character-deliver', surface: 'editor',
         title: 'A character goes into your app alive',
-        body: 'Deliver turns a character into one small file for React Native, React or any web page, about 45 KB with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture.',
+        body: 'Deliver turns a character into one small file for React Native, React or any web page, about 45 KB with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',
       },
       {
         id: 'floating-shapes', surface: 'editor',

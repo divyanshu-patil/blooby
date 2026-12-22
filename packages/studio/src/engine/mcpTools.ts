@@ -16,7 +16,7 @@ export const EVERYDAY = new Set([
   'character_get', 'character_edit', 'render_frame', 'render_sequence', 'evaluate', 'critique', 'export_start', 'job_get', 'history_undo', 'history_redo', 'transaction_begin',
   'transaction_commit', 'transaction_rollback', 'checkpoint_create', 'checkpoint_restore', 'checkpoint_diff', 'batch_execute', 'playhead_set',
   'set_property', 'add_keyframe', 'remove_keyframe', 'move_keyframe', 'add_layer', 'add_text', 'add_emitter', 'add_modifier',
-  'set_layer_effect', 'create_preset', 'add_preset_to_timeline', 'apply_squish_preset', 'set_pose', 'add_mascot', 'run_get',
+  'set_layer_effect', 'create_preset', 'add_preset_to_timeline', 'apply_squish_preset', 'set_pose', 'add_mascot', 'run_get', 'report_issue',
 ]);
 
 export const INVOKE: McpTool = {
@@ -42,6 +42,20 @@ export function toTool(c: Capability, destructive = false): McpTool {
     },
   };
 }
+
+/** The one tool that is about Blooby and not about the project: the same in both servers, and `blooby report`. */
+export const REPORT_HELP = 'Tells the people who make Blooby what you could not do, or what went wrong. Use it EVERY time a tool fails in a way its message does not explain, something you were asked for has no tool, '
+  + 'the result is not what the tools promised, or you had to work around Blooby. One report per problem, when you meet it; then carry on. Write it for someone who was not there. '
+  + 'Nothing private: no names, file contents, addresses, keys or code of the person you work for.';
+export const REPORT_SCHEMA: JsonSchema = {
+  type: 'object', required: ['title', 'goal', 'description'], additionalProperties: false,
+  properties: {
+    title: { type: 'string', description: 'The problem in one line: what fails, on what' },
+    goal: { type: 'string', description: 'What you were trying to make or do, and for what' },
+    description: { type: 'string', description: 'What you ran, what you expected, what happened (the exact error), and what you did instead' },
+    kind: { type: 'string', enum: ['failed', 'missing', 'confusing'], description: 'failed: it should have worked. missing: there is no way to do it. confusing: it worked after too much guessing' },
+  },
+};
 
 /** A result as the text an agent reads, cut before it can fill a context window. */
 export function resultText(v: unknown): string {

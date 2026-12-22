@@ -1,19 +1,6 @@
-/* The character Studio: a dark, dense room of its own, as an edit suite is. The colour roles are the
-   ones DESIGN.md gives everything else, turned over: same names, dark tones, brand apricot on top. */
-:root[data-theme='studio'] {
-  --paper: #131216; --panel: #1d1c21; --surface-alt: #232228; --field: #2a292f; --line: #37353d; --line-soft: #2a2930;
-  --ink: #ece7e1; --ink-2: #ddd6ce; --muted: #a49c94; --accent: #fbbf79; --primary-text: #fbbf79; --signal: #fbbf79; --signal-soft: #3a3027;
-  --primary-container: #4b3a26; --on-primary-container: #ffdDb9; --secondary-container: #33302f; --on-secondary-container: #f0dfcc;
-  --surface: #1a191e; --surface-lowest: #1d1c21; --surface-low: #232228; --surface-container: #2a292f; --surface-high: #333138; --surface-highest: #3d3b43;
-  --on-surface: #ece7e1; --on-surface-variant: #c2bab1; --outline: #6f6962; --outline-variant: #46434a;
-  --inverse-surface: #ece7e1; --inverse-on-surface: #1d1c21; --error: #ff8a80; --error-container: #5c1a17; --on-error-container: #ffdad6; --tertiary: #c5d06f; --tertiary-container: #3e4412; --on-tertiary-container: #e1e998;
-  --shadow: none; --shadow-2: 0 2px 8px rgba(0, 0, 0, .4); --shadow-3: 0 8px 28px rgba(0, 0, 0, .55);
-  color-scheme: dark;
-}
+/* The character Studio, dense as an edit suite is, on the roles every page shares (index.css). */
 .app.px { display: flex; flex-direction: column; gap: 0; padding: 0; background: var(--paper); font-size: 12px; user-select: none; }
-.px .topbar { flex: none; height: 44px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line-soft); }
-.px .topbar .btn.primary { height: 30px; padding: 0 14px; font-size: 12.5px; }
-.px .wordmark { font-size: 16px; } .px .wordmark .dot { scale: .82; }
+.px .topbar { flex: none; height: 44px; }
 .px-body { flex: 1; min-height: 0; }
 .px-body .split-handle-row { width: 7px; margin: 0 -3px; } .px-body .split-handle-column { height: 7px; margin: -3px 0; }
 .px-warn { flex: none; display: flex; gap: 6px; align-items: center; padding: 5px 12px; background: var(--error-container); color: var(--on-error-container); }
@@ -104,13 +91,15 @@ i[data-rule] { flex: none; width: 7px; height: 7px; border-radius: 2px; backgrou
 /* what is off the canvas is not in what you deliver: seen, but only just */
 .px-outside { position: absolute; pointer-events: none; box-shadow: 0 0 0 4000px rgba(14, 13, 17, .78); }
 .px-fill { width: 100%; height: 100%; }
-.px-over { position: absolute; inset: 0; pointer-events: none; } .px-over circle, .px-over rect, .px-pivot { pointer-events: auto; }
+.px-over { position: absolute; inset: 0; pointer-events: none; } .px-over circle, .px-over rect, .px-pivot, .px-turn { pointer-events: auto; } .px-label * { pointer-events: none !important; } .px-label rect { fill: var(--inverse-surface); } .px-label text { font: 600 11px var(--ui); fill: var(--inverse-on-surface); }
 .px-line { fill: none; stroke: var(--brand); stroke-width: 1.5; vector-effect: non-scaling-stroke; } .px-frame { fill: none; stroke: color-mix(in oklab, var(--brand) 65%, transparent); stroke-width: 1; }
 .px-knob, .px-node { fill: #fff; stroke: #c07f2f; stroke-width: 1.5; } .px-node { cursor: move; } .px-node[data-on] { fill: var(--brand); stroke: #fff; } .px-round { fill: var(--brand); stroke: #fff; stroke-width: 1.5; cursor: grab; } .px-add { fill: none; stroke: #fff; stroke-width: 2; cursor: copy; }
 .px-guide { stroke: #ff6fae; stroke-width: 1; } .px-marquee, .px-lasso { fill: color-mix(in oklab, var(--brand) 12%, transparent); stroke: var(--brand); stroke-width: 1; pointer-events: none !important; }
-.px-bone { fill: rgba(236, 231, 225, .16); stroke: rgba(236, 231, 225, .5); stroke-width: 1; } .px-bone[data-on] { fill: color-mix(in oklab, var(--brand) 40%, transparent); stroke: var(--brand); } .px-joint { fill: #17161b; stroke: #ece7e1; stroke-width: 1.5; cursor: pointer; } .px-joint:hover, .px-pin { cursor: move; } .px-over .px-pin * { pointer-events: auto; } .px-pin circle:first-child { fill: #17161b; stroke: #fff; stroke-width: 1.5; } .px-pin :not(:first-child) { fill: #fff; } .px-pin[data-held] circle:first-child { fill: #fff; stroke: #17161b; } .px-pin[data-held] rect { fill: #17161b; } .px-pin:hover circle:first-child, .px-pin[data-on] circle:first-child { stroke: var(--brand); stroke-width: 2.5; }
+.px[data-page='animate'] :is(.px-bone, .px-joint):not([data-on], :hover) { opacity: .5; } .px-bone { fill: rgba(236, 231, 225, .16); stroke: rgba(236, 231, 225, .5); stroke-width: 1; } .px-bone[data-on] { fill: color-mix(in oklab, var(--brand) 40%, transparent); stroke: var(--brand); } .px-joint { fill: #17161b; stroke: #ece7e1; stroke-width: 1.5; cursor: move; } .px-joint[data-root] { stroke-width: 3; } .px-joint:hover { stroke: var(--brand); } .px-pin { cursor: move; } .px-over .px-pin * { pointer-events: auto; } .px-pin circle:first-child { fill: #17161b; stroke: #fff; stroke-width: 1.5; } .px-pin :not(:first-child) { fill: #fff; } .px-pin[data-held] circle:first-child { fill: #fff; stroke: #17161b; } .px-pin[data-held] rect { fill: #17161b; } .px-pin:hover circle:first-child, .px-pin[data-on] circle:first-child { stroke: var(--brand); stroke-width: 2.5; }
 .px-joint[data-on] { fill: var(--brand); }
-.px-joint[data-on] { pointer-events: none !important; } .px-pivot { cursor: move; } .px-pivot circle { fill: rgba(14, 13, 17, .5); stroke: var(--brand); stroke-width: 2; } .px-pivot path { stroke: var(--brand); stroke-width: 1.5; }
+/* only the picked part and what hangs right off it stand out: thirty joints at once say nothing */
+.px[data-page] :is(.px-bone, .px-joint)[data-far]:not(:hover) { opacity: .22; }
+.px-pivot { cursor: move; } :is(.px-pivot, .px-turn) circle { fill: var(--brand); stroke: #17161b; stroke-width: 1.5; } :is(.px-pivot, .px-turn) path { fill: none; stroke: #2b1a02; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; } :is(.px-pivot, .px-turn):hover circle { fill: #fff; } .px-turn { cursor: grab; } .px-turn:active { cursor: grabbing; }
 .px-look { fill: rgba(127, 199, 255, .12); stroke: #7fc7ff; stroke-dasharray: 4 3; } .px-lag { fill: none; stroke: #fbbf79; stroke-dasharray: 2 4; pointer-events: none !important; } .px-swing { fill: rgba(255, 157, 138, .14); stroke: #ff9d8a; } .px-limit { fill: rgba(255, 122, 122, .12); stroke: #ff7a7a; stroke-dasharray: 5 3; }
 .px-tools { position: absolute; left: 10px; top: 10px; display: grid; grid-template-columns: 30px; gap: 1px; padding: 3px; border-radius: 8px; background: var(--panel); box-shadow: var(--shadow-2); max-height: calc(100% - 60px); overflow: hidden auto; scrollbar-width: none; }
 .px-tools button { width: 30px; height: 28px; display: grid; place-items: center; border-radius: 5px; color: var(--on-surface-variant); } .px-tools button:hover { background: var(--surface-high); color: var(--ink); } .px-tools button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); } .px-tools hr { width: 20px; margin: 3px auto; border: 0; border-top: 1px solid var(--line); }
@@ -153,3 +142,9 @@ i[data-rule] { flex: none; width: 7px; height: 7px; border-radius: 2px; backgrou
 /* ---- deliver ---- */
 .px-card { border-radius: 8px; background: var(--surface-low); padding: 8px 8px 8px 10px; } .px-card header { display: flex; align-items: center; gap: 8px; } .px-cardname { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 1px; } .px-cardname small { color: var(--muted); font-size: 11px; line-height: 1.35; } .px-card pre { margin: 8px 0 0; padding: 8px; border-radius: 6px; background: var(--paper); font: 500 11px/1.5 var(--mono); overflow: auto; user-select: text; }
 @media (prefers-reduced-motion: reduce) { .px-live[aria-pressed='true'] i { animation: none; } }
+
+/* ---- an empty stage ---- */
+.px-begin { position: absolute; inset: 0 0 34px; display: grid; place-items: center; pointer-events: none; }
+.px-begin .getting-started { pointer-events: auto; width: min(340px, calc(100% - 120px)); padding: 18px; box-shadow: var(--shadow-3); }
+.px-begin .px-or { margin: 10px 0 2px; } .px-examples { display: flex; justify-content: space-between; }
+.px-examples button { padding: 4px; border-radius: var(--r-md); } .px-examples button:hover { background: var(--hover); }

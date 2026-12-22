@@ -57,6 +57,12 @@ export interface SplashscreenRow {
   publishedAt: string | null; createdAt: string; updatedAt: string;
 }
 
+/** what an AI agent could not do, in its words */
+export interface AgentReport {
+  id: string; kind: 'failed' | 'missing' | 'confusing'; title: string; goal: string; description: string; source: 'cli' | 'mcp';
+  agent: string | null; version: string | null; system: string | null; status: 'open' | 'done'; createdAt: string;
+}
+
 export interface AdminUser extends Profile {
   lastSignInAt: string | null; projectCount: number;
   /** username, else the sign-in provider's name */

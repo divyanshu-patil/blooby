@@ -922,7 +922,7 @@ export interface Project {
   importedAnimations?: Record<string, unknown>;
   /** mascots saved for reuse from "+ Mascot" */
   mascotTemplates?: MascotTemplate[];
-  /** a rule-based character, as the text of its .puppet file (src/puppet/doc.ts). A project that has
+  /** a rule-based character, as the text of its .bloobypuppet file (src/puppet/doc.ts). A project that has
    *  one is that character: every picture and export of it is the puppet, not the rig above. */
   puppet?: string;
 }

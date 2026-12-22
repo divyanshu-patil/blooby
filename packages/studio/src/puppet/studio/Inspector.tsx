@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Icon, NumberField } from '../../ui/bits';
-import { BLENDS, getKey, names, NUMERIC, PROPS, readTest, RULES, setKey, type Clip, type Paint, type Part, type Puppet, type Value } from '../doc';
+import { BLENDS, getKey, names, NUMERIC, PROPS, readTest, RULES, setKey, type Clip, type Paint, type Part, type Puppet, type Value, POINTER } from '../doc';
 import { baseOf, freeId, freeName, partOf, renamePart, renameShape, stretchClip, writeKey } from '../edit';
 import { toPen } from '../import';
-import { SHAPES, shapeNodes, type Shape, type ShapeKind } from '../shape';
+import { POPULAR_FONTS } from '../../core/fonts';
+import { FONT, SHAPES, shapeNodes, type Shape, type ShapeKind } from '../shape';
 import { Color, Ease, Num, Palette, Pick, Section, Spring, Word } from './controls';
-import { edit, say, sayTo, select, targetOf, ui, usePlayTime, usePuppet, useSelected, useStudio, valueOn } from './state';
+import { GAZE, type Target, edit, say, sayTo, select, targetOf, ui, usePlayTime, usePuppet, useSelected, useStudio, valueOn } from './state';
 import { PinIcon, putShape, shapeOf } from './Viewer';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -29,6 +30,7 @@ const PARAMS: Partial<Record<keyof Shape, { label: string; title: string; min: n
   smooth: { label: 'Smoothing', title: 'How gradually a corner starts to turn, as in an app icon', min: 0, max: 1, step: 0.05 },
   from: { label: 'From', title: 'Degrees from the top: where the drawn part begins', min: 0, max: 360, step: 1 }, to: { label: 'To', title: 'Degrees from the top: where it ends', min: 0, max: 360, step: 1, rest: 360 }, hole: { label: 'Hole', title: 'Opens the middle, to make a ring', min: 0, max: 0.95, step: 0.01 },
   wobble: { label: 'Uneven', title: 'How far from round', min: 0, max: 0.5, step: 0.01 }, seed: { label: 'Which', title: 'Another one like it', min: 1, max: 60, step: 1 },
+  weight: { label: 'Weight', title: 'How heavy the letters are', min: 100, max: 900, step: 100, rest: 600 }, gap: { label: 'Spacing', title: 'Space added between letters', min: -20, max: 60, step: 0.5 },
   length: { label: 'Length', title: 'Always this long: it bows out when the ends are close', min: 10, max: 400, step: 1, rest: 90 },
 };
 const BENDS: [keyof Shape, string, string, number, number, number][] = [['taper', 'Taper', 'Wider at one end than the other', -0.9, 0.9, 0.01], ['bend', 'Bend', 'Curves the whole of it, down in the middle or up', -80, 80, 1], ['lean', 'Lean', 'The top goes over to one side', -80, 80, 1]];
@@ -49,8 +51,10 @@ function ShapeSection({ part }: { part: Part }) {
     </div>
     {variant && <Word label="Called" title="The name a pose or a clip asks for it by" value={variant} onChange={(v) => ui({ variant: edit((p) => renameShape(p, part.id, variant, v)) })} />}
     <Pick label="Kind" title={info.help} value={shape.kind} options={Object.entries(SHAPES).filter(([k]) => k === shape.kind || !['pen', 'path', 'hose'].includes(k)).map(([k, i]) => [k, i.label])}
-      onChange={(k) => { const to = SHAPES[k as ShapeKind]; ui({ points: false }); put((s) => { const keep: Shape = { kind: k as ShapeKind, w: s.w, h: to.h !== undefined && s.h > s.w / 2 ? to.h : s.h || 40, ...structuredClone(to.init ?? {}) }; for (const key of Object.keys(s)) delete (s as unknown as Record<string, unknown>)[key]; Object.assign(s, keep); }); }} />
+      onChange={(k) => { const to = SHAPES[k as ShapeKind]; ui({ points: false }); put((s) => { const h = to.h !== undefined && s.h > s.w / 2 ? to.h : s.h || 40, keep: Shape = { kind: k as ShapeKind, w: k === 'text' ? h : s.w, h, ...structuredClone(to.init ?? {}) }; for (const key of Object.keys(s)) delete (s as unknown as Record<string, unknown>)[key]; Object.assign(s, keep); }); }} />
     {sized && <div className="px-two"><Num label="W" title="Width" value={shape.w} onChange={(v) => put((s) => { s.w = v; }, 'w')} /><Num label="H" title="Height" value={shape.h} onChange={(v) => put((s) => { s.h = v; }, 'h')} /></div>}
+    {shape.kind === 'text' && <><Word label="Words" title="What it says. \n starts a new line" value={shape.words ?? ''} onChange={(v) => put((s) => { s.words = v.replace(/"/g, '”') || ' '; })} />
+      <Pick label="Font" title="Any Google font; the drawing is outlines, so your app does not need it" value={shape.font ?? FONT} options={[...new Set([shape.font ?? FONT, ...POPULAR_FONTS])]} onChange={(v) => put((s) => { s.font = v; })} /></>}
     {info.params.includes('r') && <>
       {(!each || corners.length === 1) && shape.kind !== 'star' ? <Num label="Radius" title="How round the corners are. They give way to each other on a short side" min={0} max={Math.max(20, Math.round(Math.min(shape.w, shape.h) / 2))} value={r[0]} onChange={(v) => put((s) => { s.r = [v]; }, 'r')} />
         : <div className="px-two">{corners.map((c, i) => <Num key={c} label={c} title={`${c}: corner radius`} min={undefined} value={r[i] ?? r[0]} onChange={(v) => put((s) => { const all = corners.map((_, j) => s.r?.[j] ?? s.r?.[0] ?? 0); all[i] = Math.max(0, v); s.r = all; }, `r${i}`)} />)}</div>}
@@ -134,6 +138,23 @@ function LookSections({ part }: { part: Part }) {
   </>;
 }
 
+/** How it minds the mouse or a finger: on or off, and how much. What the exported code starts with. */
+export function PointerSection() {
+  const { puppet } = usePuppet(), m = { ...POINTER, ...puppet.pointer }, put = (patch: Partial<typeof m>, label = '') => edit((p) => { p.pointer = { ...p.pointer, ...patch }; }, label && `pointer.${label}`);
+  const tick = (label: string, title: string, k: 'follow' | 'touch') => <label className="px-f" title={title}><span>{label}</span><input type="checkbox" className="check" aria-label={label} checked={m[k]} onChange={(e) => put({ [k]: e.target.checked })} /></label>;
+  return <Section title="Mouse and touch" id="pointer">
+    {tick('Follows it', 'It looks at the mouse, or at a finger on a phone', 'follow')}
+    {m.follow && <>
+      <Num label="Sensitivity" title="How little the pointer must move. 2 looks all the way round at half the distance" min={0.2} max={4} step={0.1} value={m.sensitivity} onChange={(v) => put({ sensitivity: v }, 's')} />
+      <Num label="How far" title="How far it looks at most: 1 is all its Look rules allow" min={0} max={1} step={0.05} value={m.amount} onChange={(v) => put({ amount: v }, 'a')} />
+      <Num label="Smoothness" title="0 follows at once, 1 comes along lazily" min={0} max={1} step={0.05} value={m.smooth ?? 0.5} onChange={(v) => put({ smooth: v }, 'm')} />
+      <Num label="Only within" title="Minds the pointer only this near, in its own widths. 0 is from anywhere on the page" min={0} max={6} step={0.25} value={m.near} onChange={(v) => put({ near: v }, 'n')} />
+    </>}
+    {tick('Taps, drags', 'Answers taps and drags, on the parts whose rules say so', 'touch')}
+    {puppet.pointer && <button type="button" className="px-link" title="As it was to begin with" onClick={() => edit((p) => { delete p.pointer; })}>Reset</button>}
+  </Section>;
+}
+
 function Whole() {
   const { puppet } = usePuppet(), page = useStudio((s) => s.page), b = puppet.blink ?? { every: [2.4, 5], close: 70, open: 130, double: 0.15 };
   const blink = (fn: (x: NonNullable<Puppet['blink']>) => void, label: string) => edit((p) => { p.blink = structuredClone(b) as NonNullable<Puppet['blink']>; fn(p.blink); }, `blink.${label}`);
@@ -144,6 +165,7 @@ function Whole() {
       <div className="px-f" title="Behind the character, in pictures and videos too"><span>Background</span><input type="checkbox" className="check" aria-label="Background" checked={!!puppet.bg} onChange={(e) => edit((p) => { if (e.target.checked) p.bg = '#fff2dc'; else delete p.bg; })} />{puppet.bg && <Color label="Background" value={puppet.bg} onChange={(v) => edit((p) => { p.bg = v; }, 'bg')} />}</div>
     </Section>
     <Section title="Palette" id="palette"><Palette /></Section>
+    {page === 'rig' && <PointerSection />}
     {page === 'rig' && <Section title="Blinking" id="blinking">
       <div className="px-two"><Num label="Every" title="Seconds between blinks, at least" step={0.1} value={b.every[0]} onChange={(v) => blink((x) => { x.every = [Math.max(0.2, v), Math.max(v, x.every[1])]; }, 'a')} /><Num label="to" title="and at most" step={0.1} value={b.every[1]} onChange={(v) => blink((x) => { x.every = [Math.min(x.every[0], v), v]; }, 'b')} />
         <Num label="Shuts in" title="Milliseconds" value={b.close} onChange={(v) => blink((x) => { x.close = Math.max(10, v); }, 'c')} /><Num label="Opens in" title="Milliseconds" value={b.open} onChange={(v) => blink((x) => { x.open = Math.max(10, v); }, 'o')} /></div>
@@ -156,7 +178,7 @@ function Whole() {
 // Rig
 
 const PROP_OPTIONS = NUMERIC.map((k) => [k, PROPS[k].label] as [string, string]);
-const inputsOf = (p: Puppet) => ['look.x', 'look.y', 'turn.x', 'turn.y', 'blink', ...p.inputs.filter((i) => i.type !== 'trigger' && i.name !== 'look' && i.name !== 'turn').flatMap((i) => (i.type === 'xy' ? [`${i.name}.x`, `${i.name}.y`] : [i.name]))];
+const inputsOf = (p: Puppet) => ['look.x', 'look.y', 'turn.x', 'turn.y', 'blink', 'hover', 'press', ...p.inputs.filter((i) => i.type !== 'trigger' && i.name !== 'look' && i.name !== 'turn').flatMap((i) => (i.type === 'xy' ? [`${i.name}.x`, `${i.name}.y`] : [i.name]))];
 
 function Rule({ part, k }: { part: Part; k: string }) {
   const { puppet } = usePuppet(), set = change(part.id), rule = RULES[k], put = (v: string | null, label = '') => set((x) => setKey(x, k, v), label && `${k}.${label}`);
@@ -224,25 +246,38 @@ function KeyPanel() {
   </Section>;
 }
 
+/** One row for each thing a target can do: its value at this moment, and whether a key is kept here. */
+function Says({ on, target, props, rest, part }: { on: Target; target: string; props: string[]; rest: (k: string) => Value; part?: Part }) {
+  const { puppet } = usePuppet(), at = usePlayTime(), clip = on.kind === 'clip' ? puppet.clips.find((c) => c.name === on.name) : undefined;
+  const put = (k: string, v: Value, label = `say.${target}.${k}`) => edit((p) => say(p, on, target, k, at, v), label), gaze = GAZE[target];
+  return <>
+    {props.map((k) => {
+      const track = clip?.tracks.find((t) => t.target === target && t.prop === k), v = valueOn(puppet, on, target, k, at), key = track?.keys.find((q) => Math.abs(q.t - at) < 1), set = v !== undefined;
+      return <div key={k} className="px-f px-key" data-set={set || undefined} title={gaze?.help ?? PROPS[k].help}>
+        <button className="px-dia" data-on={key || (set && on.kind === 'pose') ? true : undefined} data-has={set || undefined} title={on.kind === 'pose' ? (set ? 'Take it out of the pose' : 'Put it in the pose') : key ? 'Remove this key' : 'Keep a key here'} aria-label={`Key: ${PROPS[k].label}`}
+          onClick={() => edit((p) => { if (on.kind === 'pose') { const q = p.poses.find((x) => x.name === on.name)!; if (set) q.set = q.set.filter((x) => !(x.target === target && x.prop === k)); else q.set.push({ target, prop: k, value: rest(k) }); return; } const c = p.clips.find((x) => x.name === on.name)!; if (key) { const t = c.tracks.find((x) => x.target === target && x.prop === k)!; t.keys = t.keys.filter((q) => Math.abs(q.t - at) >= 1); if (!t.keys.length) c.tracks = c.tracks.filter((x) => x !== t); } else writeKey(p, on.name, target, k, at, v ?? rest(k)); })} />
+        <span>{gaze?.[k as 'x' | 'y'] ?? PROPS[k].label}</span>
+        {k === 'shape' ? <select className="sel" aria-label="Shape" value={String(v ?? 'rest')} onChange={(e) => put(k, e.target.value, '')}><option value="rest">As drawn</option>{Object.keys(part!.variants!).map((n) => <option key={n}>{n}</option>)}</select>
+          : k === 'fill' || k === 'line' ? <Color label={PROPS[k].label} value={v === undefined || v === 'rest' ? String(rest(k)) : String(v)} onChange={(c) => put(k, c)} />
+            : <NumberField value={Number(v ?? rest(k))} step={gaze ? 0.05 : PROPS[k].step} onChange={(n) => put(k, n)} />}
+      </div>;
+    })}
+  </>;
+}
+/** The gaze and the turn belong to no part, so they are here when none is picked, or the whole character is. */
+function GazePanel() {
+  const { puppet } = usePuppet(), on = targetOf(puppet, useStudio((x) => x.on));
+  return on ? <Section title="Gaze and turn" id="gaze">{Object.keys(GAZE).map((t) => <Says key={t} on={on} target={t} props={['x', 'y']} rest={() => 0} />)}</Section> : null;
+}
+
 function AnimatePanel({ part }: { part: Part }) {
-  const { puppet } = usePuppet(), s = useStudio((x) => x.sel[0]), both = useStudio((x) => x.both), at = usePlayTime(), on = targetOf(puppet, useStudio((x) => x.on)), base = baseOf(puppet, s)!, target = sayTo(puppet, s, both);
+  const { puppet } = usePuppet(), s = useStudio((x) => x.sel[0]), both = useStudio((x) => x.both), on = targetOf(puppet, useStudio((x) => x.on)), base = baseOf(puppet, s)!, target = sayTo(puppet, s, both);
   if (!on) return <p className="px-empty">Make a clip below, and what you change here is kept in it as keys.</p>;
-  const clip = on.kind === 'clip' ? puppet.clips.find((c) => c.name === on.name) : undefined, rest = (k: string): Value => (k === 'o' ? part.o ?? 1 : k === 'fill' ? part.fill?.color ?? 'rest' : k === 'line' ? part.line?.color ?? 'rest' : PROPS[k].step ? PROPS[k].rest : 'rest');
-  const put = (k: string, v: Value, label = `say.${k}`) => edit((p) => say(p, on, target, k, at, v), label);
+  const rest = (k: string): Value => (k === 'o' ? part.o ?? 1 : k === 'fill' ? part.fill?.color ?? 'rest' : k === 'line' ? part.line?.color ?? 'rest' : PROPS[k].step ? PROPS[k].rest : 'rest');
   const props = [...NUMERIC.filter((k) => (k !== 'dash' || part.dash) && (k !== 'trim' || part.line) && (k !== 'blink' || part.blink)), ...(part.variants ? ['shape'] : []), ...(part.fill?.color ? ['fill'] : []), ...(part.line ? ['line'] : [])];
   return <Section title={on.kind === 'pose' ? `In the pose ${on.name}` : 'At this moment'} id="moment">
     {base.other && <div className="px-chips" title="Keys for one side of the pair, or for both as mirror images"><button aria-pressed={both} onClick={() => ui({ both: true })}>Both sides</button><button aria-pressed={!both} onClick={() => ui({ both: false })}>Only {s}</button></div>}
-    {props.map((k) => {
-      const track = clip?.tracks.find((t) => t.target === target && t.prop === k), v = valueOn(puppet, on, target, k, at), key = track?.keys.find((q) => Math.abs(q.t - at) < 1), set = v !== undefined;
-      return <div key={k} className="px-f px-key" data-set={set || undefined} title={PROPS[k].help}>
-        <button className="px-dia" data-on={key || (set && on.kind === 'pose') ? true : undefined} data-has={set || undefined} title={on.kind === 'pose' ? (set ? 'Take it out of the pose' : 'Put it in the pose') : key ? 'Remove this key' : 'Keep a key here'} aria-label={`Key: ${PROPS[k].label}`}
-          onClick={() => edit((p) => { if (on.kind === 'pose') { const q = p.poses.find((x) => x.name === on.name)!; if (set) q.set = q.set.filter((x) => !(x.target === target && x.prop === k)); else q.set.push({ target, prop: k, value: rest(k) }); return; } const c = p.clips.find((x) => x.name === on.name)!; if (key) { const t = c.tracks.find((x) => x.target === target && x.prop === k)!; t.keys = t.keys.filter((q) => Math.abs(q.t - at) >= 1); if (!t.keys.length) c.tracks = c.tracks.filter((x) => x !== t); } else writeKey(p, on.name, target, k, at, v ?? rest(k)); })} />
-        <span>{PROPS[k].label}</span>
-        {k === 'shape' ? <select className="sel" aria-label="Shape" value={String(v ?? 'rest')} onChange={(e) => put(k, e.target.value, '')}><option value="rest">As drawn</option>{Object.keys(part.variants!).map((n) => <option key={n}>{n}</option>)}</select>
-          : k === 'fill' || k === 'line' ? <Color label={PROPS[k].label} value={v === undefined || v === 'rest' ? String(rest(k)) : String(v)} onChange={(c) => put(k, c)} />
-            : <NumberField value={Number(v ?? rest(k))} step={PROPS[k].step} onChange={(n) => put(k, n)} />}
-      </div>;
-    })}
+    <Says on={on} target={target} props={props} rest={rest} part={part} />
   </Section>;
 }
 
@@ -263,9 +298,10 @@ export function Inspector() {
       {page === 'animate' && <KeyPanel />}
       {part && page !== 'animate' && <Head part={part} />}
       {part && page === 'draw' && <><ShapeSection key={part.id} part={part} />{part.pin && <PinSection part={part} />}<LookSections part={part} /></>}
-      {part && page === 'rig' && <>{part.pin && <PinSection part={part} />}<RigPanel part={part} /></>}
+      {part && page === 'rig' && <>{part.pin && <PinSection part={part} />}<RigPanel part={part} />{!part.parent && <PointerSection />}</>}
       {part && page === 'animate' && <AnimatePanel part={part} />}
       {page === 'animate' && !part && <p className="px-empty">Pick a part, on the stage or below, to change it at this moment.</p>}
+      {page === 'animate' && !part?.parent && <GazePanel />}
       {page === 'animate' && <ClipPanel />}
       {!part && page !== 'animate' && <Whole />}
     </div>

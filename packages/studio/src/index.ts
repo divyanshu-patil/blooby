@@ -35,7 +35,7 @@ export { usePageViews, routeOf } from './cloud/usePageViews';
 export { useAutosave } from './cloud/useAutosave';
 export { Splashscreen } from './cloud/Splashscreen';
 export { ProjectThumb, AssetThumb } from './cloud/Thumb';
-export { CharacterGrid } from './puppet/Picture';
+export { FrontDoor, LiveCharacter } from './puppet/Picture';
 export { CHARACTERS } from './puppet/characters';
 export { AssetPreview } from './cloud/AssetPreview';
 export { ProjectCard, AssetCard } from './cloud/cards';

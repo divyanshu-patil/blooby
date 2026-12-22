@@ -1,8 +1,8 @@
 @layer theme, blooby, utilities;
 /* ============================================================================
    blooby — Material 3 Expressive, seeded from the brand apricot #FBBF79.
-   A soft tonal canvas, white cards floating on it, one dark stage where the mascot
-   lives, and springy motion on everything you touch. See DESIGN.md.
+   One dark room, the character the brightest thing in it, and springy motion on
+   everything you touch. See DESIGN.md.
    ========================================================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..800&family=Google+Sans+Code:wght@400..600&display=swap');
@@ -44,53 +44,53 @@
 
 :root {
   /* --- colour roles: Material Color Utilities, content scheme from #FBBF79 ------------ */
-  /* The brand is a LIGHT tone (81): it is a fill with dark text on it, never text or a thin
-   * line on white (1.6:1). Strokes on light surfaces use --accent; words use --primary-text. */
-  --brand: #FBBF79;               /* the brand itself: fills — buttons, the play FAB, picked tools, handles on the dark stage */
+  /* The brand is a light tone (81), so on dark it does everything: fills with dark text on
+   * them, lines and words. The three names stay apart so a light theme could split them again. */
+  --brand: #FBBF79;               /* the brand itself: fills — buttons, picked tools, handles on the stage */
   --primary: #FBBF79;             /* filled buttons, with --on-primary text (8:1) */
   --on-primary: #472A00;
-  --accent: #AC7A3B;              /* tone 55: focus rings, sliders, playhead, selection outlines, chart bars on light surfaces (3.75:1) */
-  --primary-text: #815519;        /* tone 40: apricot text and icons on light surfaces (6.2:1) */
-  --primary-container: #FFDDB9;   /* tone 90 */
-  --on-primary-container: #663E01;
-  --secondary-container: #F7E4CF; /* tonal buttons, nav and tab indicators */
-  --on-secondary-container: #402D15;
-  --tertiary: #5C6321;            /* the scheme's olive: new-dots, badges, clip-driven keyframes */
-  --tertiary-container: #E1E998;
-  --on-tertiary-container: #2E3300;
-  --error: #BA1A1A;
-  --error-container: #FFDAD6;
-  --on-error-container: #93000A;
-  --success: #2E7D4F;
+  --accent: #FBBF79;              /* lines and marks: focus rings, sliders, playhead, selection outlines, chart bars (10:1) */
+  --primary-text: #FBBF79;        /* apricot words and icons */
+  --primary-container: #4B3A26;   /* toggles that are on, selected rows */
+  --on-primary-container: #FFDDB9;
+  --secondary-container: #3A332C; /* tonal buttons, nav and tab indicators */
+  --on-secondary-container: #F3E1CC;
+  --tertiary: #C5D06F;            /* the scheme's olive: new-dots, badges, clip-driven keyframes */
+  --tertiary-container: #3E4412;
+  --on-tertiary-container: #E1E998;
+  --error: #FF8A80;
+  --error-container: #5C1A17;
+  --on-error-container: #FFDAD6;
+  --success: #7BD3A0;
 
-  --surface: #FFF8F4;
-  --surface-lowest: #FFFFFF;
-  --surface-low: #FDF2E9;
-  --surface-container: #F7ECE4;
-  --surface-high: #F1E6DE;
-  --surface-highest: #EBE1D8;
-  --on-surface: #201B16;
-  --on-surface-variant: #504539;
-  --outline: #827567;
-  --outline-variant: #D4C4B4;
-  --inverse-surface: #352F2A;
-  --inverse-on-surface: #FAEFE6;
-  --inverse-primary: #F7BB76;
-  --scrim: rgba(32, 27, 22, .38);
-  --stage: #17161b;               /* every little stage: canvas, thumbnails, previews — the mascot is the colour */
+  --surface: #1A191E;
+  --surface-lowest: #1D1C21;
+  --surface-low: #232228;
+  --surface-container: #2A292F;
+  --surface-high: #333138;
+  --surface-highest: #3D3B43;
+  --on-surface: #ECE7E1;
+  --on-surface-variant: #C2BAB1;
+  --outline: #6F6962;
+  --outline-variant: #46434A;
+  --inverse-surface: #ECE7E1;
+  --inverse-on-surface: #1D1C21;
+  --inverse-primary: #815519;
+  --scrim: rgba(8, 7, 10, .6);
+  --stage: #0F0E12;               /* every little stage: canvas, thumbnails, previews — the mascot is the colour */
 
   /* --- the names every rule below was written against, now pointing at roles --------- */
-  --paper: var(--surface-container);   /* the canvas behind the cards */
+  --paper: #131216;   /* the canvas behind the cards */
   --panel: var(--surface-lowest);      /* cards and panels */
   --surface-alt: var(--surface-low);
   --field: var(--surface-container);   /* input fill at rest */
-  --line: #E6DACF;                     /* hairlines */
-  --line-soft: #F1E8DF;
+  --line: #37353D;                     /* hairlines */
+  --line-soft: #2A2930;
   --ink: var(--on-surface);
-  --ink-2: #352F2A;
-  --muted: #6B5F52;                    /* 5.3:1 on the container tone */
+  --ink-2: #DDD6CE;
+  --muted: #A49C94;                    /* 5.3:1 on the container tone */
   --signal: var(--accent);             /* the one active thing, as a line */
-  --signal-soft: #FFF0DD;              /* a selected row, a lit lane */
+  --signal-soft: #3A3027;              /* a selected row, a lit lane */
   --hot: var(--error);                 /* destructive and recording only */
 
   /* state layers (M3): the content colour at 8% hover, 10% focus and press */
@@ -103,10 +103,10 @@
   --mono: 'Google Sans Code', ui-monospace, monospace;
 
   /* --- shape: M3 Expressive's ten-step corner scale ------------------------------- */
-  --r-xs: 4px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-lg-inc: 20px;
-  --r-xl: 28px; --r-xl-inc: 32px; --r-2xl: 48px; --r-full: 999px;
+  --r-xs: 3px; --r-sm: 5px; --r-md: 7px; --r-lg: 10px; --r-lg-inc: 12px;
+  --r-xl: 14px; --r-xl-inc: 16px; --r-2xl: 24px; --r-full: 999px;
   --r: var(--r-lg);          /* panels */
-  --r-btn: var(--r-full);    /* anything you press rests round … */
+  --r-btn: var(--r-md);    /* anything you press rests round … */
   --r-press: var(--r-sm);    /* … and squares off while pressed */
   --r-card: var(--r-xl);
   --r-nested: var(--r-md);
@@ -120,10 +120,10 @@
   --t-fast: 350ms; --t: 500ms; --t-slow: 650ms; --t-fx: 200ms; --t-fx-fast: 150ms;
 
   /* --- elevation (M3 levels 1–3), tinted warm with the brand rather than grey --------- */
-  --shadow: 0 1px 2px rgba(102, 62, 1, .07), 0 1px 3px 1px rgba(102, 62, 1, .05);
-  --shadow-2: 0 1px 2px rgba(102, 62, 1, .09), 0 2px 6px 2px rgba(102, 62, 1, .08);
-  --shadow-3: 0 4px 8px 3px rgba(102, 62, 1, .10), 0 1px 3px rgba(32, 27, 22, .14);
-  color-scheme: light;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-2: 0 2px 8px rgba(0, 0, 0, .4);
+  --shadow-3: 0 8px 28px rgba(0, 0, 0, .55);
+  color-scheme: dark; accent-color: #FBBF79;
 }
 
 * { box-sizing: border-box; }
@@ -153,13 +153,18 @@ select, input[type='color'], .tl-tab, .kfd { cursor: pointer; }
   display: grid;
   height: 100%;
   grid-template-columns: 1fr;
-  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-rows: 44px minmax(0, 1fr);
   grid-template-areas: 'top' 'body';
-  gap: 4px;
-  padding: 0 10px 10px;
 }
 
-.topbar { grid-area: top; display: flex; align-items: center; gap: 8px; padding: 0 2px 0 6px; min-width: 0; }
+/* both editors are docked panes with hairlines between them, edge to edge, as an edit suite is */
+.topbar { grid-area: top; display: flex; align-items: center; gap: 8px; padding: 0 10px; min-width: 0; background: var(--panel); border-bottom: 1px solid var(--line-soft); }
+.app .wordmark { font-size: 16px; } .app .wordmark .dot { scale: .82; }
+.app .panel { border-radius: 0; border-bottom: 1px solid var(--line-soft); }
+.app .stage-frame { border-radius: 0; box-shadow: none; }
+.app .timeline-pane { background: var(--panel); border-top: 1px solid var(--line-soft); padding: 6px 10px 0; box-sizing: border-box; }
+.app .rail { gap: 0; background: var(--panel); border: solid var(--line-soft); border-width: 0 1px; }
+.app .rail-tab-body { gap: 0; } .app .rail > .tabs { border-radius: 0; border-bottom: 1px solid var(--line-soft); }
 .body-split { grid-area: body; min-height: 0; min-width: 0; }
 .stage { min-width: 0; height: 100%; }
 .timeline-pane { display: flex; flex-direction: column; gap: 8px; height: 100%; min-height: 0; }
@@ -305,12 +310,12 @@ select, input[type='color'], .tl-tab, .kfd { cursor: pointer; }
   font: 500 11.5px var(--ui); color: var(--on-surface-variant);
   transition: border-radius var(--t-fast) var(--spring-fast), background-color var(--t-fx) var(--fx), color var(--t-fx) var(--fx), transform var(--t-fast) var(--spring-fast);
 }
-.seg button:first-child { border-radius: var(--r-full) var(--r-xs) var(--r-xs) var(--r-full); }
-.seg button:last-child { border-radius: var(--r-xs) var(--r-full) var(--r-full) var(--r-xs); }
-.seg button:only-child { border-radius: var(--r-full); }
+.seg button:first-child { border-radius: var(--r-md) var(--r-xs) var(--r-xs) var(--r-md); }
+.seg button:last-child { border-radius: var(--r-xs) var(--r-md) var(--r-md) var(--r-xs); }
+.seg button:only-child { border-radius: var(--r-md); }
 .seg button:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
 .seg button:active { transform: scale(.95); }
-.seg button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-radius: var(--r-full); }
+.seg button[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-radius: var(--r-md); }
 
 select.sel {
   height: 28px; padding: 0 26px 0 10px;
@@ -436,7 +441,7 @@ input[type='range']::-moz-range-thumb { width: 4px; height: 18px; border-radius:
 .stage-tools {
   position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: max-content;
   display: flex; gap: 6px; align-items: center; padding: 5px;
-  border-radius: var(--r-full); background: rgba(var(--stage-ink), .1); backdrop-filter: blur(14px) saturate(1.4);
+  border-radius: var(--r-md); background: rgba(var(--stage-ink), .1); backdrop-filter: blur(14px) saturate(1.4);
   box-shadow: inset 0 0 0 1px rgba(var(--stage-ink), .12), 0 6px 20px -8px rgba(0, 0, 0, .45);
   max-width: calc(100% - 24px); flex-wrap: wrap; justify-content: center;
   animation: toolbar-in var(--t) var(--spring);
@@ -447,7 +452,7 @@ input[type='range']::-moz-range-thumb { width: 4px; height: 18px; border-radius:
 .stage-tools .btn[aria-pressed='true'] { background: var(--brand); color: var(--on-primary); border-radius: var(--r-md); }
 .stage-bg {
   position: absolute; top: 12px; right: 12px; display: flex; gap: 5px; align-items: center; padding: 5px 9px;
-  border-radius: var(--r-full); background: rgba(var(--stage-ink), .08); backdrop-filter: blur(14px);
+  border-radius: var(--r-md); background: rgba(var(--stage-ink), .08); backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1px rgba(var(--stage-ink), .1);
 }
 .stage-bg .sw { width: 16px; height: 16px; border-radius: 50%; padding: 0; cursor: pointer;
@@ -472,7 +477,7 @@ input[type='range']::-moz-range-thumb { width: 4px; height: 18px; border-radius:
 /* ---- layers ------------------------------------------------------------- */
 .layer {
   display: flex; align-items: center; gap: 7px;
-  min-height: 32px; padding: 4px 8px; border-radius: var(--r-full);
+  min-height: 32px; padding: 4px 8px; border-radius: var(--r-md);
   font: 500 12.5px var(--ui);
   cursor: default;
   transition: background-color var(--t-fx) var(--fx), border-radius var(--t-fast) var(--spring-fast);
@@ -518,7 +523,7 @@ input[type='range']::-moz-range-thumb { width: 4px; height: 18px; border-radius:
 .tl-tabs { display: flex; align-items: center; gap: 6px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
 .tl-tab {
   display: flex; align-items: center; gap: 6px; flex: none;
-  height: 30px; padding: 0 8px 0 14px; border-radius: var(--r-full);
+  height: 30px; padding: 0 8px 0 14px; border-radius: var(--r-md);
   background: var(--panel); border: 0;
   font: 600 12px var(--ui); color: var(--on-surface-variant); cursor: pointer;
   transition: background-color var(--t-fx) var(--fx), color var(--t-fx) var(--fx), border-radius var(--t-fast) var(--spring-fast), transform var(--t-fast) var(--spring-fast);
@@ -531,7 +536,7 @@ input[type='range']::-moz-range-thumb { width: 4px; height: 18px; border-radius:
 .tl-tab:hover .tl-tab-x, .tl-tab[aria-pressed='true'] .tl-tab-x { visibility: visible; }
 .tl-tab-x:hover { background: var(--error); color: #fff; opacity: 1; }
 .tl-tab-add {
-  flex: none; width: 30px; height: 30px; border-radius: var(--r-full);
+  flex: none; width: 30px; height: 30px; border-radius: var(--r-md);
   border: 1.5px dashed var(--outline-variant); color: var(--muted); font-size: 15px;
   display: grid; place-items: center;
   transition: border-color var(--t-fx) var(--fx), color var(--t-fx) var(--fx), transform var(--t-fast) var(--spring-fast), border-radius var(--t-fast) var(--spring-fast);
@@ -739,7 +744,7 @@ input[type='range']::-moz-range-thumb { width: 4px; height: 18px; border-radius:
 }
 /* the M3 navigation indicator: a pill behind the icon that springs out from its centre */
 .tabs .tab-ico {
-  display: grid; place-items: center; width: 44px; height: 26px; border-radius: var(--r-full);
+  display: grid; place-items: center; width: 44px; height: 26px; border-radius: var(--r-md);
   transition: background-color var(--t-fx) var(--fx), transform var(--t-fast) var(--spring-fast);
 }
 .tabs button:hover .tab-ico { background: var(--hover); }
@@ -1044,7 +1049,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
 .fold[data-open='false'] { border-radius: var(--r-md); }
 .fold-toggle {
   display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 34px;
-  border: 0; background: none; padding: 4px 8px; border-radius: var(--r-full); cursor: pointer; text-align: left;
+  border: 0; background: none; padding: 4px 8px; border-radius: var(--r-md); cursor: pointer; text-align: left;
   transition: background-color var(--t-fx) var(--fx);
 }
 .fold-toggle:hover { background: var(--hover); }
@@ -1092,7 +1097,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
   border: 0; border-radius: var(--r-md); background: var(--surface-container); color: var(--ink);
   transition: transform var(--t-fast) var(--spring-fast), background-color var(--t-fx) var(--fx), border-radius var(--t-fast) var(--spring-fast);
 }
-.shapepick-cell:hover, .shapepick-cell:focus-visible { background: var(--primary-container); color: var(--on-primary-container); border-radius: var(--r-full); outline: none; transform: scale(1.06); }
+.shapepick-cell:hover, .shapepick-cell:focus-visible { background: var(--primary-container); color: var(--on-primary-container); border-radius: var(--r-md); outline: none; transform: scale(1.06); }
 .shapepick-cell svg { width: 24px; height: 24px; }
 .scopebar { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 11.5px;
   border: 0; border-radius: var(--r-full); background: var(--signal-soft); color: var(--on-surface-variant); }
@@ -1158,7 +1163,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
   transition: background-color var(--t-fx) var(--fx), border-radius var(--t-fast) var(--spring-fast);
 }
 .drawer-item:hover { background: var(--hover); }
-.drawer-item[aria-pressed='true'] { background: var(--secondary-container); border-radius: var(--r-full); }
+.drawer-item[aria-pressed='true'] { background: var(--secondary-container); border-radius: var(--r-md); }
 .drawer-item-name { font: 500 12.5px var(--ui); color: var(--ink); }
 .drawer-item-help { font-size: 11px; color: var(--muted); line-height: 1.35; }
 
@@ -1222,7 +1227,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
     background: var(--surface-low); border: 0; border-radius: var(--r-lg); box-shadow: var(--shadow-3);
     animation: menu-in var(--t) var(--spring); transform-origin: top left;
   }
-  .shape-grid .shapepick-cell[aria-selected='true'] { background: var(--primary); color: var(--on-primary); border-radius: var(--r-full); }
+  .shape-grid .shapepick-cell[aria-selected='true'] { background: var(--primary); color: var(--on-primary); border-radius: var(--r-md); }
   .shape-grid .shapepick-cell svg { width: 18px; height: 18px; fill: currentColor; }
   /* in the flow rather than floating: .panel clips its overflow, so a popover inside one
      loses whatever part of it does not fit */
@@ -1246,7 +1251,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
    ========================================================================= */
 @layer blooby {
   /* --- stage tools ------------------------------------------------------------- */
-  .stage-tools .tool-group { display: flex; gap: 2px; padding: 0; border-radius: var(--r-full); background: none; }
+  .stage-tools .tool-group { display: flex; gap: 2px; padding: 0; border-radius: var(--r-md); background: none; }
   .stage-tools .tool-group + .tool-group { padding-left: 6px; border-left: 1px solid rgba(var(--stage-ink), .16); border-radius: 0; }
   .stage-tools .tool-group .btn { background: transparent; }
   .stage-tools .tool-group .btn[aria-pressed='true'] { background: var(--brand); color: var(--on-primary); border-radius: var(--r-md); }
@@ -1303,7 +1308,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
   .add-layers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
   .add-layer {
     display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 10px;
-    border: 0; border-radius: var(--r-full); background: var(--panel); font: 500 11.5px var(--ui); color: var(--ink);
+    border: 0; border-radius: var(--r-md); background: var(--panel); font: 500 11.5px var(--ui); color: var(--ink);
     transition: transform var(--t-fast) var(--spring-fast), background-color var(--t-fx) var(--fx);
   }
   .add-layer kbd { margin-left: auto; font: 400 9.5px var(--mono); color: var(--muted); }
@@ -1448,7 +1453,7 @@ textarea.ask:focus { border-color: var(--accent); outline: none; background: var
   .insp-head .txt { flex: 1; }
   .fold .fold { background: var(--surface-low); }
   .anim-list { display: flex; flex-direction: column; gap: 2px; }
-  .anim-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--r-full);
+  .anim-row { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--r-md);
     font: 500 11.5px var(--ui); text-align: left; transition: background-color var(--t-fx) var(--fx); }
   .anim-row:hover { background: var(--hover); }
   .comp-presets { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
@@ -1650,8 +1655,8 @@ input.txt.mono { font: 500 11px var(--mono); }
 @layer blooby {
   /* --- top app bar ------------------------------------------------------------- */
   .proj-name {
-    height: 36px; width: clamp(120px, 18vw, 240px); padding: 0 14px; min-width: 0;
-    border: 1.5px solid transparent; border-radius: var(--r-full); background: transparent;
+    height: 32px; width: clamp(120px, 18vw, 240px); padding: 0 14px; min-width: 0;
+    border: 1.5px solid transparent; border-radius: var(--r-md); background: transparent;
     font: 600 14px var(--display); color: var(--ink); text-overflow: ellipsis;
     transition: background-color var(--t-fx) var(--fx), border-color var(--t-fx) var(--fx), border-radius var(--t-fast) var(--spring-fast);
   }
@@ -1660,8 +1665,8 @@ input.txt.mono { font: 500 11px var(--mono); }
   .topbar-group { display: inline-flex; gap: 2px; }
   .topbar .comp-chip { font-family: var(--mono); color: var(--on-surface-variant); }
   .topbar .dur-field .prop-num { background: var(--panel); }
-  .topbar .btn.icon { width: 36px; height: 36px; }
-  .topbar .export > summary.btn { height: 44px; padding: 0 24px; font-size: 14px; }
+  .topbar .btn.icon { width: 32px; height: 32px; }
+  .topbar .export > summary.btn { height: 30px; padding: 0 14px; font-size: 12.5px; }
   @media (max-width: 1100px) { .wordmark-word { display: none; } }
 
   /* --- menus: the M3 menu, springing open from the corner it hangs off --------- */
@@ -1682,7 +1687,7 @@ input.txt.mono { font: 500 11px var(--mono); }
   }
   .menu-item:nth-child(3) { animation-delay: 20ms; } .menu-item:nth-child(4) { animation-delay: 40ms; }
   .menu-item:nth-child(5) { animation-delay: 60ms; } .menu-item:nth-child(6) { animation-delay: 80ms; }
-  .menu-item:hover { background: var(--hover); border-radius: var(--r-full); }
+  .menu-item:hover { background: var(--hover); border-radius: var(--r-md); }
   .menu-item .icon { color: var(--on-surface-variant); }
   .menu-item[data-danger] { color: var(--error); }
   .menu-item[data-danger] .icon { color: var(--error); }
@@ -1704,15 +1709,13 @@ input.txt.mono { font: 500 11px var(--mono); }
 
   /* --- tooltips (ui/Tooltips.tsx): the M3 plain tooltip ------------------------ */
   .m3-tooltip {
-    position: fixed; z-index: 2000; pointer-events: none; max-width: 280px;
+    position: fixed; z-index: 2000; pointer-events: none; width: max-content; max-width: min(280px, calc(100vw - 16px)); overflow-wrap: anywhere;
     padding: 6px 10px; border-radius: var(--r-sm);
     background: var(--inverse-surface); color: var(--inverse-on-surface);
     font: 500 11.5px/1.4 var(--ui); letter-spacing: .01em; box-shadow: var(--shadow-2);
-    transform: translate(-50%, 0); animation: tip-in var(--t-fast) var(--spring-fast);
+    animation: tip-in var(--t-fast) var(--spring-fast);
   }
-  .m3-tooltip[data-below='false'] { transform: translate(-50%, -100%); animation-name: tip-in-up; }
-  @keyframes tip-in { from { opacity: 0; transform: translate(-50%, -4px) scale(.9); } }
-  @keyframes tip-in-up { from { opacity: 0; transform: translate(-50%, calc(-100% + 4px)) scale(.9); } }
+  @keyframes tip-in { from { opacity: 0; transform: scale(.9); } }
 
   /* --- getting started: the empty inspector, as three things to press ---------- */
   .getting-started { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--r-lg); background: linear-gradient(160deg, var(--signal-soft), var(--surface-low)); }
@@ -1726,7 +1729,7 @@ input.txt.mono { font: 500 11px var(--mono); }
     animation: item-in var(--t) var(--spring) backwards;
   }
   .gs-step:nth-child(2) { animation-delay: 60ms; } .gs-step:nth-child(3) { animation-delay: 120ms; }
-  .gs-step:hover { transform: translateX(3px); border-radius: var(--r-full); box-shadow: var(--shadow-2); }
+  .gs-step:hover { transform: translateX(3px); border-radius: var(--r-md); box-shadow: var(--shadow-2); }
   .gs-step:active { transform: scale(.97); }
   .gs-step > span { display: flex; flex-direction: column; }
   .gs-step b { font: 600 12.5px var(--ui); color: var(--ink); }

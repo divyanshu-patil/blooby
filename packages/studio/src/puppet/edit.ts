@@ -1,4 +1,4 @@
-import { asName, names, numeric, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { asName, isGaze, names, numeric, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
 import { fromSvg } from './import';
 import { ease } from './runtime';
 import { handles, matched, shapePath, type Node, type Shape } from './shape';
@@ -64,56 +64,67 @@ export function addSvg(p: Puppet, svg: string, parent?: string): string[] | null
 export function removePart(p: Puppet, id: string) {
   const gone = new Set([id, ...under(p, id).map((x) => x.id)]);
   p.parts = p.parts.filter((x) => !gone.has(x.id));
-  for (const x of p.parts) { if (gone.has(x.mask ?? '')) delete x.mask; if (gone.has(x.cut ?? '')) delete x.cut; if (gone.has(x.aim?.part ?? '')) delete x.aim; if (gone.has(x.on ?? '')) delete x.on; }
-  const left = names(p).map((x) => x.id), lives = (target: string) => target.includes('*') || target.split('+').some((t) => left.includes(t));
+  forget(p);
+}
+/** Lets go of names that are not there any more, a twin's included. */
+function forget(p: Puppet) {
+  const all = names(p), left = new Set(all.map((x) => x.id)), lost = (id?: string) => id !== undefined && id !== '^' && !left.has(id);
+  // an arm with nothing left to reach for cannot be drawn
+  const arm = p.parts.find((x) => lost(x.shape?.target));
+  if (arm) return removePart(p, arm.id);
+  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.on)) delete x.on; }
+  const lives = (target: string) => isGaze(target, 'x') || targets(all, target).length > 0;
   for (const x of p.poses) x.set = x.set.filter((s) => lives(s.target));
   for (const c of p.clips) c.tracks = c.tracks.filter((t) => lives(t.target));
 }
+const refer = (x: Part, to: (id: string) => string) => {
+  if (x.mask) x.mask = to(x.mask);
+  if (x.cut) x.cut = to(x.cut);
+  if (x.on) x.on = to(x.on);
+  if (x.aim) x.aim.part = to(x.aim.part);
+  if (x.shape?.target) x.shape.target = to(x.shape.target);
+};
 
-/** A new name, everywhere the old one was said. */
+/** A new name, everywhere the old one was said. What hangs on one of a pair is renamed on the far side with it. */
 export function renamePart(p: Puppet, id: string, want: string): string {
   if (want === id || !want.trim()) return id;
-  const to = freeId({ ...p, parts: p.parts.filter((x) => x.id !== id) }, want.trim()), say = (target: string) => target.split('+').map((t) => (t === id ? to : t)).join('+');
-  for (const x of p.parts) {
-    if (x.id === id) x.id = to;
-    if (x.parent === id) x.parent = to;
-    if (x.mask === id) x.mask = to;
-    if (x.cut === id) x.cut = to;
-    if (x.on === id) x.on = to;
-    if (x.aim?.part === id) x.aim.part = to;
-    if (x.shape?.target === id) x.shape.target = to;
-  }
+  const called = freeId({ ...p, parts: p.parts.filter((x) => x.id !== id) }, want.trim()), was = names(p);
+  for (const x of p.parts) { if (x.id === id) x.id = called; if (x.parent === id) x.parent = called; }
+  const now = names(p), map = new Map(was.map((x, i) => [x.id, now[i].id])), to = (n: string) => map.get(n) ?? n;
+  const say = (target: string) => { const meant = targets(was, target).map(to); return !meant.length || String(targets(now, target)) === String(meant) ? target : meant.join('+'); };
+  for (const x of p.parts) refer(x, to);
   for (const x of p.poses) for (const s of x.set) s.target = say(s.target);
   for (const c of p.clips) for (const t of c.tracks) t.target = say(t.target);
-  return to;
+  return called;
 }
 
 export function duplicatePart(p: Puppet, id: string): string {
-  const family = [partOf(p, id)!, ...under(p, id)], map = new Map<string, string>();
-  for (const x of family) {
+  const map = new Map<string, string>(), to = (n: string) => map.get(n) ?? n;
+  for (const x of [partOf(p, id)!, ...under(p, id)]) {
     const copy = structuredClone(x);
     if (copy.twin) copy.twin = freeId(p, copy.twin);
-    if (map.has(copy.parent ?? '')) copy.parent = map.get(copy.parent!);
-    if (map.has(copy.mask ?? '')) copy.mask = map.get(copy.mask!);
-    if (map.has(copy.on ?? '')) copy.on = map.get(copy.on!);
+    if (copy.parent) copy.parent = to(copy.parent);
     if (x.id === id) copy.at = [copy.at[0] + 12, copy.at[1] + 12];
     map.set(x.id, addPart(p, copy));
   }
+  for (const made of map.values()) refer(partOf(p, made)!, to);
   return map.get(id)!;
 }
 
 /** Puts a part in another, before or after one of its new siblings. `at` is where it then sits, so it need not jump. */
 export function movePart(p: Puppet, id: string, to: { parent?: string; before?: string; after?: string }, at?: [number, number]) {
-  if (to.parent === id || under(p, id).some((x) => x.id === to.parent)) return;
-  const x = partOf(p, id)!, family = [x, ...under(p, id)];
+  const x = partOf(p, id)!;
+  if (to.parent === id || under(p, id).some((y) => y.id === to.parent) || (x.pin && !partOf(p, to.parent)?.shape)) return;
+  const family = [x, ...under(p, id)];
   p.parts = p.parts.filter((y) => !family.includes(y));
   if (to.parent === undefined) delete x.parent; else x.parent = to.parent;
   if (at) x.at = at;
   const beside = to.before ?? to.after, i = beside ? p.parts.findIndex((y) => y.id === beside) : -1;
-  if (i < 0) { const last = to.parent ? Math.max(...[partOf(p, to.parent)!, ...under(p, to.parent)].map((y) => p.parts.indexOf(y))) : p.parts.length - 1; p.parts.splice(last + 1, 0, ...family); return; }
+  if (i < 0) { const last = to.parent ? Math.max(...[partOf(p, to.parent)!, ...under(p, to.parent)].map((y) => p.parts.indexOf(y))) : p.parts.length - 1; p.parts.splice(last + 1, 0, ...family); return forget(p); }
   const after = to.after ? Math.max(...[p.parts[i], ...under(p, beside!)].map((y) => p.parts.indexOf(y))) + 1 : i;
   if (p.parts[i].z !== undefined) x.z = p.parts[i].z; else delete x.z;
   p.parts.splice(after, 0, ...family);
+  forget(p);
 }
 
 export const freeName = (list: { name: string }[], want: string) => { let n = want; for (let i = 2; list.some((x) => x.name === n); i++) n = `${want}${i}`; return n; };

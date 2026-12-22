@@ -23,6 +23,7 @@ import { StateMachine } from './StateMachine';
 import { looksLikeSvg } from '../core/svg';
 import { LAYERS_MARK, makeSvgLayer } from '../core/layers';
 import { activeTimeline } from '../core/types';
+import { Opening } from '../kit';
 import { startTourWhenReady } from '../kit/tour';
 import { TourMenu } from '../kit/TourMenu';
 import { WhatsNewButton } from '../kit/WhatsNew';
@@ -46,7 +47,7 @@ const BLANK = 'puppet Character 480\n';
  * button and a title the editor already shows is a row of chrome for nothing. */
 export function Editor(props: EditorProps = {}) {
   const character = useEditor((s) => s.project.puppet !== undefined);
-  return character ? <Suspense fallback={<div className="state"><div className="state-title">Opening the character Studio…</div></div>}><Studio {...props} /></Suspense> : <MascotEditor {...props} />;
+  return character ? <Suspense fallback={<div className="app-opening"><Opening label="Opening the Studio…" value={0.95} /></div>}><Studio {...props} /></Suspense> : <MascotEditor {...props} />;
 }
 /** a project that is a rule-based character opens in a workspace of its own */
 const Studio = lazy(() => import('../puppet/studio/Studio'));
@@ -192,7 +193,7 @@ function MascotEditor({ onSave, saveLabel, cloudBar, projectId }: EditorProps) {
       } catch (e) { alert(e instanceof Error ? e.message : 'That .lottie could not be read.'); }
       return;
     }
-    if (f.name.toLowerCase().endsWith('.puppet')) { useEditor.getState().setPuppet(await f.text()); return; }
+    if (f.name.toLowerCase().endsWith('.bloobypuppet')) { useEditor.getState().setPuppet(await f.text()); return; }
     try { loadProject(JSON.parse(await f.text()) as Project); }
     catch { alert('That file is not a blooby project.'); }
   };
@@ -222,12 +223,12 @@ function MascotEditor({ onSave, saveLabel, cloudBar, projectId }: EditorProps) {
         <button className="btn ghost sm comp-chip" onClick={openComposition} title="Composition — size, frame rate, length and backdrop">
           {compOf(project).width} × {compOf(project).height}
         </button>
-        <input ref={file} type="file" accept=".json,.lottie,.puppet" hidden
+        <input ref={file} type="file" accept=".json,.lottie,.bloobypuppet" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} />
         <WhatsNewButton surface="editor" />
         <TourMenu tours={EDITOR_TOURS} label="Show me around" />
         <MoreMenu head={`${Object.keys(project.rig.nodes).length} layers · ${activeTimeline(project).tracks.length} tracks · ${activeTimeline(project).blocks.length} clips`} items={[
-          { icon: 'folder', label: 'Open a file…', hint: 'A .blooby.json project, a .puppet character, or a .lottie to import its state machine', onSelect: () => file.current?.click() },
+          { icon: 'folder', label: 'Open a file…', hint: 'A .blooby.json project, a .bloobypuppet character, or a .lottie to import its state machine', onSelect: () => file.current?.click() },
           { icon: 'download', label: 'Download project file', hint: 'Saves a .blooby.json you can open again', onSelect: saveProject },
           ...(onSave ? [{ icon: 'cloud' as const, label: saveLabel ?? 'Save to cloud', onSelect: () => onSave(project) }] : []),
           { icon: 'layers', label: 'Make a character…', hint: 'Layers with a rule each, in a Studio of its own. Undo brings this back', onSelect: () => useEditor.getState().setPuppet(BLANK) },

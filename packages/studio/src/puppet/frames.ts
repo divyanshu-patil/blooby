@@ -1,3 +1,4 @@
+import { onFonts } from '../core/fonts';
 import { compile } from './compile';
 import { parse, type Problem, type Puppet } from './doc';
 import { go, markup, set, start, tick, type Doc, type InputValue, type St } from './runtime';
@@ -12,7 +13,7 @@ const value = (v: string | undefined): InputValue => (v === undefined || v === '
 /** `poke@600 look=1,0@900 laugh!@1200` — an input, its value, and when; a name with ! is a state to go to. */
 export function readCues(text: string): Cue[] {
   return text.trim().split(/\s+/).filter(Boolean).map((one) => {
-    const m = /^([\w.-]+!?)(?:=([^@]+))?(?:@(\d+(?:\.\d+)?)(ms|s)?)?$/.exec(one);
+    const m = /^([\p{L}\p{N}_.-]+!?)(?:=([^@]+))?(?:@(\d+(?:\.\d+)?)(ms|s)?)?$/u.exec(one);
     if (!m) throw new Error(`"${one}" is not something to do. Write input@ms, input=value@ms or state!@ms.`);
     return { name: m[1], value: value(m[2]), at: m[3] ? Number(m[3]) * (m[4] === 's' ? 1000 : 1) : 0 };
   }).sort((a, b) => a.at - b.at);
@@ -54,6 +55,12 @@ export function lengthOf(p: Puppet, shot: Shot): number {
   return Math.min(Math.max(...p.clips.filter((c) => names.includes(c.name)).map((c) => c.ms), s?.for ?? 0, 0) || 2000, 120_000);
 }
 
+/** The same with what is done to it: long enough to see the last of that, in whole rounds, so a film of a loop still loops. */
+export function showing(p: Puppet, shot: Shot): number {
+  const one = lengthOf(p, shot), last = Math.max(0, ...(shot.cues ?? []).map((c) => (c.at ? c.at + 1200 : 0)));
+  return Math.max(1, Math.ceil(last / one)) * one;
+}
+
 /** The puppet at any moment. Going forward carries on from the last one asked for; going back starts again. */
 export function runner(d: Doc, opts?: Parameters<typeof start>[1]): (ms: number) => St {
   let st = start(d, opts), now = 0;
@@ -68,6 +75,8 @@ export function runner(d: Doc, opts?: Parameters<typeof start>[1]): (ms: number)
 type Look = Parameters<typeof markup>[2];
 interface Film { puppet: Puppet; problems: Problem[]; doc: Doc; at(ms: number, o?: Look): string }
 const films = new Map<string, Film>();
+// words drawn before their typeface came are blocks: drawn again now it is here
+onFonts(() => films.clear());
 /** A puppet's text, ready to draw. Read once however often it is asked for. */
 export function film(text: string): Film {
   const had = films.get(text);

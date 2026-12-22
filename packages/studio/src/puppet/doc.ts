@@ -57,7 +57,18 @@ export interface Puppet {
   about?: string; name: string; size: XY; bg?: string; colors: Record<string, string>;
   parts: Part[]; inputs: Input[]; poses: Pose[]; clips: Clip[]; layers: Layer[];
   blink?: { every: XY; close: number; open: number; double: number };
+  pointer?: Partial<Pointer>;
 }
+/** How it minds the mouse or a finger. Every player takes the same names, to change them from code. */
+export interface Pointer {
+  /** looks at it */ follow: boolean; /** can be tapped and dragged, where its parts say so */ touch: boolean;
+  /** how little it must move: 2 looks all the way round at half the distance */ sensitivity: number;
+  /** how far it looks at most, 0 to 1 */ amount: number;
+  /** how lazily it follows, 0 to 1. Its own spring when not given */ smooth?: number;
+  /** minds it only this near, in its own widths. 0: from anywhere */ near: number;
+}
+export const POINTER: Pointer = { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0 };
+const POINTER_MAX: Record<string, number> = { sensitivity: 5, amount: 1, smooth: 1, near: 20 };
 
 export const emptyPuppet = (name = 'Puppet'): Puppet => ({ name, size: [400, 400], colors: {}, parts: [], inputs: [], poses: [], clips: [], layers: [] });
 
@@ -95,10 +106,10 @@ const PLACE: Record<string, string> = {
   mask: 'a part: only shows inside it (^ is its parent). What is attached to it is masked too', cut: 'a part: shows only outside it', sticker: 'width,colour[,edge]: a border round it and everything on it', twin: 'a name: the same again on the other side, with everything on it', on: 'for a pin: the part it stays put on, so the outline stretches from there', hidden: 'not drawn',
 };
 export const PART_KEYS = { ...PLACE, ...Object.fromEntries(Object.entries(RULES).map(([k, r]) => [k, `${r.usage}: ${r.help}`])) } as Record<string, string>;
-const SHAPE_KEYS = ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'flip', 'open', 'reach', 'length', 'side'];
+const SHAPE_KEYS = ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'flip', 'open', 'reach', 'length', 'side', 'font', 'weight', 'gap'];
 export const EASES = ['linear', 'in', 'out', 'io', 'back', 'hold', 'bounce', 'elastic'];
 export const BLENDS = ['multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'];
-const WORDS = ['puppet', 'colors', 'input', 'blink', 'pose', 'clip', 'layer', 'state', 'on', 'use'];
+const WORDS = ['puppet', 'colors', 'input', 'blink', 'pointer', 'pose', 'clip', 'layer', 'state', 'on', 'use'];
 
 export interface Problem { line: number; message: string; hint?: string }
 
@@ -160,6 +171,7 @@ function readShape(w: string[]): { shape?: Shape; pin?: true; rest: [string, str
   const info = SHAPES[kind as ShapeKind];
   if (!info) throw new Bad(`there is no shape "${kind}"`, near(kind, [...Object.keys(SHAPES), 'group', 'pin']));
   const s: Shape = { kind: kind as ShapeKind, w: info.w ?? 40, h: info.h ?? 40, ...structuredClone(info.init ?? {}) };
+  if (kind === 'text') { const said = more.shift(); if (!said) throw new Bad('text needs its words', 'hi text "Hi!" 48 fill=ink'); s.words = said; }
   for (const word of more) {
     const size = /^(-?[\d.]+)(?:x(-?[\d.]+))?$/.exec(word);
     if (size && !word.includes(',')) { s.w = +size[1]; s.h = size[2] === undefined ? (info.h === undefined ? s.w : info.h) : +size[2]; continue; }
@@ -168,6 +180,7 @@ function readShape(w: string[]): { shape?: Shape; pin?: true; rest: [string, str
     const [k, v] = pair(word);
     if (!SHAPE_KEYS.includes(k)) { rest.push([k, v]); continue; }
     if (k === 'r') s.r = nums(v, 'r');
+    else if (k === 'font') s.font = v;
     else if (k === 'flip' || k === 'open') s[k] = v !== '0' && v !== 'false';
     else if (k === 'reach') { const [t, x, y] = v.split(','); s.target = t; if (x) { s.tx = num(x, 'reach'); s.ty = num(y ?? '0', 'reach'); } }
     else s[k as 'n'] = num(v, k);
@@ -227,7 +240,7 @@ const readTrack = ([target, prop, v]: [string, string, string]): Track => ({
 const splitTop = (v: string) => { const out: string[] = []; let d = 0, cur = ''; for (const c of v) { if (c === '(') d++; if (c === ')') d--; if (c === ',' && !d) { out.push(cur); cur = ''; } else cur += c; } return [...out, cur].filter(Boolean); };
 
 export function readTest(v: string): Test {
-  const m = /^!?([\w.]+)(?:(!=|>=|<=|=|>|<)(.+))?$/.exec(v);
+  const m = /^!?([\p{L}\p{N}_.-]+)(?:(!=|>=|<=|=|>|<)(.+))?$/u.exec(v);
   if (!m) throw new Bad(`"${v}" is not a condition`, 'poke · happy>.5 · mood=sad · awake · !awake · done · after>800');
   if (!m[2]) return { input: m[1], op: '=', value: !v.startsWith('!') };
   const n = Number(m[3]);
@@ -285,6 +298,17 @@ export function parse(text: string): { puppet: Puppet; problems: Problem[] } {
         case 'blink': {
           const o = Object.fromEntries(w.slice(1).map(pair)), every = (o.every ?? '2.6..5').split('..').map(Number);
           p.blink = { every: [every[0], every[1] ?? every[0]], close: Number(o.close ?? 70), open: Number(o.open ?? 120), double: Number(o.double ?? 0.15) };
+          break;
+        }
+        case 'pointer': {
+          const o: Record<string, number | boolean> = { ...p.pointer };
+          for (const x of w.slice(1)) {
+            if (x === 'on' || x === 'off') { o.follow = o.touch = x === 'on'; continue; }
+            const [k, v] = pair(x), yes = k === 'follow' || k === 'touch', n = Number(v);
+            if (yes ? v !== 'on' && v !== 'off' : !(k in POINTER_MAX) || !(n >= 0 && n <= POINTER_MAX[k]) || (k === 'sensitivity' && !n)) throw new Error(yes || !(k in POINTER_MAX) ? 'pointer takes on or off, follow=on|off touch=on|off sensitivity=0.1..5 amount=0..1 smooth=0..1 near=0..20' : `pointer ${k} goes from 0 to ${POINTER_MAX[k]}`);
+            o[k] = yes ? v === 'on' : n;
+          }
+          p.pointer = o as Puppet['pointer'];
           break;
         }
         case 'pose': {
@@ -361,10 +385,16 @@ function readInput(w: string[]): Input {
   throw new Bad(`"${what}" is not a kind of input`, '0..1 · on · off · idle|happy|sad · trigger · xy');
 }
 
-/** Every part a target means: a name, several joined with +, or a pattern with *. */
+const brought = (p: { id: string }[], id: string) => id.includes('-') && p.some((a) => id.startsWith(`${a.id}-`) && p.some((b) => id === `${a.id}-${b.id}`));
+/**
+ * Every part a target means: a name, several joined with +, or a pattern with *. What a twin brings along
+ * is not meant by a pattern for the twin: wing* is both wings, not wingR-feather as well, which hangs from one.
+ */
 export function targets(p: { id: string }[], target: string): string[] {
-  return target.split('+').flatMap((t) => (t.includes('*') ? p.map((x) => x.id).filter((id) => new RegExp(`^${t.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(id)) : p.some((x) => x.id === t) ? [t] : []));
+  return target.split('+').flatMap((t) => (t.includes('*') ? p.map((x) => x.id).filter((id) => new RegExp(`^${t.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`).test(id) && (t.includes('-') || !brought(p, id))) : p.some((x) => x.id === t) ? [t] : []));
 }
+/** look.x, look.y, turn.x and turn.y are moved by poses and clips as if they were a part */
+export const isGaze = (target: string, prop: string) => /^(look|turn)$/.test(target) && /^[xy]$/.test(prop);
 /** the parts, and the ones `twin` makes */
 export const names = (p: Puppet) => { const out = p.parts.map((x) => ({ id: x.id })); for (const x of p.parts) if (x.twin) for (const y of p.parts) if (y.id === x.id || isUnder(p, y, x.id)) out.push({ id: twinId(x, y.id) }); return out; };
 const isUnder = (p: Puppet, y: Part, id: string): boolean => { let q: Part | undefined = y; while (q?.parent) { if (q.parent === id) return true; const up: string = q.parent; q = p.parts.find((x) => x.id === up); } return false; };
@@ -378,7 +408,7 @@ export function twinId(root: Part, id: string): string {
 /** What is written properly but means nothing: names that are not there. */
 function check(p: Puppet, where: Map<string, number>): Problem[] {
   const out: Problem[] = [], ids = names(p), all = ids.map((x) => x.id), at = (id: string) => where.get(id) ?? 0;
-  const inputs = [...p.inputs.map((i) => i.name), 'look.x', 'look.y', 'turn.x', 'turn.y', 'blink'], states = (l: Layer) => l.states.map((s) => s.name);
+  const inputs = [...p.inputs.map((i) => i.name), 'look.x', 'look.y', 'turn.x', 'turn.y', 'blink', 'hover', 'press'], states = (l: Layer) => l.states.map((s) => s.name);
   const say = (line: number, message: string, hint?: string) => out.push({ line, message, hint });
   for (const x of p.parts) {
     for (const k of ['mask', 'cut'] as const) if (x[k] && x[k] !== '^' && !all.includes(x[k]!)) say(at(x.id), `${x.id}: ${k}=${x[k]} is not a part`, near(x[k]!, all));
@@ -393,6 +423,7 @@ function check(p: Puppet, where: Map<string, number>): Problem[] {
   }
   const target = (t: string, prop: string, v: Value | undefined, on: string) => {
     const hit = targets(ids, t);
+    if (!hit.length && isGaze(t, prop)) return;
     if (!hit.length) say(0, `${on}: there is no part "${t}"`, near(t, all));
     if (prop === 'shape' && v !== undefined && v !== 'rest') for (const id of hit) { const base = p.parts.find((x) => x.id === id) ?? p.parts.find((x) => p.parts.some((r) => r.twin && twinId(r, x.id) === id)); if (!base?.variants?.[String(v)]) say(0, `${on}: ${id} has no shape called "${v}"`, `Add a line: ${base?.id ?? id}/${v} ellipse 40x10`); }
   };
@@ -424,16 +455,18 @@ const writeNode = (n: Node) => `${n2(n.x)},${n2(n.y)}${n.r ? `:${n2(n.r)}` : ''}
 
 export function writeShape(s: Shape): string {
   const info = SHAPES[s.kind], out: string[] = [s.kind];
+  if (s.kind === 'text') out.push(`"${(s.words ?? '').replace(/"/g, '”')}"`);
   if (s.kind !== 'pen' && s.kind !== 'path' && s.kind !== 'hose') out.push(s.w === s.h && info.h === undefined ? n2(s.w) : `${n2(s.w)}x${n2(s.h)}`);
   if (s.kind === 'path') out.push(quoted(s.d ?? ''));
   for (const n of s.kind === 'pen' ? s.nodes ?? [] : []) out.push(writeNode(n));
   if (s.kind === 'hose') out.push(`reach=${list([s.target, ...(s.tx || s.ty ? [s.tx ?? 0, s.ty ?? 0] : [])])}`);
-  for (const k of ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'length', 'side'] as const) {
+  for (const k of ['r', 'n', 'depth', 'smooth', 'from', 'to', 'hole', 'wobble', 'seed', 'taper', 'bend', 'lean', 'length', 'side', 'weight', 'gap'] as const) {
     const v = s[k], d = info.init?.[k] as number | number[] | undefined;
     if (v === undefined || JSON.stringify(v) === JSON.stringify(d) || (v === 0 && d === undefined)) continue;
     if (Array.isArray(v) && v.every((x) => x === 0) && !d) continue;
     out.push(`${k}=${Array.isArray(v) ? list(v.every((x) => x === v[0]) ? [v[0]] : v) : n2(v)}`);
   }
+  if (s.font) out.push(`font=${quoted(s.font)}`);
   for (const k of ['flip', 'open'] as const) if (s[k]) out.push(k);
   return out.join(' ');
 }
@@ -479,11 +512,13 @@ export function print(p: Puppet): string {
     }
   };
   walk(undefined, '');
-  if (p.inputs.length || p.blink) out.push('');
+  if (p.inputs.length || p.blink || p.pointer) out.push('');
   for (const i of p.inputs) {
     const what = i.type === 'number' ? `${n2(i.min)}..${n2(i.max)}${i.value !== i.min ? ` start=${n2(i.value)}` : ''}` : i.type === 'boolean' ? (i.value ? 'on' : 'off') : i.type === 'choice' ? `${i.options.join('|')}${i.value !== i.options[0] ? ` start=${i.value}` : ''}` : i.type;
     out.push(`input ${i.name} ${what}${i.spring ? ` spring=${list(i.spring)}` : ''}`);
   }
+  const mind = Object.entries(p.pointer ?? {}).filter(([k, v]) => v !== undefined && v !== POINTER[k as keyof Pointer]).map(([k, v]) => `${k}=${typeof v === 'boolean' ? (v ? 'on' : 'off') : n2(v)}`);
+  if (mind.length) out.push(`pointer ${mind.join(' ')}`);
   if (p.blink) out.push(`blink every=${n2(p.blink.every[0])}..${n2(p.blink.every[1])} close=${p.blink.close} open=${p.blink.open} double=${n2(p.blink.double)}`);
   if (p.poses.length) out.push('');
   for (const x of p.poses) out.push(`pose ${x.name} ${x.set.map((s) => `${s.target}.${s.prop}=${typeof s.value === 'number' ? n2(s.value) : s.value}`).join(' ')}`.trimEnd());

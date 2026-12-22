@@ -85,7 +85,7 @@ export interface Editor {
   stateTransition: { fromRig: Rig; durationMs: number; easing: EasingCurve; startedAtMs: number } | null;
 
   commit: (fn: (p: Project) => void, label?: string) => void;
-  /** Sets the project's rule-based character: the whole text of a .puppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step. */
+  /** Sets the project's rule-based character: the whole text of a .bloobypuppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step. */
   setPuppet: (text: string | null, label?: string) => void;
   /** replace the whole document as ONE undoable step — how a copilot run is reverted or reapplied */
   restoreProject: (p: Project, label?: string) => void;

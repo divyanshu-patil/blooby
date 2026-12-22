@@ -36,7 +36,7 @@ export { activeTimeline, CAMERA_ID, type Project, type Preset, type Expression }
 export { default as PROJECT_TYPES_SOURCE } from './core/types.ts?raw';
 /** rule-based characters: the text format, the engine that moves them, and what they export to */
 export { parse as parsePuppet, print as printPuppet, type Puppet, type Problem } from './puppet/doc';
-export { film, watch, cast, readCues, lengthOf, type Shot, type Cue } from './puppet/frames';
+export { film, watch, cast, readCues, lengthOf, showing, type Shot, type Cue } from './puppet/frames';
 export { markup, type Doc as PuppetDoc, type InputValue } from './puppet/runtime';
 export { PLAYER, toWeb, toPage, toReact, toReactNative, type PuppetFile } from './puppet/export';
 export { toLottie as puppetToLottie, toDotLottie as puppetToDotLottie } from './puppet/lottie';

@@ -1,3 +1,4 @@
+import { ensureFonts } from '../core/fonts';
 import { compOf } from '../core/comp';
 import { machineOf } from '../core/stateMachine';
 import { activeTimeline, type Project } from '../core/types';
@@ -6,7 +7,7 @@ import { buildDotLottie } from '../export/dotlottie';
 import { buildRuntimePack } from '../export/runtime';
 import { sheetSvg } from '../export/frame';
 import { toPage, toReact, toReactNative, toWeb } from '../puppet/export';
-import { cast, film, lengthOf, readCues, watch, type Shot } from '../puppet/frames';
+import { cast, film, readCues, showing, watch, type Shot } from '../puppet/frames';
 import { toDotLottie, toLottie } from '../puppet/lottie';
 import { markup } from '../puppet/runtime';
 import { CapabilityError, type EditorSession } from './session';
@@ -67,10 +68,11 @@ function life(project: Project, a: Args) {
   if (!project.puppet) return null;
   const p = film(project.puppet).puppet, bad = <T>(f: () => T): T => { try { return f(); } catch (e) { throw new CapabilityError('INVALID_VALUE', (e as Error).message, { suggestion: 'character_get lists its states, clips and inputs.' }); } };
   const shot: Shot = bad(() => ({ ...(a.state ? { state: String(a.state) } : {}), ...(a.clip ? { clip: String(a.clip) } : {}), ...(a.do ? { cues: readCues(String(a.do)) } : {}) })), d = bad(() => cast(p, shot));
-  return { p, shot, ms: Math.max(lengthOf(p, shot), ...(shot.cues ?? []).map((c) => c.at + 1200)), draw: (times: number[], bg: string | null) => bad(() => watch(d, shot, times, (st) => markup(d, st, { bg }))) };
+  return { p, shot, ms: showing(p, shot), draw: (times: number[], bg: string | null) => bad(() => watch(d, shot, times, (st) => markup(d, st, { bg }))) };
 }
 
 export async function renderFrame(s: EditorSession, a: Args, png: Raster) {
+  await ensureFonts(s.project);   // words are drawn as outlines of their own typeface
   const at = typeof a.atMs === 'number' ? a.atMs : await s.read((ed) => ed.playhead);
   const width = QUALITY[(a.quality as Quality) ?? 'preview'];
   const c = life(s.project, a), bg = (a.background as string) ?? '#ffffff';
@@ -79,6 +81,7 @@ export async function renderFrame(s: EditorSession, a: Args, png: Raster) {
 }
 
 export async function renderSequence(s: EditorSession, a: Args, png: Raster) {
+  await ensureFonts(s.project);
   const c = life(s.project, a), durationMs = c?.ms ?? activeTimeline(s.project).timelineDurationMs;
   const from = Number(a.fromMs ?? 0), to = Number(a.toMs ?? durationMs), n = Math.min(16, Math.max(2, Number(a.frames) || 8));
   const times = Array.isArray(a.times) && a.times.length
@@ -104,6 +107,7 @@ const read = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 
 export async function exportFile(s: EditorSession, a: Args, png: Raster): Promise<ExportedFile> {
   const project: Project = structuredClone(s.project);
+  await ensureFonts(project);
   const at = typeof a.atMs === 'number' ? a.atMs : 0;
   const base = (project.name || 'blooby').replace(/[^\w-]+/g, '-').toLowerCase();
   const background = (a.background as string | undefined) ?? null;

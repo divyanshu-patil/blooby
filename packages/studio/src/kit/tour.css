@@ -22,7 +22,7 @@
 }
 .driver-popover.blooby-tour .driver-popover-navigation-btns button {
   background: var(--surface-container); color: var(--ink); border: 0;
-  border-radius: var(--r-full); padding: 9px 18px;
+  border-radius: var(--r-md); padding: 9px 18px;
   font: 600 13.5px var(--ui); text-shadow: none; cursor: pointer;
   transition: border-radius var(--t-fast) var(--spring-fast), transform var(--t-fast) var(--spring-fast);
 }

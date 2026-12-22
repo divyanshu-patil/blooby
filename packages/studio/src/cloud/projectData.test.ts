@@ -75,6 +75,13 @@ it('getData resolves the link, and falls back to the API when it cannot', async 
   fromBucket({ rig: 'from-bucket' });
   expect(await projectsApi.getData('p1')).toMatchObject({ data: { rig: 'from-bucket' }, canEdit: true });
 
+  // how far it is, by the size of the document and not of the gzip
+  const text = JSON.stringify({ rig: 'x'.repeat(5000) }), seen: number[] = [];
+  get.mockResolvedValueOnce({ project: { id: 'p1', sizeBytes: String(text.length) }, dataUrl: 'https://bucket.example/p1.json?sig' });
+  fetchMock.mockResolvedValueOnce(new Response(new Blob([text.slice(0, 2500), text.slice(2500)])));
+  expect((await projectsApi.getData('p1', (p) => seen.push(p))).data).toEqual(JSON.parse(text));
+  expect(seen[0]).toBe(0.1); expect(seen.at(-1)).toBe(1); expect(seen).toEqual([...seen].sort((a, b) => a - b));
+
   fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
   get.mockResolvedValueOnce({ project: { id: 'p1', currentVersion: 3 }, dataUrl: 'https://bucket.example/p1.json?sig', canEdit: true })
     .mockResolvedValueOnce({ data: { rig: 'from-api' } });

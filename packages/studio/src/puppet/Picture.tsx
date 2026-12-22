@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { BloobyMark } from '../kit';
 import { CHARACTERS } from './characters';
 import { compile } from './compile';
 import { parse } from './doc';
-import { markup, start, tick } from './runtime';
+import { mount, type Mounted } from './player';
+import { markup, start, tick, type InputValue } from './runtime';
 import { apply } from './shape';
 
 /** A little picture of some lines of the format. */
@@ -17,7 +19,20 @@ export function Picture({ text, state, size, ms = 900, crop }: { text: string; s
   return <span className="px-pic" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-/** The characters to start from, for a dialog outside the Studio as well. */
-export function CharacterGrid({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
-  return <div className="px-pick">{CHARACTERS.map((c) => <button key={c.id} type="button" aria-pressed={value === c.id} title={c.tagline} onClick={() => onChange(c.id)}><Picture text={c.text} size={96} /><span>{c.name}</span></button>)}</div>;
+/** A character alive on a page: it looks at the pointer, wherever that is, and minds what it is told. */
+export function LiveCharacter({ text, label, inputs }: { text: string; label?: string; inputs?: Record<string, InputValue> }) {
+  const host = useRef<HTMLDivElement>(null), player = useRef<Mounted | null>(null), said = JSON.stringify(inputs ?? {});
+  useEffect(() => { const m = player.current = mount(host.current!, compile(parse(text).puppet), { background: null, label }); return () => m.stop(); }, [text, label]);
+  useEffect(() => { for (const [k, v] of Object.entries(JSON.parse(said) as Record<string, InputValue>)) player.current?.set(k, v); }, [said, text, label]);
+  return <div className="live-character" ref={host} />;
+}
+
+/** The front door, the same for the app and the admin panel: the form, and Bram, who minds what you do in it. */
+export function FrontDoor({ brand, mood = 'calm', line, note, children }: { brand: string; mood?: 'calm' | 'happy' | 'cross' | 'sleepy'; line: string; note: string; children: ReactNode }) {
+  return (
+    <main className="auth door">
+      <div className="auth-show" aria-hidden><LiveCharacter text={CHARACTERS[0].text} inputs={{ mood }} /><p>{line}<small>{note}</small></p></div>
+      <div className="auth-inner"><div className="auth-brand"><BloobyMark size={30} /><span>{brand}</span></div>{children}</div>
+    </main>
+  );
 }

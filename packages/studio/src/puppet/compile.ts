@@ -1,5 +1,5 @@
 import { pathBounds } from '../core/path';
-import { targets, twinId, type Paint, type Part, type Puppet, type Test, type Value } from './doc';
+import { isGaze, targets, twinId, type Paint, type Part, type Puppet, type Test, type Value } from './doc';
 import type { Doc, DocNode, DocPart } from './runtime';
 import { cubics, isOpen, matched, shapePath, type Shape } from './shape';
 
@@ -115,6 +115,9 @@ export function compile(p: Puppet): Doc {
     else for (const a of ['x', 'y']) inputs.push({ n: `${i.name}.${a}`, t: 'n', a: -1, b: 1, v: 0, k });
   }
   const uses = (n: string) => p.parts.some((x) => x.drive?.some((d) => d.input === n));
+  // the pointer over it, and down on it: every player sets these, so they are only there when something asks
+  const asks = (n: string) => uses(n) || p.parts.some((x) => x.show?.input === n) || p.layers.some((l) => l.moves.some((m) => m.when.some((t) => t.input === n)));
+  for (const n of ['hover', 'press']) if (asks(n) && !inputs.some((i) => i.n === n)) inputs.push({ n, t: 'b', a: 0, b: 1, v: 0, k: spring });
   if (uses('blink')) inputs.push({ n: 'blink', t: 'n', a: 0, b: 1, v: 0, k: [0, 0] });
   const inAt = (n: string) => inputs.findIndex((i) => i.n === n);
   const test = (t: Test): [number, number, number] => {
@@ -144,7 +147,7 @@ export function compile(p: Puppet): Doc {
   /** a value on a target → the channels it sets. Said of both sides at once, it mirrors on the twin, as everything else does. */
   /** opacity is said as it is, and kept as the difference from how the part was drawn */
   const drawn = (i: number, slot: number) => (slot === 7 ? sorted[i].o ?? 1 : 0);
-  const spread = (target: string, prop: string, f: (channel: number, value: (v: Value) => number) => void) => { const all = targets(sorted, target); return each(target, prop, (i) => {
+  const spread = (target: string, prop: string, f: (channel: number, value: (v: Value) => number) => void) => { const all = targets(sorted, target); if (!all.length && isGaze(target, prop)) return f(channel(-1, -1 - inAt(`${target}.${prop}`)), Number); return each(target, prop, (i) => {
     const flip = all.includes(sorted[i].mirrored ?? '') && (prop === 'x' || prop === 'rot');
     if (prop === 'shape' || prop === 'fill' || prop === 'line') { for (const name of weights[i][prop]) f(channel(i, slotOf(i, `${prop}/${name}`)), (v) => (v === name ? 1 : 0)); return; }
     const slot = slotOf(i, prop);
@@ -224,6 +227,6 @@ export function compile(p: Puppet): Doc {
   for (const n of Object.keys(p.colors)) color(n);
   return {
     v: 1, n: p.name, w: p.size[0], h: p.size[1], ...(p.bg ? { bg: hex(p.bg) } : {}), cols, names, parts, tree, order, masks: [...masks], cuts: [...cuts], ch, in: inputs, poses, clips, layers,
-    ...(p.blink || p.parts.some((x) => x.blink) ? { blink: p.blink ?? { every: [2.4, 5] as [number, number], close: 70, open: 130, double: 0.15 } } : {}), blinkIn: inAt('blink'),
+    ...(p.blink || p.parts.some((x) => x.blink) ? { blink: p.blink ?? { every: [2.4, 5] as [number, number], close: 70, open: 130, double: 0.15 } } : {}), blinkIn: inAt('blink'), ...(p.pointer ? { ptr: p.pointer } : {}),
   };
 }

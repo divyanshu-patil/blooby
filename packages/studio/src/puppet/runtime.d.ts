@@ -6,7 +6,7 @@ export interface Doc {
   in: { n: string; t: 'n' | 'b' | 'c' | 't'; a: number; b: number; v: number; k: number[]; o?: string[] }[];
   poses: number[][]; clips: { n: string; ms: number; loop?: 1; k: [number, [number, number, (string | number[] | null)?][]][] }[];
   layers: { n: string; states: { n: string; p: number[]; c: number[]; ms: number; for?: number; then: number; mix?: [number, (string | number[] | null)]; emit?: string }[]; moves: { f?: number[]; to: number; w: [number, number, number][]; mix?: [number, (string | number[] | null)] }[] }[];
-  blink?: { every: [number, number]; close: number; open: number; double: number }; blinkIn: number;
+  blink?: { every: [number, number]; close: number; open: number; double: number }; blinkIn: number; ptr?: Partial<Pointer>;
 }
 export type DocNode = [number, DocNode[], DocNode[]];
 export interface DocPart {
@@ -18,17 +18,24 @@ export interface DocPart {
   look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; aim?: number[];
   tap?: string; grab?: number; show?: [number, number, number];
 }
+export interface Pointer { follow: boolean; touch: boolean; sensitivity: number; amount: number; smooth?: number; near: number }
 export interface St {
-  t: number; inp: number[]; raw: number[]; events: string[][]; L: { s: number; at: number }[]; drag: { p: number; x: number; y: number } | null;
+  t: number; inp: number[]; raw: number[]; /** the gaze and the turn, with what a clip adds */ now: number[]; events: string[][]; L: { s: number; at: number }[]; drag: { p: number; x: number; y: number } | null;
   /** per part: its matrix on the stage, opacity, outline, fill, line, and dashes */
   m: number[][]; o: number[]; /** its opacity with that of everything it is on */ a: number[]; d: string[]; f: (string | null)[]; l: (string | null)[]; k: ([number[], number] | null)[];
+  ptr: Pointer;
   P: number[][]; /** per part, per pin on it: how far that has gone from where it was put */ B: number[][][]; cols: unknown[]; blink: number; seed: number;
 }
 export type InputValue = number | boolean | string | [number, number];
 export function start(d: Doc, opts?: { state?: string; inputs?: Record<string, InputValue>; seed?: number }): St;
 export function set(d: Doc, st: St, name: string, value?: InputValue, now?: boolean): boolean;
+/** Changes how it minds the pointer: all of it on or off, or some of its settings. */
+export function pointer(d: Doc, st: St, how: boolean | Partial<Pointer>): void;
+/** Where the pointer is from its middle, and at what distance it looks all the way there. Same unit as `w`, how wide it is. */
+export function point(d: Doc, st: St, dx: number, dy: number, w: number, far: number): void;
 export function go(d: Doc, st: St, state: string, mix?: [number, string | null]): boolean;
 export function recolor(d: Doc, st: St, name: string, color: string): boolean;
+export function settle(d: Doc, st: St): void;
 export function tick(d: Doc, st: St, ms: number): St;
 export function hit(d: Doc, st: St, x: number, y: number, key: 'tap' | 'grab'): number;
 export function ease(e: string | number[] | null | undefined, t: number): number;

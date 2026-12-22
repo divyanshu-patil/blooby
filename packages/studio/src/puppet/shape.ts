@@ -1,3 +1,6 @@
+import { fontData, glyphOutline, metricsFor } from '../core/fonts';
+import { placeGlyphs } from '../core/text';
+import type { FontRef } from '../core/types';
 import { mapPath, pathBounds, pathToBezier, splitSubpaths } from '../core/path';
 
 /**
@@ -20,7 +23,7 @@ export interface Node {
 
 export type ShapeKind =
   | 'ellipse' | 'rect' | 'poly' | 'star' | 'flower' | 'squircle' | 'blob' | 'drop' | 'heart'
-  | 'arc' | 'wave' | 'line' | 'pen' | 'path' | 'hose';
+  | 'arc' | 'wave' | 'line' | 'text' | 'pen' | 'path' | 'hose';
 
 export interface Shape {
   kind: ShapeKind;
@@ -41,6 +44,8 @@ export interface Shape {
   taper?: number; bend?: number; lean?: number; flip?: boolean;
   nodes?: Node[]; open?: boolean;
   d?: string;
+  /** text: what it says (\n is a new line), in which typeface. Its h is the size of the letters, w/h how wide they are drawn */
+  words?: string; font?: string; weight?: number; gap?: number;
   /** a hose: the part it reaches to, the point on it, how long it is, and which way it bends */
   target?: string; tx?: number; ty?: number; length?: number; side?: number;
 }
@@ -59,6 +64,7 @@ export const SHAPES: Record<ShapeKind, { label: string; params: (keyof Shape)[];
   arc: { label: 'Arc', params: [], help: 'an open curve WxH: H is how far it sags (a smile), negative arches (a shut happy eye)', w: 60, h: 18 },
   wave: { label: 'Wave', params: ['n'], help: 'an open wavy line with n humps', w: 90, h: 16, init: { n: 3 } },
   line: { label: 'Line', params: [], help: 'from top left to bottom right of WxH', w: 80, h: 0 },
+  text: { label: 'Words', params: ['weight', 'gap'], help: '"Hi!" 48 font="Baloo 2" weight=700 gap=px: words 48px tall in any Google font, drawn as outlines, so no app needs the font. \\n is a new line', init: { words: 'Hi!', weight: 600 } },
   pen: { label: 'Pen', params: ['nodes', 'open'], help: 'your own points: x,y a corner · x,y:12 a corner of radius 12 · x,y~ a smooth point · x,y~hx,hy its handle' },
   path: { label: 'Path', params: ['d'], help: 'SVG path data in px from the middle' },
   hose: { label: 'Hose', params: ['target', 'length', 'side'], help: 'a bendy arm or leg from here to another part, always the same length', init: { length: 90, side: 1 } },
@@ -193,11 +199,22 @@ export function shapeNodes(s: Shape): Node[] | null {
 
 export const isOpen = (s: Shape) => s.kind === 'arc' || s.kind === 'wave' || s.kind === 'line' || s.kind === 'hose' || !!s.open;
 
+export const FONT = 'Fredoka';
+export const fontOf = (s: Shape): FontRef => ({ family: s.font ?? FONT, weight: s.weight ?? 600, style: 'normal' });
+/** Words as outlines. Until their typeface is here each letter is a plain block as wide as it will be. */
+function lettering(s: Shape): string {
+  const font = fontOf(s), size = Math.max(1, s.h), k = s.w / size, content = (s.words ?? '').replace(/\\n/g, '\n');
+  return placeGlyphs({ content, font, size, lineHeight: 1.1, letterSpacing: s.gap ?? 0, align: 'center', valign: 'middle' }, metricsFor(font, size)).glyphs.map((g) => {
+    const d = glyphOutline(font, g.ch);
+    return mapPath(d ?? (fontData(font) ? '' : 'M-.2 0L-.2 -.6L.2 -.6L.2 0Z'), (p) => ({ x: (p.x * size + g.x) * k, y: p.y * size + g.y }));
+  }).join('');
+}
+
 /** A shape's outline, in px about its own middle. A hose has none until it knows where it reaches. */
 export function shapePath(s: Shape): string {
   if (s.kind === 'hose') return '';
   const nodes = shapeNodes(s);
-  let d = s.kind === 'ellipse' ? oval(s) : s.kind === 'path' ? s.d ?? '' : nodesToPath(nodes ?? [], !isOpen(s), s.smooth ?? 0);
+  let d = s.kind === 'ellipse' ? oval(s) : s.kind === 'path' ? s.d ?? '' : s.kind === 'text' ? lettering(s) : nodesToPath(nodes ?? [], !isOpen(s), s.smooth ?? 0);
   const w = warp(s, d);
   if (w) d = mapPath(d, w);
   return d;

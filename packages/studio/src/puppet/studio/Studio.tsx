@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ensureFonts } from '../../core/fonts';
 import { useEditor } from '../../core/store';
 import { WhatsNewButton } from '../../kit/WhatsNew';
 import { TourMenu } from '../../kit/TourMenu';
@@ -12,18 +13,19 @@ import { film } from '../frames';
 import { Deliver } from './Deliver';
 import { Inspector } from './Inspector';
 import { Left, order, remove } from './Left';
-import { current, edit, select, targetOf, ui, usePuppet, useStudio, type KeyRef, type Page, type Tool } from './state';
+import { current, edit, goTo, select, targetOf, ui, usePuppet, useStudio, type KeyRef, type Page, type Tool } from './state';
 import { Inputs, StateGraph, StatePanel } from './States';
 import { Timeline } from './Timeline';
 import { Viewer } from './Viewer';
-import { STUDIO_TOURS } from '../../ui/tours';
+import { startTourWhenReady } from '../../kit/tour';
+import { FIRST_CHARACTER, STUDIO_TOURS } from './tours';
 import './studio.css';
 
 /**
  * The character Studio: one character made of layers with rules, on pages you go through from left
  * to right — draw it, rig it, animate it, wire its states, deliver it — as in DaVinci Resolve.
  *
- * It edits `project.puppet`, the same text a .puppet file holds, through the editor's own store: so
+ * It edits `project.puppet`, the same text a .bloobypuppet file holds, through the editor's own store: so
  * undo, autosave, sharing and AI apps work on it as they do on any project.
  */
 
@@ -38,9 +40,11 @@ let copied: { target: string; prop: string; t: number; v: number | string; ease?
 
 export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: ReactNode; onSave?: (project: Project) => void; saveLabel?: string }) {
   const project = useEditor((s) => s.project), { puppet, problems } = usePuppet(), page = useStudio((s) => s.page), playing = useStudio((s) => s.playing), commit = useEditor((s) => s.commit), history = useEditor(), file = useRef<HTMLInputElement>(null), [warn, setWarn] = useState(true);
-  useEffect(() => { document.documentElement.dataset.theme = 'studio'; return () => { delete document.documentElement.dataset.theme; }; }, []);
+  // its words are drawn from their typeface's own outlines
+  const said = useEditor((s) => s.project.puppet);
+  useEffect(() => { void ensureFonts(useEditor.getState().project); }, [said]);
   // a different project, a clean slate
-  useEffect(() => { ui({ page: 'draw', sel: [], on: null, at: 0, turns: 0, playing: false, keys: [], live: false, pick: null, zoom: null, pan: [0, 0], tool: 'select', points: false, variant: null }); }, []);
+  useEffect(() => { ui({ page: 'draw', sel: [], on: null, at: 0, turns: 0, playing: false, keys: [], live: false, pick: null, zoom: null, pan: [0, 0], tool: 'select', points: false, variant: null }); if (!current().parts.length) startTourWhenReady(FIRST_CHARACTER.key, FIRST_CHARACTER.steps); }, []);
 
   useEffect(() => {
     if (!playing) return;
@@ -66,8 +70,9 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
       const s = useStudio.getState(), p = current(), on = targetOf(p, s.on), clip = on?.kind === 'clip' ? p.clips.find((c) => c.name === on.name) : undefined, base = baseOf(p, s.sel[0])?.part, eat = () => e.preventDefault();
       if (mod && k === 'z') { eat(); const ed = useEditor.getState(); if (e.shiftKey) ed.redo(); else ed.undo(); return; }
       if (mod && k === 'y') { eat(); useEditor.getState().redo(); return; }
-      if (mod && /^[1-5]$/.test(k)) { eat(); ui({ page: PAGES[+k - 1].id, playing: false }); return; }
+      if (mod && /^[1-5]$/.test(k)) { eat(); goTo(PAGES[+k - 1].id); return; }
       if (mod && k === 'g' && base) { eat(); document.querySelector<HTMLButtonElement>('[data-act="group"]')?.click(); return; }
+      if (mod && k === 'a' && (s.page === 'draw' || s.page === 'rig')) { eat(); select(p.parts.filter((x) => !x.parent).map((x) => x.id)); return; }
       if (mod && k === 'd' && base) { eat(); select([edit((q) => duplicatePart(q, base.id))]); return; }
       if (s.page === 'animate' && clip) {
         if (mod && k === 'c' && s.keys.length) { const first = Math.min(...s.keys.map((r) => r.t)); copied = clip.tracks.flatMap((t) => t.keys.filter((q) => s.keys.some((r) => r.target === t.target && r.prop === t.prop && r.t === q.t)).map((q) => ({ target: t.target, prop: t.prop, t: q.t - first, v: q.v, ease: q.ease }))); eat(); return; }
@@ -122,11 +127,11 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
         <WhatsNewButton surface="editor" />
         <TourMenu tours={STUDIO_TOURS} label="Show me around" />
         <MoreMenu head={`${puppet.parts.length} parts · ${puppet.clips.length} clips · ${puppet.layers.reduce((n, l) => n + l.states.length, 0)} states`} items={[
-          { icon: 'folder', label: 'Open a file…', hint: 'A .puppet character, or a .blooby.json project', onSelect: () => file.current?.click() },
+          { icon: 'folder', label: 'Open a file…', hint: 'A .bloobypuppet character, or a .blooby.json project', onSelect: () => file.current?.click() },
           ...(onSave ? [{ icon: 'cloud' as const, label: saveLabel ?? 'Save to cloud', onSelect: () => onSave(project) }] : []),
           { icon: 'mascot', label: 'Back to a flat mascot', hint: 'Opens the other editor. Undo brings this character back', onSelect: () => useEditor.getState().setPuppet(null) },
         ]} />
-        <input ref={file} type="file" accept=".puppet,.json,.txt" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ''; }} />
+        <input ref={file} type="file" accept=".bloobypuppet,.json,.txt" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void open(f); e.target.value = ''; }} />
       </header>
       {problems.length > 0 && warn && <div className="px-warn" role="alert"><b>{problems.length === 1 ? 'One line' : `${problems.length} lines`} could not be read:</b> {problems.slice(0, 2).map((q) => `${q.line ? `line ${q.line}, ` : ''}${q.message}`).join(' · ')}<span className="spacer" /><button className="px-mini" title="Hide this" aria-label="Hide" onClick={() => setWarn(false)}><Icon name="close" size={12} /></button></div>}
       <div className="px-body">
@@ -136,7 +141,7 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
           { min: 230, max: 480, default: page === 'deliver' ? 360 : 288, scroll: false, content: page === 'states' ? <StatePanel /> : page === 'deliver' ? <Deliver /> : <Inspector /> },
         ]} />
       </div>
-      <nav className="px-pages" aria-label="Pages" data-tour="px-pages">{PAGES.map((q) => <button key={q.id} aria-current={page === q.id ? 'page' : undefined} title={q.title} data-tour={`px-page-${q.id}`} onClick={() => ui({ page: q.id, playing: false, tool: 'select', points: false })}>{q.icon}<span>{q.name}</span></button>)}</nav>
+      <nav className="px-pages" aria-label="Pages" data-tour="px-pages">{PAGES.map((q) => <button key={q.id} aria-current={page === q.id ? 'page' : undefined} title={q.title} data-tour={`px-page-${q.id}`} onClick={() => goTo(q.id)}>{q.icon}<span>{q.name}</span></button>)}</nav>
       <Tooltips />
     </div>
   );

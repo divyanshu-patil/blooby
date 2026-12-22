@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { pathBounds } from '../../core/path';
+import { useEditor } from '../../core/store';
 import { Icon } from '../../ui/bits';
 import type { Part, Puppet } from '../doc';
 import { addNode, addPart, baseOf, nearestOn, partOf, resized, under } from '../edit';
@@ -10,6 +11,10 @@ import { boxOf, groupBox } from '../review';
 import { markup, matrix, type Doc, type InputValue, type St } from '../runtime';
 import { apply, handles, isOpen, nodesToPath, shapeNodes, shapePath, SHAPES, warp, type Node, type Shape, type ShapeKind } from '../shape';
 import { edit, indexOf, isLive, parentMatrix, round, say, sayTo, scene, select, targetOf, ui, undo, usePuppet, useStudio, valueOn } from './state';
+import { startTour } from '../../kit/tour';
+import { CHARACTERS } from '../characters';
+import { Picture } from '../Picture';
+import { FIRST_CHARACTER } from './tours';
 
 /** The running character, for the panels that poke it. */
 export const usePlayer = create<{ player: Mounted | null; states: Record<string, string>; events: string[] }>(() => ({ player: null, states: {}, events: [] }));
@@ -44,6 +49,7 @@ let drags = 0;
 export function Viewer() {
   const { puppet, doc: whole } = usePuppet(), s = useStudio(), host = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 0, h: 0 }), [lines, setLines] = useState<{ x?: number; y?: number }[]>([]), [marquee, setMarquee] = useState<number[] | null>(null), [draft, setDraft] = useState<Node[]>([]), [mouse, setMouse] = useState<[number, number] | null>(null), [space, setSpace] = useState(false);
+  const [over, setNamed] = useState<string | null>(null);
   const [W, H] = puppet.size, live = isLive(s), on = targetOf(puppet, s.on);
   // measured before it is first painted: a page that lays the stage out again must not flash it empty
   useLayoutEffect(() => { const el = host.current!, see = () => setSize({ w: el.clientWidth, h: el.clientHeight }), o = new ResizeObserver(see); see(); o.observe(el); return () => o.disconnect(); }, []);
@@ -131,20 +137,26 @@ export function Viewer() {
       return drag(e, (nx, ny, ev) => { let w = nx - x, h = ny - y; if (ev.shiftKey) h = Math.sign(h || 1) * Math.abs(w); box = ev.altKey ? [x - w, y - h, x + w, y + h] : [x, y, x + w, y + h]; setMarquee(box); }, () => {
         setMarquee(null);
         const info = SHAPES[kind], k = 1 / (Math.hypot(ontoM[0], ontoM[1]) || 1), b = box ?? [x - 40, y - 40, x + 40, y + 40], [cx, cy] = undo(ontoM, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2);
-        make({ kind, w: round(Math.abs(b[2] - b[0]) * k, 1) || 80, h: round((box ? Math.abs(b[3] - b[1]) : info.h ?? 80) * k, 1), ...structuredClone(info.init ?? {}) }, cx, cy);
+        const w = round(Math.abs(b[2] - b[0]) * k, 1) || 80, h = round((box ? Math.abs(b[3] - b[1]) : info.h ?? 80) * k, 1);
+        // letters as tall as what was dragged, and as wide as they are
+        make({ kind, w: kind === 'text' ? h : w, h, ...structuredClone(info.init ?? {}) }, cx, cy);
       });
     }
     const hitEl = (e.target as Element).closest?.('[data-r="s"]'), hit = hitEl ? doc.parts[+hitEl.getAttribute('data-p')!] : null;
     if (!hit) {
-      if (!e.shiftKey) select([]);
+      if (!e.shiftKey) select(s.page === 'rig' ? puppet.parts.filter((q) => !q.parent).slice(0, 1).map((q) => q.id) : []);
       return drag(e, (nx, ny) => { const m = [Math.min(x, nx), Math.min(y, ny), Math.max(x, nx), Math.max(y, ny)]; setMarquee(m); select(puppet.parts.map((q) => q.id).filter((id) => { const i = indexOf(doc, id), b = i >= 0 && st.a[i] > 0.05 ? boxOf(doc, st, i) : null; return b && b[0] >= m[0] && b[1] >= m[1] && b[2] <= m[2] && b[3] <= m[3]; })); }, () => setMarquee(null));
     }
-    // ⌘ goes to what it is attached to
-    const id = e.metaKey || e.ctrlKey ? doc.parts[hit.p]?.id ?? hit.id : hit.id, had = s.sel.includes(id), sel = e.shiftKey ? (had ? s.sel.filter((q) => q !== id) : [...s.sel, id]) : had ? s.sel : [id];
+    // while drawing, the very shape under the pointer. While rigging and animating, what carries it: the
+    // head by its face, then one step further in with each click, and round again. ⌘ goes outwards.
+    const chain: string[] = [];
+    for (let i = doc.parts.indexOf(hit); i >= 0; i = doc.parts[i].p) chain.unshift(doc.parts[i].id);
+    const top = chain.length > 1 && !partOf(puppet, chain[0])?.shape ? 1 : 0, deep = chain.reduce((d, c, i) => (s.sel.includes(c) ? i : d), -1);
+    const id = e.metaKey || e.ctrlKey ? doc.parts[hit.p]?.id ?? hit.id : s.page === 'draw' ? hit.id : chain[deep < 0 ? top : Math.min(chain.length - 1, Math.max(top, deep + 1))], had = s.sel.includes(id), sel = e.shiftKey ? (had ? s.sel.filter((q) => q !== id) : [...s.sel, id]) : had ? s.sel : [id];
     // dragged by something it carries, what is picked moves; only a click picks what is under the pointer
     const by = !had && !e.shiftKey && !e.metaKey && !e.ctrlKey && s.sel.some((q) => under(puppet, baseOf(puppet, q)?.part.id ?? '').some((u) => u.id === baseOf(puppet, id)?.part.id)), moved = by ? s.sel : sel;
     select(moved);
-    move(e, moved, () => { if ((had || by) && !e.shiftKey) select([id]); });
+    move(e, moved, () => { if ((had || by) && !e.shiftKey) select([had && s.page !== 'draw' ? chain[top] : id]); });
   };
 
   /** Moves parts: where they sit, or where the clip or pose has them. */
@@ -264,10 +276,12 @@ export function Viewer() {
   const toggleNode = (i: number) => setNodes(nodes!.map((o, j) => { if (j !== i) return o; const { x, y } = o; return o.smooth || o.in || o.out ? { x, y } : { x, y, smooth: true }; }), '', puppet);
 
   const corner = (x: number, y: number) => S(x, y), frame = box && sm ? [corner(box[0], box[1]), corner(box[2], box[1]), corner(box[2], box[3]), corner(box[0], box[3])] : group ? [[group[0], group[1]], [group[2], group[1]], [group[2], group[3]], [group[0], group[3]]].map(([x, y]) => apply(view, x, y)) : null;
-  const top = frame ? (() => { const a = frame[0], b = frame[1], d = frame[3], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, ux = a[0] - d[0], uy = a[1] - d[1], l = Math.hypot(ux, uy) || 1; return [x, y, x + (ux / l) * 24, y + (uy / l) * 24]; })() : null;
-  const joints = s.page === 'rig' && s.bones && !live && s.tool !== 'pin' ? doc.parts.map((d, i) => ({ d, i, p: apply(mul(view, st.m[i]), ...((d.pv ?? [0, 0]) as [number, number])) })) : [];
+  const top = frame ? (() => { const a = frame[0], b = frame[1], d = frame[3], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, ux = a[0] - d[0], uy = a[1] - d[1], l = Math.hypot(ux, uy) || 1; return [x, y, x + (ux / l) * 24, y + (uy / l) * 26]; })() : null;
+  const joints = (s.page === 'rig' || s.page === 'animate') && s.bones && !live && !s.playing && s.tool !== 'pin' ? doc.parts.map((d, i) => ({ d, i, p: apply(mul(view, st.m[i]), ...((d.pv ?? [0, 0]) as [number, number])) })) : [];
+  const far = (i: number, p: number) => (!!one && i !== one.i && p !== one.i && doc.parts[one.i].p !== i && !s.sel.includes(doc.parts[i].id)) || undefined;
+  const named = joints.find((j) => j.d.id === over);
   const cursor = s.tool === 'hand' || space ? 'grab' : s.tool === 'select' ? undefined : 'crosshair';
-  const list = one && part && sm && s.page === 'rig' && !live && s.tool !== 'pin' ? <RuleMarks {...{ part, puppet, doc, st, i: one.i, view, side, drag, setPart }} /> : null;
+  const list = one && part && sm && s.page === 'rig' && !live && s.tool !== 'pin' ? <RuleMarks grab={(e) => move(e, s.sel)} {...{ part, puppet, doc, st, i: one.i, view, side, drag, setPart }} /> : null;
 
   return (
     <div ref={host} className="px-viewer" data-tour="px-viewer" style={{ cursor }} onPointerDown={down} onPointerMove={(e) => { if (editing || draft.length) setMouse(stage(e)); }}
@@ -279,13 +293,14 @@ export function Viewer() {
       <div className="px-outside" style={{ left: ox, top: oy, width: W * z, height: H * z }} />
       {!live && !s.playing && <svg className="px-over" width={size.w} height={size.h}>
         {lines.map((l, i) => (l.x !== undefined ? <line key={i} className="px-guide" x1={ox + l.x * z} x2={ox + l.x * z} y1={0} y2={size.h} /> : <line key={i} className="px-guide" y1={oy + l.y! * z} y2={oy + l.y! * z} x1={0} x2={size.w} />))}
-        {joints.map(({ d, i, p }) => { const q0 = joints[d.p]?.p; if (!q0) return null; const dx = p[0] - q0[0], dy = p[1] - q0[1], l = Math.hypot(dx, dy); if (l < 6) return null; const nx = (-dy / l) * 4, ny = (dx / l) * 4; return <path key={`b${i}`} className="px-bone" data-on={s.sel.includes(d.id) || undefined} d={`M${q0[0]} ${q0[1]}L${q0[0] + dx * 0.12 + nx} ${q0[1] + dy * 0.12 + ny}L${p[0]} ${p[1]}L${q0[0] + dx * 0.12 - nx} ${q0[1] + dy * 0.12 - ny}Z`} />; })}
+        {joints.map(({ d, i, p }) => { const q0 = joints[d.p]?.p; if (!q0) return null; const dx = p[0] - q0[0], dy = p[1] - q0[1], l = Math.hypot(dx, dy); if (l < 6) return null; const nx = (-dy / l) * 4, ny = (dx / l) * 4; return <path key={`b${i}`} className="px-bone" data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} d={`M${q0[0]} ${q0[1]}L${q0[0] + dx * 0.12 + nx} ${q0[1] + dy * 0.12 + ny}L${p[0]} ${p[1]}L${q0[0] + dx * 0.12 - nx} ${q0[1] + dy * 0.12 - ny}Z`} />; })}
         {items.map((x) => st.d[x.i] && <path key={x.id} className="px-line" d={st.d[x.i]} transform={matrix(mul(view, st.m[x.i]))} />)}
+        {joints.map(({ d, i, p }) => !d.pin && !(list && one?.i === i) && <circle key={i} className="px-joint" onPointerEnter={() => setNamed(d.id)} onPointerLeave={() => setNamed(null)} data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} cx={p[0]} cy={p[1]} r={d.p < 0 ? 9 : 5.5} data-root={d.p < 0 || undefined} onPointerDown={(e) => { if (e.button || s.tool === 'hand' || space) return; const ids = s.sel.includes(d.id) ? s.sel : [d.id]; select(ids); move(e, ids); }}><title>{d.p < 0 ? `${d.id}: drag to move all of it` : `${d.id}: drag to move it and what it carries`}</title></circle>)}
         {list}
-        {joints.map(({ d, i, p }) => !d.pin && <circle key={i} className="px-joint" data-on={s.sel.includes(d.id) || undefined} cx={p[0]} cy={p[1]} r={s.sel.includes(d.id) ? 5 : 3.5} onPointerDown={(e) => { e.stopPropagation(); if (!s.sel.includes(d.id)) return select([d.id]); }}><title>{d.id}</title></circle>)}
+        {named && <g className="px-label" transform={`translate(${named.p[0] + 12} ${named.p[1] - 12})`}><rect x={-6} y={-13} width={named.d.id.length * 6.7 + 12} height={19} rx={4} /><text>{named.d.id}</text></g>}
         {frame && !editing && <>
           <polygon className="px-frame" points={frame.map((p) => p.join(',')).join(' ')} />
-          {top && s.page !== 'rig' && <><line className="px-frame" x1={top[0]} y1={top[1]} x2={top[2]} y2={top[3]} /><circle className="px-knob" cx={top[2]} cy={top[3]} r={5} style={{ cursor: 'grab' }} onPointerDown={turn}><title>Turn. Shift for steps of 15°</title></circle></>}
+          {top && <><line className="px-frame" x1={top[0]} y1={top[1]} x2={top[2]} y2={top[3]} /><g className="px-turn" transform={`translate(${top[2]} ${top[3]})`} onPointerDown={turn}><circle r={10} /><path d="M4.6 -1.6A4.9 4.9 0 1 0 4.6 1.9M5.4 -5V-1.4H1.8" /><title>Drag to turn it. Shift for steps of 15°</title></g></>}
           {s.page !== 'rig' && (box || s.page === 'animate') && [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].filter(([a, b]) => box || (a && b)).map(([hx, hy]) => { const u = (hx + 1) / 2, v = (hy + 1) / 2, [a, b, c, d] = frame, x = (a[0] * (1 - u) + b[0] * u) * (1 - v) + (d[0] * (1 - u) + c[0] * u) * v, y = (a[1] * (1 - u) + b[1] * u) * (1 - v) + (d[1] * (1 - u) + c[1] * u) * v; return <rect key={`${hx}${hy}`} className="px-knob" x={x - 4} y={y - 4} width={8} height={8} rx={1.5} style={{ cursor: hx && hy ? (hx * hy > 0 ? 'nwse-resize' : 'nesw-resize') : hx ? 'ew-resize' : 'ns-resize' }} onPointerDown={(e) => resize(e, hx, hy)} />; })}
         </>}
         {pins.map((i) => { const d = doc.parts[i], p = apply(view, st.m[i][4], st.m[i][5]), b = baseOf(puppet, d.id)!.part, held = !!b.on; return <g key={`p${i}`} className="px-pin" data-on={s.sel.includes(d.id) || undefined} data-held={held || undefined} transform={`translate(${p[0]} ${p[1]})`} onPointerDown={(e) => { if (e.button || s.tool === 'hand' || space) return; const had = s.sel.includes(d.id); ui({ tool: 'select' }); select([d.id]); move(e, [d.id], had ? () => select([doc.parts[d.p].id]) : undefined); }}><circle r={7} />{held ? <rect x={-2.5} y={-2.5} width={5} height={5} /> : <circle r={2.5} />}<title>{held ? `${d.id}: held to ${b.on}` : `${d.id}: the outline goes where this goes`}</title></g>; })}
@@ -299,23 +314,25 @@ export function Viewer() {
         {marquee && <rect className="px-marquee" x={ox + Math.min(marquee[0], marquee[2]) * z} y={oy + Math.min(marquee[1], marquee[3]) * z} width={Math.abs(marquee[2] - marquee[0]) * z} height={Math.abs(marquee[3] - marquee[1]) * z} />}
       </svg>}
 
+      {!puppet.parts.length && s.tool === 'select' && <Empty />}
       {!live && s.page !== 'animate' && <Tools />}
       <div className="px-viewbar" onPointerDown={(e) => e.stopPropagation()}>
         <button className="px-mini" title="Smaller (−)" aria-label="Zoom out" onClick={() => zoomTo(z / 1.25)}>−</button>
         <button className="px-mini px-num" title="Fit it in the window (0)" onClick={() => ui({ zoom: null, pan: [0, 0] })}>{Math.round(z * 100)}%</button>
         <button className="px-mini" title="Larger (+)" aria-label="Zoom in" onClick={() => zoomTo(z * 1.25)}>+</button>
-        {s.page === 'rig' && !live && <button className="px-mini" aria-pressed={s.bones} title="Show the joints and what each is attached to" onClick={() => ui({ bones: !s.bones })}>Joints</button>}
+        {(s.page === 'rig' || s.page === 'animate') && !live && <button className="px-mini" aria-pressed={s.bones} title="Show the joints and what each is attached to" onClick={() => ui({ bones: !s.bones })}>Joints</button>}
         {s.page === 'animate' && !live && <button className="px-mini" aria-pressed={s.onion} title="Show the moments just before and after this one" onClick={() => ui({ onion: !s.onion })}>Onion skin</button>}
         {s.page !== 'states' && s.page !== 'deliver' && <button className="px-mini px-live" data-tour="px-live" aria-pressed={live} title="Bring it to life: it looks at the pointer, and you can tap and drag it (L)" onClick={() => ui({ live: !s.live, playing: false })}><i />Live</button>}
+        {live && <button className="px-mini" aria-pressed={puppet.pointer?.follow !== false} title="Whether it looks at the mouse. How much is under Mouse and touch, on Rig and Deliver" onClick={() => edit((p) => { p.pointer = { ...p.pointer, follow: p.pointer?.follow === false }; })}>Follows the mouse</button>}
         {live && <button className="px-mini" title="Shake it, to see what trails and swings" onClick={() => { const p = usePlayer.getState().player; p?.set('turn', [0.4, 0]); setTimeout(() => p?.set('turn', [-0.3, 0]), 140); setTimeout(() => p?.set('turn', [0, 0]), 300); }}>Shake</button>}
-        <span className="px-hint">{live ? 'Move the pointer, tap it, drag it' : editing ? 'Drag points and handles · double-click a point to round it · click the line to add one · Esc when done' : s.tool === 'pin' ? (pinned >= 0 && doc.parts[pinned].box ? `Click ${doc.parts[pinned].id} at each point you want hold of · then pick a pin to hold it still, give it a rule or animate it` : 'Click a shape to pin a point of it') : s.tool === 'pen' ? 'Click for a corner, drag for a curve · click the first point to close it · Enter to leave it open' : s.tool !== 'select' && s.tool !== 'hand' ? `Drag to draw it${onto ? ` on ${onto.base.part.id}` : ''} · Shift keeps it even · Alt from the middle` : ''}</span>
+        <span className="px-hint">{live ? (puppet.pointer?.follow === false ? 'It takes no notice of the mouse. Tap it, drag it' : 'Move the pointer, tap it, drag it') : editing ? 'Drag points and handles · double-click a point to round it · click the line to add one · Esc when done' : s.tool === 'pin' ? (pinned >= 0 && doc.parts[pinned].box ? `Click ${doc.parts[pinned].id} at each point you want hold of · then pick a pin to hold it still, give it a rule or animate it` : 'Click a shape to pin a point of it') : s.tool === 'pen' ? 'Click for a corner, drag for a curve · click the first point to close it · Enter to leave it open' : s.tool !== 'select' && s.tool !== 'hand' ? `Drag to draw it${onto ? ` on ${onto.base.part.id}` : ''} · Shift keeps it even · Alt from the middle` : s.page === 'animate' && !on ? 'Make a clip or a pose below first: then what you drag is recorded in it' : joints.length ? (one ? `${s.page === 'rig' ? 'Drag the arrows, or the drawing itself, to move' : 'Drag to move'} ${one.id}${one.base.part.parent ? '' : ' and all it carries'} · the round arrow turns it · click again to go further in` : 'Click the character or a joint, then drag it') : ''}</span>
       </div>
     </div>
   );
 }
 
 /** What a part's rules allow it, drawn where it happens: how far it looks, trails, swings and turns. */
-function RuleMarks({ part, puppet, doc, st, i, view, side, drag, setPart }: { part: Part; puppet: Puppet; doc: Doc; st: St; i: number; view: number[]; side: number; drag: (e: React.PointerEvent, move: (x: number, y: number, ev: PointerEvent, label: string) => void) => void; setPart: (fn: (x: Part) => void, label: string, from: Puppet) => void }) {
+function RuleMarks({ part, puppet, doc, st, i, view, side, drag, setPart, grab }: { grab: (e: React.PointerEvent) => void; part: Part; puppet: Puppet; doc: Doc; st: St; i: number; view: number[]; side: number; drag: (e: React.PointerEvent, move: (x: number, y: number, ev: PointerEvent, label: string) => void) => void; setPart: (fn: (x: Part) => void, label: string, from: Puppet) => void }) {
   const q = doc.parts[i], m = st.m[i], pm = parentMatrix(doc, st, i), pv: [number, number] = [q.pv?.[0] ?? 0, q.pv?.[1] ?? 0], P = apply(m, ...pv), p = apply(view, ...P), k = view[0], sx = Math.hypot(pm[0], pm[1]) * k, mid = apply(view, ...apply(m, 0, 0));
   const tip = q.tip ?? (q.box ? [(q.box[0] + q.box[2]) - pv[0] * 2, (q.box[1] + q.box[3]) - pv[1] * 2] : [0, 60]), len = Math.max(34, Math.min(140, Math.hypot(tip[0], tip[1]) * sx)), a0 = Math.atan2(m[1] * tip[0] + m[3] * tip[1], m[0] * tip[0] + m[2] * tip[1]) * (180 / Math.PI), ray = (deg: number) => { const a = (deg * Math.PI) / 180; return [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len]; };
   const wedge = (from: number, to: number, cls: string, title: string) => { const a = ray(a0 + from), b = ray(a0 + to); return <path className={cls} d={`M${p[0]} ${p[1]}L${a[0]} ${a[1]}A${len} ${len} 0 ${Math.abs(to - from) > 180 ? 1 : 0} 1 ${b[0]} ${b[1]}Z`}><title>{title}</title></path>; };
@@ -329,20 +346,37 @@ function RuleMarks({ part, puppet, doc, st, i, view, side, drag, setPart }: { pa
       <circle className="px-round" cx={mid[0] + Math.abs(look[0]) * sx} cy={mid[1]} r={4.5} onPointerDown={lookBy(0)}><title>How far it goes sideways with the gaze</title></circle>
       <circle className="px-round" cx={mid[0]} cy={mid[1] + Math.abs(look[1]) * sx} r={4.5} onPointerDown={lookBy(1)}><title>How far it goes up and down with the gaze</title></circle></g>}
     <g className="px-pivot" transform={`translate(${p[0]} ${p[1]})`} onPointerDown={(e) => {
+      if (!e.altKey) return grab(e);
       const from = puppet;
       drag(e, (x, y, ev, label) => { let [lx, ly] = undo(m, x, y); if (!ev.metaKey && q.box) for (const [c, v] of [[0, 0], [0, (q.box[0] + q.box[2]) / 2], [0, q.box[0]], [0, q.box[2]], [1, 0], [1, (q.box[1] + q.box[3]) / 2], [1, q.box[1]], [1, q.box[3]]]) if (Math.abs((c ? ly : lx) - v) * k < 6) { if (c) ly = v; else lx = v; } setPart((t) => { const n: [number, number] = [Math.round(lx * side), Math.round(ly)]; if (n[0] || n[1]) t.pivot = n; else delete t.pivot; }, label, from); });
-    }}><circle r={9} /><path d="M-13 0H13M0 -13V13" /><title>The joint: it turns, scales and swings about this. Drag to move it</title></g>
+    }}><circle r={13} /><path d="M-7.5 0H7.5M0 -7.5V7.5M-7.5 0l2.4 -2.4M-7.5 0l2.4 2.4M7.5 0l-2.4 -2.4M7.5 0l-2.4 2.4M0 -7.5l-2.4 2.4M0 -7.5l2.4 2.4M0 7.5l-2.4 -2.4M0 7.5l2.4 -2.4" /><title>Drag to move it and what it carries. Alt-drag moves only the joint, the point it turns, scales and swings about</title></g>
   </>;
+}
+
+/** An empty stage: the ways to begin, as things to press. The same card the other editor's inspector starts with. */
+function Empty() {
+  const library = (then: () => void) => { ui({ page: 'draw' }); setTimeout(() => { document.querySelector<HTMLElement>('[data-tour="px-library"]')?.click(); setTimeout(then); }); };
+  return <div className="px-begin" onPointerDown={(e) => e.stopPropagation()}><div className="getting-started">
+    <strong>An empty stage</strong>
+    <span>Draw a character out of parts, then give each part a rule to move by.</span>
+    <div className="gs-steps">
+      <button className="gs-step" title="Every step, from the first shape to a character that answers a tap" onClick={() => startTour(FIRST_CHARACTER.key, FIRST_CHARACTER.steps, { force: true })}><Icon name="sparkle" size={18} /><span><b>Make one with me</b><small>A step-by-step tour that builds it with you</small></span></button>
+      <button className="gs-step" title="The circle tool (O)" onClick={() => ui({ page: 'draw', tool: 'ellipse' })}><Icon name="pen" size={18} /><span><b>Draw the first shape</b><small>Circles, squircles, blobs, stars, or a pen</small></span></button>
+      <button className="gs-step" title="From Figma, Affinity or Illustrator" onClick={() => library(() => document.querySelector<HTMLElement>('[data-act="svg"]')?.click())}><Icon name="upload" size={18} /><span><b>Bring in a drawing</b><small>An SVG: each named layer becomes a part</small></span></button>
+    </div>
+    <span className="px-or">Or take an example apart</span>
+    <div className="px-examples">{CHARACTERS.map((c) => <button key={c.id} title={`${c.name}: ${c.tagline}`} aria-label={`Open ${c.name}`} onClick={() => { useEditor.getState().setPuppet(c.text); ui({ sel: [], on: null }); }}><Picture text={c.text} size={48} /></button>)}</div>
+  </div></div>;
 }
 
 export const PinIcon = ({ size = 17 }: { size?: number }) => <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round"><circle cy={-3.5} r={5.5} fill="currentColor" fillOpacity={0.28} /><path d="M0 2V9.5" /></svg>;
 const TOOLS: { id: 'select' | 'pen' | 'hand'; icon: 'cursor' | 'pen' | 'pan'; title: string }[] = [{ id: 'select', icon: 'cursor', title: 'Select and move (V). ⌘-click picks what it is attached to' }, { id: 'hand', icon: 'pan', title: 'Move the view (H, or hold space)' }, { id: 'pen', icon: 'pen', title: 'Draw with points and curves (P)' }];
 export const ShapeIcon = ({ kind, size = 18 }: { kind: ShapeKind; size?: number }) => {
   const s: Shape = { kind, w: 18, h: kind === 'arc' ? 7 : kind === 'wave' ? 6 : kind === 'line' ? 12 : kind === 'rect' ? 14 : 18, ...(SHAPES[kind].init ?? {}), ...(kind === 'rect' ? { r: [3] } : kind === 'star' ? { r: [1.5, 1] } : kind === 'poly' ? { r: [2] } : kind === 'drop' ? { r: [1.5] } : {}) };
-  const d = kind === 'pen' ? 'M-9 8C-9 -4 -2 -9 9 -8' : kind === 'path' ? 'M-9 -6L2 -9L9 3L-3 9Z' : kind === 'hose' ? 'M-8 -8C-8 6 2 9 8 7' : shapePath(s);
-  return <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden><path d={d} fill={isOpen(s) || kind === 'pen' ? 'none' : 'currentColor'} fillOpacity={0.28} stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" /></svg>;
+  const d = kind === 'pen' ? 'M-9 8C-9 -4 -2 -9 9 -8' : kind === 'path' ? 'M-9 -6L2 -9L9 3L-3 9Z' : kind === 'hose' ? 'M-8 -8C-8 6 2 9 8 7' : kind === 'text' ? 'M-8 -5V-8H8V-5M0 -8V8M-3 8H3' : shapePath(s);
+  return <svg width={size} height={size} viewBox="-12 -12 24 24" aria-hidden><path d={d} fill={isOpen(s) || kind === 'pen' || kind === 'text' ? 'none' : 'currentColor'} fillOpacity={0.28} stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" /></svg>;
 };
-export const DRAWN: ShapeKind[] = ['rect', 'ellipse', 'poly', 'star', 'flower', 'squircle', 'blob', 'drop', 'heart', 'arc', 'wave', 'line'];
+export const DRAWN: ShapeKind[] = ['rect', 'ellipse', 'poly', 'star', 'flower', 'squircle', 'blob', 'drop', 'heart', 'arc', 'wave', 'line', 'text'];
 
 function Tools() {
   const tool = useStudio((s) => s.tool);

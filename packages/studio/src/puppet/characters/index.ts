@@ -1,10 +1,10 @@
-import bram from './bram.puppet?raw';
-import juno from './juno.puppet?raw';
-import lotl from './lotl.puppet?raw';
-import otis from './otis.puppet?raw';
-import pip from './pip.puppet?raw';
+import bram from './bram.bloobypuppet?raw';
+import juno from './juno.bloobypuppet?raw';
+import lotl from './lotl.bloobypuppet?raw';
+import otis from './otis.bloobypuppet?raw';
+import pip from './pip.bloobypuppet?raw';
 
-/** Characters to start from. Each is a whole .puppet file: read one to see how a thing is done. */
+/** Characters to start from. Each is a whole .bloobypuppet file: read one to see how a thing is done. */
 export const CHARACTERS: { id: string; name: string; tagline: string; tags: string[]; text: string }[] = [
   { id: 'bram', name: 'Bram', tagline: 'a bearded head in a knitted hat: calm, happy, cross, sleepy, laughs when tapped', tags: ['head', 'avatar', 'face', 'beard', 'hat', 'person', 'mood', 'laugh', 'sticker'], text: bram },
   { id: 'juno', name: 'Juno', tagline: 'curly hair and swinging hoops: winks, gasps, cheers; hats and glasses to switch', tags: ['head', 'avatar', 'face', 'hair', 'person', 'wink', 'glasses', 'outfit', 'sticker'], text: juno },

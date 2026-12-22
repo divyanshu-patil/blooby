@@ -1,6 +1,6 @@
 import { api, fetchDataUrl } from './client';
 import type {
-  AdminUser, Analytics, AssetKind, AssetRow, AssetSource, McpUsage, Page, ProjectRow, PublicInsights,
+  AdminUser, AgentReport, Analytics, AssetKind, AssetRow, AssetSource, McpUsage, Page, ProjectRow, PublicInsights,
   SplashscreenRow, Traffic,
 } from './types';
 
@@ -50,12 +50,16 @@ export const projectsApi = {
    *
    * `canEdit`: whether this caller may save to it — the owner, or anyone while it is
    * public with edit access.
+   *
+   * `onProgress` hears how far it is, 0 to 1: a tenth for the row, the rest by the bytes.
    */
-  async getData(id: string) {
+  async getData(id: string, onProgress?: (done: number) => void) {
     const r = await api.get<{ project: ProjectRow; dataUrl?: string; data?: unknown; canEdit?: boolean; isOwner?: boolean }>(`/api/projects/${id}/data`);
     if (!r.dataUrl) return { ...r, data: r.data };
     try {
-      return { ...r, data: await fetchDataUrl<unknown>(r.dataUrl) };
+      onProgress?.(0.1);
+      const size = Number(r.project.sizeBytes);
+      return { ...r, data: await fetchDataUrl<unknown>(r.dataUrl, onProgress && size > 0 ? (n) => onProgress(0.1 + 0.9 * Math.min(1, n / size)) : undefined) };
     } catch (e) {
       return { ...r, data: await viaApi(id, e) };
     }
@@ -118,6 +122,8 @@ export const adminApi = {
   traffic: (days: number, app: 'web' | 'admin' = 'web') => api.get<Traffic>('/api/admin/traffic', { days, app }),
   /** MCP usage — connections, clients, capabilities and errors, from the audit trail */
   mcpUsage: (days: number) => api.get<McpUsage>('/api/admin/mcp', { days }),
+  reports: (params: { status: 'open' | 'done'; q?: string; limit?: number; cursor?: string }) => api.get<Page<AgentReport>>('/api/admin/reports', params),
+  setReportStatus: (id: string, status: 'open' | 'done') => api.patch<{ id: string }>(`/api/admin/reports/${id}`, { status }),
   users: (params: { q?: string; role?: 'user' | 'admin'; limit?: number; cursor?: string }) =>
     api.get<Page<AdminUser>>('/api/admin/users', params),
   user: (id: string) => api.get<AdminUser & { recentProjects: ProjectRow[]; publishedAssets: number; pendingAssets: number }>(`/api/admin/users/${id}`),

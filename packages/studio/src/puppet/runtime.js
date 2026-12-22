@@ -145,7 +145,7 @@ function holds(st, tests, since, done) {
     const [q, op, v] = tests[i];
     if (op === 6) { if (!st.fired[q]) return false; continue; }
     if (q === -1) { if (!done) return false; continue; }
-    const x = q === -2 ? since : st.raw[q];
+    const x = q === -2 ? since : q < 4 ? st.now[q] : st.raw[q];
     if (!(op === 0 ? x === v : op === 1 ? x !== v : op === 2 ? x > v : op === 3 ? x < v : op === 4 ? x >= v : x <= v)) return false;
   }
   return true;
@@ -201,8 +201,8 @@ export function tick(d, st, dt) {
   for (let i = 0; i < d.in.length; i++) {
     const q = d.in[i];
     if (q.t === 't') continue;
-    const n = Math.max(1, Math.ceil(dt / 8.34)), h = dt / 1000 / n;
-    for (let j = 0; j < n; j++) { st.vel[i] += (q.k[0] * (st.raw[i] - st.inp[i]) - q.k[1] * st.vel[i]) * h; st.inp[i] += st.vel[i] * h; }
+    const n = Math.max(1, Math.ceil(dt / 8.34)), h = dt / 1000 / n, lazy = i < 2 && st.ptr.smooth >= 0 ? 30 * Math.pow(0.15, st.ptr.smooth) : 0, k = lazy ? lazy * lazy : q.k[0], c = lazy ? 1.52 * lazy : q.k[1];
+    for (let j = 0; j < n; j++) { st.vel[i] += (k * (st.raw[i] - st.inp[i]) - c * st.vel[i]) * h; st.inp[i] += st.vel[i] * h; }
   }
   // blinking
   if (d.blink) {
@@ -227,16 +227,19 @@ export function tick(d, st, dt) {
     }
     l.vals = now;
   }
-  for (let i = 0; i < st.fired.length; i++) st.fired[i] = 0;
+  // a tick of no time takes no turn, so a tap waits for the next
+  if (dt > 0) for (let i = 0; i < st.fired.length; i++) st.fired[i] = 0;
 
   // each part's own values: the states, then its rules
   for (let i = 0; i < d.parts.length; i++) { const P = st.P[i], q = d.parts[i]; for (let s = 0; s < SLOTS + q.w; s++) P[s] = mul(s) ? 1 : 0; }
-  for (let c = 0; c < d.ch.length; c++) { const [i, s] = d.ch[c]; for (let l = 0; l < st.L.length; l++) { const v = st.L[l].vals[c]; if (mul(s)) st.P[i][s] *= v; else st.P[i][s] += v; } }
-  const lx = st.inp[0], ly = st.inp[1], tx = st.inp[2] * 1.5708, ty = st.inp[3] * 1.5708, sinX = Math.sin(tx), sinY = Math.sin(ty);
+  for (let i = 0; i < 4; i++) st.now[i] = st.inp[i];
+  // a clip can look about and turn it too: that comes on top of what the pointer does
+  for (let c = 0; c < d.ch.length; c++) { const [i, s] = d.ch[c]; for (let l = 0; l < st.L.length; l++) { const v = st.L[l].vals[c]; if (i < 0) st.now[-1 - s] += v; else if (mul(s)) st.P[i][s] *= v; else st.P[i][s] += v; } }
+  const now = st.now, lx = now[0], ly = now[1], tx = now[2] * 1.5708, ty = now[3] * 1.5708, sinX = Math.sin(tx), sinY = Math.sin(ty);
   for (let i = 0; i < d.parts.length; i++) {
     const q = d.parts[i], P = st.P[i], add = (s, v) => { if (mul(s)) P[s] *= v; else P[s] += v; };
     if (q.move) for (let j = 0; j < q.move.length; j++) { const [s, amp, hz, ph] = q.move[j], v = amp * Math.sin(6.28319 * ((st.t / 1000) * hz + ph)); add(s, mul(s) ? 1 + v : v); }
-    if (q.drive) for (let j = 0; j < q.drive.length; j++) { const [n, s, vals] = q.drive[j], a = d.in[n], u = Math.min(1, Math.max(0, (st.inp[n] - a.a) / (a.b - a.a || 1))) * (vals.length - 1), k = Math.min(vals.length - 2, Math.floor(u)); add(s, vals[k] + (vals[k + 1] - vals[k]) * (u - k)); }
+    if (q.drive) for (let j = 0; j < q.drive.length; j++) { const [n, s, vals] = q.drive[j], a = d.in[n], u = Math.min(1, Math.max(0, ((n < 4 ? now[n] : st.inp[n]) - a.a) / (a.b - a.a || 1))) * (vals.length - 1), k = Math.min(vals.length - 2, Math.floor(u)); add(s, vals[k] + (vals[k + 1] - vals[k]) * (u - k)); }
     if (q.look) { P[0] += lx * q.look[0]; P[1] += ly * q.look[1]; P[2] += lx * (q.look[2] || 0); }
     if (q.blink) { const b = st.blink * P[10], s = q.blink[0]; add(s, mul(s) ? 1 + (q.blink[1] - 1) * b : q.blink[1] * b); }
     if (q.limit) for (let j = 0; j < q.limit.length; j++) { const [s, a, b] = q.limit[j]; P[s] = Math.min(b, Math.max(a, P[s])); }
@@ -306,13 +309,23 @@ export function tick(d, st, dt) {
   return st;
 }
 
+/** Runs on without being seen, to where whatever is happening has ended: how it looks to someone who asked for less motion. */
+export function settle(d, st) {
+  'worklet';
+  const busy = (l, i) => {
+    const layer = d.layers[i];
+    return l.from || layer.states[l.s].then >= 0 || layer.moves.some((m) => (!m.f || m.f.indexOf(l.s) >= 0) && m.to !== l.s && m.w.every((w) => w[0] < 0));
+  };
+  for (let t = 0; t < 12000 && (t < 800 || st.L.some(busy)); t += 33) tick(d, st, 33);
+}
+
 export function start(d, opts) {
   'worklet';
   const st = {
-    t: 0, seed: (opts && opts.seed) || 1, inp: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
-    blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
+    t: 0, seed: (opts && opts.seed) || 1, inp: [], now: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
+    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
   };
-  for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
+  for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); if (i < 4) st.now.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
   for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null });
   for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.B.push((d.parts[i].pins || []).map(() => [1, 0, 0, 1, 0, 0])); }
   st.blinkIn = d.blink ? d.blink.every[0] * 1000 * 0.6 : 1e9;
@@ -320,6 +333,22 @@ export function start(d, opts) {
   if (opts && opts.inputs) for (const k in opts.inputs) set(d, st, k, opts.inputs[k], true);
   tick(d, st, 0);
   return st;
+}
+
+/** Changes how it minds the pointer: all of it on or off, or some of { follow, touch, sensitivity, amount, smooth, near }. */
+export function pointer(d, st, how) {
+  'worklet';
+  st.ptr = { ...st.ptr, ...(typeof how === 'boolean' ? { follow: how, touch: how } : how) };
+  if (!st.ptr.follow) set(d, st, 'look', [0, 0]);
+  if (!st.ptr.touch) st.drag = null;
+}
+
+/** Looks at a pointer dx, dy from its middle; at `far` it looks all the way there. Same unit as w, how wide it is. */
+export function point(d, st, dx, dy, w, far) {
+  'worklet';
+  const p = st.ptr, l = Math.hypot(dx, dy), k = p.amount / Math.max(far / p.sensitivity, l, 1e-6);
+  if (!p.follow) return;
+  if (p.near && l > p.near * w) set(d, st, 'look', [0, 0]); else set(d, st, 'look', [dx * k, dy * k]);
 }
 
 /** The top part under a point that can be tapped or dragged, or -1. ponytail: by its box; by its outline if near misses ever matter. */

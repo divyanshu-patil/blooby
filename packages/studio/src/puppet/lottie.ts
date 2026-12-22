@@ -1,7 +1,7 @@
 import { prop, reduce } from '../export/lottie';
 import type { PuppetFile } from './export';
 import { writeZip } from '../export/zip';
-import type { Mix, Puppet, Test } from './doc';
+import type { Input, Mix, Puppet, Test } from './doc';
 import { cast, lengthOf, type Shot } from './frames';
 import { set, start, tick, type DocNode, type St } from './runtime';
 import { cubics } from './shape';
@@ -156,7 +156,7 @@ const OPS: Record<Test['op'], string> = { '=': 'Equal', '!=': 'NotEqual', '>': '
 export async function toDotLottie(p: Puppet, o: { fps?: number; background?: string | null } = {}): Promise<{ filename: string; blob: Blob; warnings: string[] }> {
   const main = p.layers[0], states = main?.states ?? [], warnings: string[] = [], fps = o.fps ?? 60;
   if (!states.length) throw new Error(`${p.name} has no states yet, and a .lottie is made of them.`);
-  const { d, marks, json } = bake(p, states.map((s) => ({ state: s.name, once: !!s.then })), fps, o.background), can = p.inputs.filter((i) => i.type !== 'xy'), kind = (name: string) => can.find((i) => i.name === name)?.type;
+  const { d, marks, json } = bake(p, states.map((s) => ({ state: s.name, once: !!s.then })), fps, o.background), own = ['hover', 'press'].filter((n) => d.in.some((i) => i.n === n) && !p.inputs.some((i) => i.name === n)), can: Exclude<Input, { type: 'xy' }>[] = [...p.inputs.filter((i): i is Exclude<Input, { type: 'xy' }> => i.type !== 'xy'), ...own.map((name) => ({ name, type: 'boolean' as const, value: false }))], kind = (name: string) => can.find((i) => i.name === name)?.type;
   json.markers = states.map((s, i) => ({ cm: s.name, tm: marks[i].from, dr: marks[i].frames }));
   const go = (toState: string, guards: L[], mix?: Mix): L => { const ms = mix?.ms ?? states.find((s) => s.name === toState)?.mix?.ms ?? 220; return ms ? { type: 'Tweened', toState, guards, duration: ms / 1000, easing: [0.42, 0, 0.58, 1] } : { type: 'Transition', toState, guards }; };
   const guard = (t: Test): L => (kind(t.input) === 'trigger' ? { type: 'Event', inputName: t.input } : { type: { boolean: 'Boolean', number: 'Numeric', choice: 'String' }[kind(t.input) as 'boolean'], inputName: t.input, conditionType: OPS[t.op], compareTo: t.value });
@@ -165,10 +165,10 @@ export async function toDotLottie(p: Puppet, o: { fps?: number; background?: str
     initial: states[0].name,
     inputs: [...can.map((i) => (i.type === 'trigger' ? { type: 'Event', name: i.name } : { type: { boolean: 'Boolean', number: 'Numeric', choice: 'String' }[i.type], name: i.name, value: i.value })), ...(states.some((s) => s.then) ? [{ type: 'Event', name: 'finished' }] : [])],
     states: states.map((s, i) => ({ type: 'PlaybackState', name: s.name, animation: 'character', segment: s.name, autoplay: true, loop: marks[i].loop, transitions: [...usable.filter((m) => m.to !== s.name && (!m.from || m.from.includes(s.name))).map((m) => go(m.to, m.when.map(guard), m.mix)), ...(s.then ? [go(s.then, [{ type: 'Event', inputName: 'finished' }])] : [])] })),
-    interactions: [...taps.map((inputName) => ({ type: 'PointerDown', ...(taps.length > 1 ? { layerName: p.parts.find((q) => q.tap === inputName)!.id } : {}), actions: [{ type: 'Fire', inputName }] })), ...states.filter((s) => s.then).map((s) => ({ type: 'OnComplete', stateName: s.name, actions: [{ type: 'Fire', inputName: 'finished' }] }))],
+    interactions: [...own.flatMap((inputName) => (inputName === 'hover' ? ['PointerEnter', 'PointerExit'] : ['PointerDown', 'PointerUp']).map((type, i) => ({ type, actions: [{ type: 'SetBoolean', inputName, value: !i }] }))), ...taps.map((inputName) => ({ type: 'PointerDown', ...(taps.length > 1 ? { layerName: p.parts.find((q) => q.tap === inputName)!.id } : {}), actions: [{ type: 'Fire', inputName }] })), ...states.filter((s) => s.then).map((s) => ({ type: 'OnComplete', stateName: s.name, actions: [{ type: 'Fire', inputName: 'finished' }] }))],
   };
-  if (p.layers.length > 1) warnings.push(`Only "${main.name}" is in it: a .lottie is in one state at a time.`);
-  if (d.parts.some((q) => q.look) || p.inputs.length > can.length) warnings.push('It does not follow the pointer. That needs one of the live formats.');
+  if (p.layers.length > 1) warnings.push(`Only the layer "${main.name}" is in it: a .lottie is in one state at a time. What has to be there with it goes into that layer's own clips.`);
+  if (d.parts.some((q) => q.look) || p.inputs.length > can.length - own.length) warnings.push('It does not follow the pointer. That needs one of the live formats.');
   const bytes = (v: unknown) => new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)) as Uint8Array<ArrayBuffer>;
   return { filename: `${fileName(p)}.lottie`, warnings, blob: await writeZip([
     { name: 'manifest.json', data: bytes({ version: '2', generator: 'Blooby', description: 'Made with Blooby', initial: { animation: 'character', stateMachine: 'states' }, animations: [{ id: 'character' }], stateMachines: [{ id: 'states', name: `${p.name} states` }] }) },

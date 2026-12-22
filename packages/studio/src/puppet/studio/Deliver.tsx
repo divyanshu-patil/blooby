@@ -3,11 +3,12 @@ import { useEditor } from '../../core/store';
 import { download, exportGif, exportPng, exportVideo } from '../../export/raster';
 import { frameSvg } from '../../export/frame';
 import { Icon } from '../../ui/bits';
-import { print, type Puppet } from '../doc';
+import { POINTER, print, type Input, type Puppet } from '../doc';
 import { toPage, toReact, toReactNative, toWeb, type PuppetFile } from '../export';
 import { lengthOf } from '../frames';
 import { toDotLottie, toLottie } from '../lottie';
 import { Num, Pick, Section } from './controls';
+import { PointerSection } from './Inspector';
 import { usePuppet } from './state';
 
 /** starts in that state and stays there: what a picture or a film of it needs */
@@ -17,12 +18,19 @@ const kb = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(
 const CODE: { id: string; name: string; about: string; make: (p: Puppet) => PuppetFile; use: (p: Puppet, f: PuppetFile) => string }[] = [
   { id: 'react-native', name: 'React Native', about: 'Alive, on the UI thread. Needs react-native-svg and Reanimated', make: toReactNative, use: (p, f) => component(p, f) },
   { id: 'react', name: 'React', about: 'Alive, with its inputs as props. Nothing to install', make: toReact, use: (p, f) => component(p, f) },
-  { id: 'web', name: 'JavaScript', about: 'Alive in any page. One file, no dependencies', make: toWeb, use: (p, f) => `import mascot from './${f.filename}';\nconst m = mascot(document.querySelector('#here'));\n${first(p) ? `m.set('${first(p)!.name}'${first(p)!.type === 'trigger' ? '' : `, ${value(p)}`});` : ''}` },
+  { id: 'web', name: 'JavaScript', about: 'Alive in any page. One file, no dependencies', make: toWeb, use: (p, f) => script(p, f) },
   { id: 'html', name: 'Web page', about: 'Opens by itself, with a button for everything it does', make: toPage, use: () => '' },
   { id: 'lottie', name: 'Lottie', about: 'One state, played as it is: no gaze, taps or inputs', make: (p) => toLottie(p, {}), use: () => '' },
 ];
-const first = (p: Puppet) => p.inputs[0], value = (p: Puppet) => { const i = first(p); return i.type === 'choice' ? `'${i.options.at(-1)}'` : i.type === 'boolean' ? 'true' : i.type === 'number' ? String(i.max) : i.type === 'xy' ? '[1, 0]' : ''; };
-const component = (p: Puppet, f: PuppetFile) => { const n = f.filename.replace(/\.\w+$/, ''), i = first(p); return `import { ${n} } from './${n}';\n\n${i?.type === 'trigger' ? `const it = useRef(null);\n<${n} ref={it} />\nit.current.fire('${i.name}');` : i ? `<${n} ${i.name}={${value(p)}} />` : `<${n} />`}`; };
+const value = (i: Input) => (i.type === 'choice' ? `'${i.options.at(-1)}'` : i.type === 'boolean' ? 'true' : i.type === 'number' ? String(i.max) : '[1, 0]');
+/** What to paste, with all of it that can be said from code: the pointer, its inputs, its states. */
+const mind = (p: Puppet) => { const m = { ...POINTER, ...p.pointer }; return `{ follow: ${m.follow}, touch: ${m.touch}, sensitivity: ${m.sensitivity}, amount: ${m.amount}, smooth: ${m.smooth ?? 0.5}, near: ${m.near} }`; };
+const own = (p: Puppet) => p.inputs.filter((i) => i.name !== 'look' && i.name !== 'turn'), stateOf = (p: Puppet) => p.layers[0]?.states.at(-1)?.name;
+const script = (p: Puppet, f: PuppetFile) => [`import mascot from './${f.filename}';`, `const m = mascot(document.querySelector('#here'));`, '', '// the mouse, or a finger', 'm.pointer(false);              // take no notice of it', `m.pointer(${mind(p)});`, `m.set('look', [1, 0]);         // look somewhere yourself, -1 to 1`, ...(own(p).length ? ['', '// what it reacts to', ...own(p).map((i) => (i.type === 'trigger' ? `m.set('${i.name}');` : `m.set('${i.name}', ${value(i)});`))] : []), ...(stateOf(p) ? [`m.go('${stateOf(p)}');`] : [])].join('\n');
+const component = (p: Puppet, f: PuppetFile) => {
+  const n = f.filename.replace(/\.\w+$/, ''), fire = own(p).find((i) => i.type === 'trigger'), says = own(p).filter((i) => i.type !== 'trigger');
+  return [`import { ${n} } from './${n}';`, '', ...(fire ? ['const it = useRef(null);', ''] : []), `<${n}`, ...(fire ? ['  ref={it}'] : []), '  // the mouse or a finger: false takes no notice of it', `  pointer={${mind(p)}}`, ...says.map((i) => `  ${i.name}=${i.type === 'choice' ? `"${i.options.at(-1)}"` : `{${value(i)}}`}`), '/>', '', '// to look somewhere yourself, -1 to 1', `<${n} look={[1, 0]} />`, ...(fire ? ['', `it.current.fire('${fire.name}');`] : []), ...(stateOf(p) ? [`${fire ? '' : '// with a ref: '}it.current.go('${stateOf(p)}');`] : [])].join('\n');
+};
 
 export function Deliver() {
   const { puppet } = usePuppet(), project = useEditor((s) => s.project), states = puppet.layers.flatMap((l) => l.states.map((s) => s.name)), [state, setState] = useState(states[0] ?? ''), [busy, setBusy] = useState<{ what: string; p: number } | null>(null), [note, setNote] = useState(''), [secs, setSecs] = useState<number | null>(null), [scale, setScale] = useState(2), [bg, setBg] = useState(true), [open, setOpen] = useState('react-native');
@@ -35,6 +43,7 @@ export function Deliver() {
   return <div className="px-side"><div className="px-tabs"><span className="px-title">Deliver</span></div><div className="px-scroll" data-tour="px-deliver">
     <Section title="Alive, in an app" id="alive">{files.filter((f) => f.id !== 'lottie').map((f) => <Card key={f.id} f={f} puppet={puppet} open={open === f.id} toggle={() => setOpen(open === f.id ? '' : f.id)} />)}
       <Card f={{ id: 'dotlottie', name: 'dotLottie', about: 'Its states, inputs and taps, for the player your app may already have', file: dot, use: () => '' }} puppet={puppet} open={false} /></Section>
+    <PointerSection />
     <Section title="A film or a picture" id="film">
       {states.length > 0 && <Pick label="Of" title="The state it is in" value={state} options={states} onChange={(v) => { setState(v); setSecs(null); }} />}
       <Num label="Seconds" title="How long the film is" step={0.1} min={0.2} max={20} value={ms / 1000} onChange={setSecs} />
@@ -49,7 +58,7 @@ export function Deliver() {
       <Card f={files.find((f) => f.id === 'lottie')!} puppet={puppet} open={false} />
       {busy && <p className="px-note" role="status">{busy.what}… {Math.round(busy.p * 100)}%</p>}{note && <p className="px-note" role="alert">{note}</p>}
     </Section>
-    <Section title="The file itself" id="file"><p className="px-note">What blooby on the command line and AI apps read and write. {kb(new Blob([project.puppet!]).size)}.</p><div className="px-chips"><button title="Open it again here, or with blooby on the command line" onClick={() => download(new Blob([project.puppet!], { type: 'text/plain' }), `${base}.puppet`)}><Icon name="download" size={13} />{base}.puppet</button><Copy text={project.puppet!} /></div></Section>
+    <Section title="The file itself" id="file"><p className="px-note">What blooby on the command line and AI apps read and write. {kb(new Blob([project.puppet!]).size)}.</p><div className="px-chips"><button title="Open it again here, or with blooby on the command line" onClick={() => download(new Blob([project.puppet!], { type: 'text/plain' }), `${base}.bloobypuppet`)}><Icon name="download" size={13} />{base}.bloobypuppet</button><Copy text={project.puppet!} /></div></Section>
   </div></div>;
 }
 /** a file to hand over: text, or for a .lottie its bytes */

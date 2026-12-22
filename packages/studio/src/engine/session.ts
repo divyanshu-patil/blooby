@@ -724,7 +724,7 @@ const SESSION: (Omit<Capability, 'kind' | 'since' | 'reversible' | 'requires'> &
   },
   {
     id: 'character_get', title: 'A character\'s text', category: 'mascot', mutates: false, scope: 'project:read',
-    description: 'The project\'s rule-based character as its whole text (the .puppet format: guide_get { topic: "character" }), with its states, clips and inputs, and what does not read in it.',
+    description: 'The project\'s rule-based character as its whole text (the .bloobypuppet format: guide_get { topic: "character" }), with its states, clips and inputs, and what does not read in it.',
     inputSchema: obj({}),
     handler: (_s, _a, ed) => {
       if (!ed.project.puppet) throw new CapabilityError('NO_CHARACTER', 'This project is a mascot, not a rule-based character.', { suggestion: `character_edit { from: "bram" } or { text } makes it one. Ready to start from: ${CHARACTERS.map((c) => c.id).join(', ')}.` });

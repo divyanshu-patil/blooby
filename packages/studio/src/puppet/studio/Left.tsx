@@ -115,10 +115,10 @@ function Library() {
       <h4>Ready-made parts</h4>
       <div className="px-grid">{KIT_LOOKS.map((k) => <button key={k.id} title={k.help} onClick={() => took(edit((p) => addLines(p, `use ${k.id}${k.id === 'badge' ? '' : ''}`, onto)))}><Picture text={k.text} size={64} crop ms={40} /><span>{k.id}</span></button>)}</div>
       <h4>Your drawing</h4>
-      <button className="btn tonal sm" title="From Figma, Affinity or Illustrator: each named layer becomes a part, each group a joint" onClick={() => file.current?.click()}><Icon name="upload" size={14} />Import an SVG</button>
+      <button className="btn tonal sm" data-act="svg" title="From Figma, Affinity or Illustrator: each named layer becomes a part, each group a joint" onClick={() => file.current?.click()}><Icon name="upload" size={14} />Import an SVG</button>
       <input ref={file} type="file" accept=".svg,image/svg+xml" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void f.text().then((t) => took(edit((p) => addSvg(p, t, onto)))); }} />
       {note && <p className="px-note" role="alert">{note}</p>}
-      <h4>Characters</h4>
+      <h4>Examples</h4>
       <div className="px-grid">{CHARACTERS.map((c) => <button key={c.id} title={`${c.tagline} Replaces what is here; undo brings it back.`} onClick={() => { setPuppet(c.text); ui({ sel: [], on: null, at: 0, pick: null, zoom: null, pan: [0, 0] }); }}><Picture text={c.text} size={64} /><span>{c.name}</span></button>)}</div>
     </div>
   );

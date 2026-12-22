@@ -192,6 +192,8 @@ export function loadFont(f: FontRef): Promise<boolean> {
 export function projectFonts(p: Project): FontRef[] {
   const out = new Map<string, FontRef>();
   const add = (f: FontRef) => out.set(fontKey(f), { ...f, weight: snapWeight(f.weight) });
+  // a character's words say theirs in its text
+  for (const [, rest] of (p.puppet ?? '').matchAll(/\btext (?:"[^"\n]*"|\S+)(.*)$/gm)) add({ family: /\bfont=(?:"([^"]+)"|(\S+))/.exec(rest)?.slice(1).find(Boolean) ?? 'Fredoka', weight: Number(/\bweight=(\d+)/.exec(rest)?.[1] ?? 600), style: 'normal' });
   // every state's own layers — an export carries them all
   for (const tl of p.timelines) {
     for (const n of Object.values(rigOf(p, tl).nodes)) {

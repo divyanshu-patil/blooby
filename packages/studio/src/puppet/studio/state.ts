@@ -38,7 +38,10 @@ export const useStudio = create<Ui>(() => ({
 export const ui = (patch: Partial<Ui>) => useStudio.setState(patch);
 export const select = (sel: string[]) => { const had = useStudio.getState().sel; if (sel.join() !== had.join()) ui({ sel, points: false, node: null, variant: null }); };
 
-export const usePuppet = () => film(useEditor((s) => s.project.puppet ?? ''));
+/** To a page. Rigging and animating start with something in hand, so there is a handle to drag: the whole character, unless a part is picked. */
+export const goTo = (page: Page) => { const s = useStudio.getState(), root = current().parts.find((x) => !x.parent); ui({ page, playing: false, tool: 'select', points: false, ...((page === 'rig' || page === 'animate') && !s.sel.length && root ? { sel: [root.id] } : {}) }); };
+
+export const usePuppet = () => { useEditor((s) => s.fontsVersion); return film(useEditor((s) => s.project.puppet ?? '')); };
 export const current = () => film(useEditor.getState().project.puppet ?? '').puppet;
 /** One change to the character: one step of undo, or part of the last one when the label is the same. */
 export function edit<T>(fn: (p: Puppet) => T, label = '', from: Puppet = current()): T {
@@ -89,3 +92,9 @@ export function say(p: Puppet, on: Target, target: string, prop: string, at: num
 export const usePlayTime = () => useStudio((s) => (s.playing ? Math.floor(s.at / 125) * 125 : s.at));
 export const isLive = (s: Ui) => s.live || s.page === 'states' || s.page === 'deliver';
 export type { Part };
+
+/** the look and the turn, which clips and poses move as if they were a part */
+export const GAZE: Record<string, { x: string; y: string; help: string }> = {
+  look: { x: 'Gaze X', y: 'Gaze Y', help: '-1 to 1. Everything that goes with the gaze goes with it, on top of what the pointer does' },
+  turn: { x: 'Turn X', y: 'Turn Y', help: 'The whole of it turned like a card: 1 is a quarter turn, 4 goes round once' },
+};

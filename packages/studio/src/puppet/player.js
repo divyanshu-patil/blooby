@@ -1,9 +1,10 @@
-import { go, hit, markup, matrix, outside, recolor, set, start, tick } from './runtime.js';
+import { go, hit, markup, matrix, outside, point, pointer, recolor, set, settle, start, tick } from './runtime.js';
 
 /** Puts a puppet in an element and keeps it alive: looks at the pointer, takes taps and drags, runs its states. */
 export function mount(el, d, o = {}) {
   const id = `p${Math.random().toString(36).slice(2, 8)}`, still = !o.always && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const st = start(d, o);
+  if (o.pointer !== undefined) pointer(d, st, o.pointer);
   el.innerHTML = markup(d, st, { id, bg: o.background === undefined ? d.bg || null : o.background });
   const svg = el.firstElementChild;
   svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', o.label || d.n);
@@ -25,27 +26,33 @@ export function mount(el, d, o = {}) {
     }
     for (const [kind, name, more] of st.events.splice(0)) { if (kind === 'state') o.onState?.(more, name); else o.onEvent?.(name); }
   };
-  let raf = 0, last = 0, seen = true, until = 0, speed = 1;
+  svg.querySelector(':scope > rect')?.setAttribute('pointer-events', 'none');   // its background is not it
+  let raf = 0, last = 0, seen = true, speed = 1;
   const frame = (now) => { raf = 0; tick(d, st, Math.min(50, last ? now - last : 16) * speed); last = now; draw(); wake(); };
-  const wake = () => { if (!raf && seen && (!still || performance.now() < until)) raf = requestAnimationFrame(frame); else if (!raf) last = 0; };
-  const poke = () => { until = performance.now() + 900; wake(); };
+  const wake = () => { if (!raf && seen && !still) raf = requestAnimationFrame(frame); else if (!raf) last = 0; };
+  const poke = () => { if (still) { settle(d, st); draw(); } else wake(); };
   const at = (e) => { const m = svg.getScreenCTM(); return m ? new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
-  let held = null;
+  const has = (n) => d.in.some((q) => q.n === n), hovers = has('hover'), presses = has('press');
+  let held = null, over = false;
+  const on = (e, is) => { const now = is && st.ptr.touch && e.target !== svg && svg.contains(e.target); if (now === over) return; over = now; if (hovers) { set(d, st, 'hover', now); poke(); } };
   const move = (e) => {
+    on(e, true);
     if (held) { const p = at(e); st.drag = { p: held.p, x: p.x - held.x, y: p.y - held.y }; poke(); return; }
-    if (o.follow === false || still) return;
-    const b = svg.getBoundingClientRect(), far = Math.max(260, b.width * 1.2), dx = (e.clientX - b.x - b.width / 2) / far, dy = (e.clientY - b.y - b.height / 2) / far, k = 1 / Math.max(1, Math.hypot(dx, dy));
-    set(d, st, 'look', [dx * k, dy * k]);
+    if (still) return;
+    const b = svg.getBoundingClientRect();
+    point(d, st, e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2, b.width, Math.max(260, b.width * 1.2));
   };
   const down = (e) => {
     move(e);
+    if (!st.ptr.touch) return;
     const p = at(e), g = hit(d, st, p.x, p.y, 'grab'), t = hit(d, st, p.x, p.y, 'tap');
     if (g >= 0) { held = { p: g, x: p.x, y: p.y }; st.drag = { p: g, x: 0, y: 0 }; }
     if (t >= 0) { set(d, st, d.parts[t].tap, true); o.onTap?.(d.parts[t].id); }
+    if (presses && over) set(d, st, 'press', true);
     poke();
   };
-  const up = (e) => { held = null; st.drag = null; if (e.pointerType !== 'mouse') set(d, st, 'look', [0, 0]); poke(); };
-  const away = () => set(d, st, 'look', [0, 0]);
+  const up = (e) => { held = null; st.drag = null; if (presses) set(d, st, 'press', false); if (e.pointerType !== 'mouse') on(e, false); if (st.ptr.follow && e.pointerType !== 'mouse') set(d, st, 'look', [0, 0]); poke(); };
+  const away = () => { if (st.ptr.follow) set(d, st, 'look', [0, 0]); };
   svg.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('pointerleave', away);
   const eye = new IntersectionObserver(([x]) => { seen = x.isIntersecting; wake(); }); eye.observe(svg);
   poke();
@@ -54,6 +61,8 @@ export function mount(el, d, o = {}) {
     set: (name, value = true) => { const ok = set(d, st, name, value); poke(); return ok; },
     go: (state) => { const ok = go(d, st, state); poke(); return ok; },
     color: (name, value) => { const ok = recolor(d, st, name, value); tick(d, st, 0); draw(); return ok; },
+    /** false: takes no notice of the pointer. Or some of { follow, touch, sensitivity, amount, smooth, near } */
+    pointer: (how) => { pointer(d, st, how); poke(); },
     speed: (v) => { speed = v; }, doc: d, now: st, element: svg,
     stop: () => { cancelAnimationFrame(raf); seen = false; eye.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); document.removeEventListener('pointerleave', away); svg.remove(); },
   };
