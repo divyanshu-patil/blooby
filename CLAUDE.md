@@ -153,6 +153,8 @@ files, `report.ts` what an agent could not do (`POST /api/reports`, no account; 
 and `sync.ts` (pull, push, cloud presets) are, with `report.ts`, the only files that talk to Blooby's server; everything else stays offline.
 Drawing and file exports are shared with the API in `packages/studio/src/engine/output.ts`. The skill is
 `packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
+`references/motion.md` there is what we know about animating a character; add to it when you learn something.
+The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
 
 ### API

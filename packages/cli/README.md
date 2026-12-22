@@ -18,7 +18,7 @@ A project is one `.blooby.json` file, the same one the [Blooby editor](https://b
 
 ## Characters
 
-<img src="https://raw.githubusercontent.com/divyanshu-patil/blooby/main/docs/readme/characters.gif" width="640" alt="Three characters following a pointer, reacting to a tap and changing mood" />
+<img src="https://raw.githubusercontent.com/divyanshu-patil/blooby/main/docs/readme/film-pointer.webp" width="720" alt="Four characters watch one cursor cross the frame and each answers its click in its own way" />
 
 A mascot is Blooby's round one with an animation on it. A **character** is anything you can draw: layers, each with a rule of its own for how it follows the gaze, trails, swings, stretches or answers your app. It is one small text file.
 

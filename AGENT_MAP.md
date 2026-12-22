@@ -156,6 +156,8 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
 - Twins (`twin=eyeR`) are made in compile, not in the document. `names(p)` lists them, `baseOf` finds the part one mirrors,
   `targets` resolves `eye*` / `a+b`. Any edit that removes or renames a part goes through `forget` / `renamePart` so nothing
   is left pointing at a name that is gone.
+- `ik=hand` on the lower bone makes it and its parent reach `hand` (`tick`, after the rules, parents first). The hand hangs from the body, never from
+  the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach.
 - `hover` and `press` exist as inputs only when something asks for them (`compile` → `asks`). dotLottie sets them with PointerEnter/Exit/Down/Up.
 - Reduced motion: `settle` runs it to where it stops and shows that; web and React Native both.
 - Words are outlines (`shape.ts lettering`), so a font must be loaded first: `ensureFonts` / CLI `loadFonts`; `film` forgets its frames when one lands.

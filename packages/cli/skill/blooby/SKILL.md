@@ -16,7 +16,7 @@ Runs on this computer, through `npx blooby`. No account needed: that is only for
 | How you make it | write a short text file | run capabilities on a project |
 | Read | `references/characters.md` | `references/flat.md` |
 
-Read only the page of the kind you picked: the `flat-` pages are about the other one.
+Read only the page of the kind you picked: the `flat-` pages are about the other one. If it has limbs, or does more than look around and blink, read `references/motion.md` too: joints, timings and a figure with a wave, a jump and a walk to start from.
 
 Not sure? Write a character: it can be anything, everything it does can be interactive, and it exports to every format.
 
@@ -50,5 +50,5 @@ npx blooby report "Words cannot run along a curve" --kind missing \
 - Over MCP it is `report_issue`. If the person has turned reports off (`BLOOBY_NO_REPORTS=1`), leave it off.
 
 ## Do not
-- Do not edit an exported file. Change the one it came from and export again.
+- Do not edit an exported file, or read it to see how something works: it is mostly the player. Change the one it came from and export again; `npx blooby help puppet` explains it.
 - Do not run `login`, `push` or anything else under Account unless the person asks. Never ask for a password or token.

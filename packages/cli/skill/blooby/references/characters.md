@@ -56,7 +56,7 @@ npx blooby look miso.bloobypuppet 0s 1.2s 1.4s 5s --do "look=1,.4@300ms poke@110
 npx blooby export miso.bloobypuppet --format web -o public/
 ```
 
-`npx blooby new x.bloobypuppet --from bram` copies a finished one to learn from (also `juno`, `lotl`, `otis`, `pip`). `--from drawing.svg` turns a drawing into parts, ready for rules.
+`npx blooby new x.bloobypuppet --from bram` copies a finished one to learn from (also `juno`, `lotl`, `otis`, `pip`, `volt`, `hoot`, `streak`). `--from drawing.svg` turns a drawing into parts, ready for rules.
 
 ## 2. Build it in this order
 1. **Silhouette.** One group for the whole character, its `pivot` on the ground, so it squashes from its feet. Then body, head, limbs. Look at it.
@@ -86,6 +86,8 @@ Look after every step, not at the end.
 | talks | `input talk 0..1`, `drive=talk,sy,.2,1.2` on the mouth, fed by the sound's loudness. Or a loop that steps through mouth shapes with `/hold` |
 | watches typing, covers its eyes for a password | an `xy` or `0..1` input that drives the pupils; a state with the hands over the eyes |
 | walks or runs | a leg is `legL hose at=-30,60 reach=footL length=90 line=ink,14`, and the foot a part of its own beside it; the clip moves the feet: down and back while on the ground, up and forward in the air, the other foot half a loop later; the body dips when a foot lands |
+| arms with elbows, legs with knees | two bones and a hand that leads them: `arm rect 26x80 pivot=0,-27`, under it `fore rect 24x80 at=0,54 pivot=0,-27 ik=hand`, and `hand` a part of its own beside the arm, not under it. Clips only move `hand`, or `foot`; the elbow or knee follows. `ik=hand,-1` bends the other way. The hand on what it holds keeps the grip. `new x.bloobypuppet --from volt` is a robot rigged so |
+| wings, flippers, stubby arms | one shape with its `pivot` at the shoulder, just inside the body. Turn it there with `rot`; never move it with x and y, or it comes off. `--from hoot` |
 | turns into something else | `name/other shape …` and `part.shape=other` in a pose or a clip. Any outline becomes any other |
 | draws itself | `trim` 0 → 1 on a line |
 | confetti, sparks, zzz, hearts, rain | 6 to 12 small parts under one group; one clip moves, turns and fades them, each starting at its own time. For ones that never stop, `move=` with different speeds and phases |
@@ -98,6 +100,7 @@ Look after every step, not at the end.
 A combination of these makes nearly everything. If something really cannot be made, make the closest thing, say so, and report it (SKILL.md).
 
 ## 4. Movement that feels right
+Limbs, or an action people should notice? `motion.md` has a jointed figure to copy and the timing of each action. The short of it:
 - Every action: get ready the other way (80 to 120 ms), go fast (150 to 250), pass the mark, settle (200 to 350). Never one straight move.
 - Squash with `q`, not `s`: .88 before a jump, 1.08 in the air, .9 on landing.
 - Do not key what trails. Hair, hats and ears follow through `lag`. 220,15 is firm, 160,9 is loose, 90,7 is floppy.
