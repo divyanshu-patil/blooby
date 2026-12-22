@@ -15,12 +15,12 @@ export interface DocPart {
   /** where its pins were put; for a pin, which of them it is and the way back from there; what holds it, and its place on that */
   pins?: number[][]; pin?: number[]; on?: number[];
   f?: number[]; l?: number[]; lw?: number; dash?: number[]; trim?: 1; cap?: string; blend?: string; mask?: number; cut?: number; st?: [number, string, string?];
-  look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; ik?: number[]; aim?: number[];
+  look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; /** its gaze comes after that of the eyes */ late?: 1; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; ik?: number[]; aim?: number[];
   tap?: string; grab?: number; show?: [number, number, number];
 }
 export interface Pointer { follow: boolean; touch: boolean; sensitivity: number; amount: number; smooth?: number; near: number }
 export interface St {
-  t: number; inp: number[]; raw: number[]; /** the gaze and the turn, with what a clip adds */ now: number[]; events: string[][]; L: { s: number; at: number }[]; drag: { p: number; x: number; y: number } | null;
+  t: number; inp: number[]; raw: number[]; /** the gaze and the turn, with what a clip adds */ now: number[]; /** where the head has got to, following the eyes, and how fast */ late?: number[]; events: string[][]; L: { s: number; at: number }[]; drag: { p: number; x: number; y: number } | null;
   /** per part: its matrix on the stage, opacity, outline, fill, line, and dashes */
   m: number[][]; o: number[]; /** its opacity with that of everything it is on */ a: number[]; d: string[]; f: (string | null)[]; l: (string | null)[]; k: ([number[], number] | null)[];
   ptr: Pointer;
@@ -31,7 +31,7 @@ export function start(d: Doc, opts?: { state?: string; inputs?: Record<string, I
 export function set(d: Doc, st: St, name: string, value?: InputValue, now?: boolean): boolean;
 /** Changes how it minds the pointer: all of it on or off, or some of its settings. */
 export function pointer(d: Doc, st: St, how: boolean | Partial<Pointer>): void;
-/** Where the pointer is from its middle, and at what distance it looks all the way there. Same unit as `w`, how wide it is. */
+/** Where the pointer is from the middle of its picture, and at what distance it has nearly looked all the way there. Same unit as `w`, how wide it is. */
 export function point(d: Doc, st: St, dx: number, dy: number, w: number, far: number): void;
 export function go(d: Doc, st: St, state: string, mix?: [number, string | null]): boolean;
 export function recolor(d: Doc, st: St, name: string, color: string): boolean;
@@ -39,6 +39,8 @@ export function settle(d: Doc, st: St): void;
 export function tick(d: Doc, st: St, ms: number): St;
 export function hit(d: Doc, st: St, x: number, y: number, key: 'tap' | 'grab'): number;
 export function ease(e: string | number[] | null | undefined, t: number): number;
+export function limb(c: number[], a: number, b: number, n: number): number[][];
+export function pathOf(subs: number[][], m?: number[]): string;
 export function matrix(m: number[]): string;
 export function outside(d: Doc, st: St, part: number): string;
 export function markup(d: Doc, st: St, o?: { id?: string; box?: number[]; width?: number; height?: number; bg?: string | null; over?: string }): string;

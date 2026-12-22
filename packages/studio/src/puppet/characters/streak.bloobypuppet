@@ -42,7 +42,7 @@ coin group at=0,10 pivot=0,170 tap=flip
     rim ellipse 340x340 fill=gold
     field ellipse 296x296 fill=leaf
     ring ellipse 268x268 line=deep,5 dash=2,13
-    fox group at=0,14 pivot=0,30 lift=8 look=9,7,2 drive=hover,s,1,1.16
+    fox group at=0,14 pivot=0,30 lift=8 look=9,7,4 drive=hover,s,1,1.16
       earL pen -26,58:8 -42,-4~-3,-22 -36,-62:13 12,-28~18,14 48,24:8 at=-56,-62 pivot=2,40 fill=fur look=-3,-2 swing=150,9,14 z=-1 twin=earR
         darkL ellipse 74x48 at=-32,-62 rot=-24 fill=dark mask=^
         inL pen -14,54:8 -27,6~-3,-16 -25,-32:9 6,-10~11,10 26,32:8 fill=cream
@@ -50,7 +50,6 @@ coin group at=0,10 pivot=0,170 tap=flip
         mask pen -150,30 -66,10~28,0 -20,34~10,11 0,40~8,0 20,34~10,-11 66,10~28,0 150,30 150,130 -150,130 fill=cream mask=^ look=4,3
       face group look=8,6
         use dots y=-10 gap=104 size=26
-        use shut y=-10 gap=104 size=38 width=8
         use cheeks y=42 gap=164 size=30 color=pink
         use grin y=70 w=46 h=28 teeth=#7d1420
         nose pen -17,-9:8 17,-9:8 0,13:9 at=0,36 fill=ink look=5,4
@@ -58,7 +57,7 @@ coin group at=0,10 pivot=0,170 tap=flip
 input flip trigger
 blink every=2.5..5
 
-pose laugh shut*.o=1 eye*.o=0
+pose laugh eye*.shape=happy
 pose flipped turn.x=2
 
 clip toss 900

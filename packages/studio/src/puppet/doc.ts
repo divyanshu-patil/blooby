@@ -26,7 +26,7 @@ export interface Part {
   mask?: string; cut?: string; sticker?: { width: number; color: string; edge?: string };
   // the rules
   look?: [number, number, number?]; lag?: [number, number, number?]; swing?: [number, number, number?, number?];
-  move?: Move[]; limit?: Limit[]; drive?: Drive[]; blink?: { prop: string; value: number }; aim?: { part: string; amount: number };
+  move?: Move[]; limit?: Limit[]; drive?: Drive[]; blink?: { prop: string; value: number; /** and the colour it is while shut */ fill?: string }; aim?: { part: string; amount: number };
   /** this bone and the one it is on reach for that part, bent at the joint between them */
   ik?: { part: string; side: 1 | -1 };
   tap?: string; grab?: number; twin?: string; show?: Test;
@@ -90,13 +90,13 @@ export const NUMERIC = Object.keys(PROPS).filter((p) => PROPS[p].step > 0);
 
 /** The rules a part can have: what each says, how it is written, and what a first one looks like. */
 export const RULES: Record<string, { label: string; usage: string; help: string; first: string }> = {
-  look: { label: 'Look', usage: 'x,y[,rot]', help: 'how far it goes with the gaze, in px. Nearer things go further: pupils 12, nose 8, hair 3, ears -3', first: '8,6' },
+  look: { label: 'Look', usage: 'x,y[,rot]', help: 'how far it goes with the gaze, in px, and how far it leans. Nearer things go further: head 5,4,4, pupils 12, nose 8, hair 3, ears -3. What blinks goes first, the rest follows', first: '8,6' },
   lag: { label: 'Lag', usage: 'stiffness,damping[,max]', help: 'trails behind what it is attached to, and catches up on a spring', first: '120,10,24' },
   swing: { label: 'Swing', usage: 'stiffness,damping[,max][,gain]', help: 'hangs from its pivot: turns as that is moved, like an earring or an antenna', first: '120,7,35' },
   move: { label: 'Move', usage: 'prop,amount,hz[,phase];…', help: 'what it does by itself, all the time', first: 'y,3,.4' },
   limit: { label: 'Limit', usage: 'prop,min,max;…', help: 'where it must stop, whatever else moves it', first: 'rot,-20,20' },
   drive: { label: 'Drive', usage: 'input,prop,from,to…;…', help: 'an input moves it: from its lowest to its highest, through these values', first: 'look.x,rot,-4,4' },
-  blink: { label: 'Blink', usage: 'value  or  prop,value', help: 'what a blink does to it: .06 shuts it, y,40 drops a lid', first: '.06' },
+  blink: { label: 'Blink', usage: 'shape  or  shape,colour  or  value  or  prop,value', help: 'what a blink does to it: shut turns it into its own shape /shut (shut,ink into that colour too), .06 squashes it, y,40 drops a lid', first: '.06' },
   aim: { label: 'Aim', usage: 'part[,amount]', help: 'turns to point at another part', first: '' },
   ik: { label: 'IK', usage: 'part[,-1]', help: 'a forearm or a shin: it and the bone it is on reach for that part, bent at the joint between them. Its pivot is that joint, near one end; the other end reaches. -1 bends the other way', first: '' },
   show: { label: 'Show', usage: 'condition', help: 'only there while this is true: show=hat=cap, show=awake', first: 'awake' },
@@ -217,7 +217,7 @@ export function setKey(p: Part, k: string, v: string | null): void {
     case 'move': p.move = each(v, ([prop, amp, hz, phase]) => ({ prop: propName(prop), amp: num(amp, k), hz: num(hz, k), ...(phase ? { phase: num(phase, k) } : {}) })); break;
     case 'limit': p.limit = each(v, ([prop, min, max]) => ({ prop: propName(prop), min: num(min, k), max: num(max, k) })); break;
     case 'drive': p.drive = each(v, ([input, prop, ...vals]) => { if (vals.length < 2) throw new Bad('drive needs input,prop,from,to'); return { input, prop: propName(prop), values: vals.map((x) => num(x, k)) }; }); break;
-    case 'blink': { const b = v.split(','); p.blink = b.length > 1 ? { prop: propName(b[0]), value: num(b[1], k) } : { prop: 'sy', value: num(b[0], k) }; break; }
+    case 'blink': { const b = v.split(','); p.blink = /^[a-z]/i.test(b[0]) && !PROPS[b[0]] && !isWeight(b[0]) ? { prop: `shape/${b[0]}`, value: 1, ...(b[1] ? { fill: b[1] } : {}) } : b.length > 1 ? { prop: propName(b[0]), value: num(b[1], k) } : { prop: 'sy', value: num(b[0], k) }; break; }
     case 'aim': { const [part, amount] = v.split(','); p.aim = { part, amount: amount ? num(amount, k) : 1 }; break; }
     case 'ik': { const [part, side] = v.split(','); p.ik = { part, side: side && num(side, k) < 0 ? -1 : 1 }; break; }
     case 'show': p.show = readTest(v); break;
@@ -498,7 +498,7 @@ export function getKey(p: Part, k: string): string | null {
     case 'move': return p.move!.map((m) => list([m.prop, m.amp, m.hz, m.phase])).join(';');
     case 'limit': return p.limit!.map((m) => list([m.prop, m.min, m.max])).join(';');
     case 'drive': return p.drive!.map((m) => list([m.input, m.prop, ...m.values])).join(';');
-    case 'blink': return p.blink!.prop === 'sy' ? n2(p.blink!.value) : list([p.blink!.prop, p.blink!.value]);
+    case 'blink': return p.blink!.prop.startsWith('shape/') && p.blink!.value === 1 ? list([p.blink!.prop.slice(6), ...(p.blink!.fill ? [p.blink!.fill] : [])]) : p.blink!.prop === 'sy' ? n2(p.blink!.value) : list([p.blink!.prop, p.blink!.value]);
     case 'aim': return list([p.aim!.part, p.aim!.amount === 1 ? undefined : p.aim!.amount]);
     case 'ik': return list([p.ik!.part, p.ik!.side < 0 ? -1 : undefined]);
     case 'show': return writeTestText(p.show!);

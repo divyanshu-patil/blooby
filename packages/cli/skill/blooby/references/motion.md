@@ -24,10 +24,9 @@ bo group pivot=0,250
     armL hose reach=handL length=124 thick=40,30 elbow=.5 side=2 at=-66,-58 fill=dark z=-1 twin=armR
     handL ellipse 36 at=-96,56 fill=skin z=-1 twin=handR
     body rect 168x196 r=78,78,60,60 fill=coat
-    head group at=0,-150 pivot=0,70 look=4,3 lag=220,15,12
+    head group at=0,-150 pivot=0,70 look=5,4,4 lag=220,15,12
       skull ellipse 190x176 fill=skin
       use dots y=4 gap=72 size=22
-      use shut y=4 gap=72 size=32
       use smile y=40 w=40 h=12
 
 input wave trigger
@@ -35,7 +34,7 @@ input jump trigger
 input walking off
 blink every=2..5
 
-pose glad shut*.o=1 eye*.o=0
+pose glad eye*.shape=happy
 clip breathe 2600 loop
   hips.y=0@0,3@1300,0@2600
   hand*.y=0@0,4@1400,0@2600
@@ -84,7 +83,7 @@ npx blooby look bo.bloobypuppet 0..1.8s/200ms --do "wave@10ms" -o wave.png
 - **A pivot is where the limb meets the body, just inside it.** Turn a limb there with `rot`. Do not slide it with x and y: it comes off. If a wing or an arm looks detached in some pose, the pivot is wrong, not the angle.
 - **Which kind of limb?** Animals, people, toys: a soft one, `armL hose reach=handL length=124 thick=40,30 elbow=.5 side=2 at=<shoulder> fill=dark`. Robots, tools, anything hard: two bones and `ik`, and let the joint show. Wings, flippers and ears: one shape that turns.
 - **A soft limb:** `thick` is its width at the shoulder and at the wrist, `elbow` how much it turns in the middle (0 rubber, 1 an arm), `side` which way it bends. `side=2` is an arm on the left of the picture, `-2` on the right: the elbow is out while it hangs and drops when the hand comes up. A leg takes `1` or `-1`, the way its knee points; a `twin` turns it round. Move only the hand or the foot. Two rects laid end to end on an animal look broken at the elbow: do not.
-- **Length:** at rest the hand is 85 to 95% of the length away, so the limb is nearly straight. In a wave the hand comes up beside the head and the elbow stays low, near the ribs. An upper arm that points sideways looks like a robot.
+- **Length:** at rest the hand is 85 to 95% of the length away, so the limb is nearly straight: length = that distance / .9. Arms end at the hip. Keep that length in every pose: a hand that does not get there comes nearer, the arm does not get longer and the shoulder stays where it is. In a wave the hand comes up beside the head and the elbow stays low, near the ribs. An upper arm that points sideways looks like a robot.
 - **Proportions:** the wrist is a fifth to a quarter of the length. The hand is at most 1.2 times as wide as the wrist, the same colour or a clear glove. Short legs are fine, but they are hoses too: from inside the body down to a foot of its own, so they bend when it crouches and trail when it hops. Lower the body, never the feet.
 - **Two bones:** upper `rect 36x92 pivot=0,-30`, lower one step deeper `at=0,59 pivot=0,-29 ik=hand`, and `hand` beside the upper bone, never under it. At rest the hand sits at 85 to 95% of the full length, so the bend has a side. `critique` says when it is too short.
 - **Which way it bends:** `ik=hand` bends to the right of the screen while the limb hangs. Choose it for the moment it is bent most: `ik=handL` for a left arm that will wave, `ik=handL,-1` for one that holds something in front. A `twin` mirrors it.
@@ -125,6 +124,7 @@ npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 - **Marks stay inside the head.** Cheeks, a muzzle and a blaze go under the head with `mask=^`, drawn past its edge so the head cuts them. A light patch that hangs over the outline looks torn off, and disappears on a light page.
 - **Cheeks are round.** Two or three smooth points and a corner or two out of sight: for a head 240 wide, `cheekL pen -150,10 -98,14~18,0 -70,56~4,22 -40,120 -150,120 fill=cream mask=^ twin=cheekR`. A fur edge is one or two big soft points in the outline of the head (`126,34~4,14`), never a row of small corners.
 - **A fox** is one shape that dips to the nose: `--from streak` has it.
+- **Eyes shut as one shape.** The lid comes down and the eye itself becomes the curve. Never squash an eye flat, and never fade it out over a separate line: both show. `use dots` and `use eyes` do it. For an eye of your own, give it the two shapes, about 1.4 times as wide as it is, and let the glint go: `eyeL ellipse 26x32 at=-49,0 fill=ink blink=shut twin=eyeR`, on the next lines `eyeL/happy arc 36x-17 thick=7` and `eyeL/shut arc 36x13 thick=7`, under them `glintL ellipse 9 at=-4,-7 fill=#fff blink=o,0`. Then `eye*.shape=happy glint*.o=0` in a pose or a clip. A white eye also needs its colour: `blink=shut,ink` and `eye*.fill=ink`.
 - **A handle points the way the line goes on.** Going up the left side, `-44,-6~0,-22`. The other way round it makes a spike; `critique` finds those.
 - **Light on light:** if the character and the page are nearly the same colour, darken the patch a little or put it against its own fur.
 - **From a picture:** measure first. Head, body, limbs and tail as parts of the whole height, where the eyes sit, how wide the limbs are. Then draw, look at both at the same size, and fix the biggest difference. Repeat until there is none you would point at.
@@ -142,7 +142,7 @@ npx blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 | Throw and catch | eyes lead, hands open before it leaves, it passes clear of the face, a crouch on the catch |
 | No | `look.x` leads, the head follows 40 ms later, three turns that get smaller |
 | Laugh | shoulders and head bob 8 px at 6 a second, dying away, head back 6 degrees |
-| Fall asleep | lids half, then shut over 500 ms, the head sinks in two steps, breathing slows to 3400 ms |
+| Fall asleep | `eye*.shape=rest@0,shut@500`, slow, the head sinks in two steps, breathing slows to 3400 ms |
 | Sad | everything 20% slower and 10 px lower, the head forward, ears down |
 | Pop in | 0 to 1.1 to 1 in 250 to 450 ms; what is on it 60 to 80 ms after it. Leaving is quicker, with a swell of 1.05 first |
 

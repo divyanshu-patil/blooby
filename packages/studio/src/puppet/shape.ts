@@ -2,6 +2,7 @@ import { fontData, glyphOutline, metricsFor } from '../core/fonts';
 import { placeGlyphs } from '../core/text';
 import type { FontRef } from '../core/types';
 import { mapPath, pathBounds, pathToBezier, splitSubpaths } from '../core/path';
+import { limb, pathOf } from './runtime';
 
 /**
  * Shapes as numbers you can tune, in px, centred on the layer's own origin.
@@ -63,7 +64,7 @@ export const SHAPES: Record<ShapeKind, { label: string; params: (keyof Shape)[];
   blob: { label: 'Blob', params: ['n', 'wobble', 'seed'], help: 'an uneven circle; seed picks which', init: { n: 7, wobble: 0.12, seed: 1 } },
   drop: { label: 'Drop', params: ['r', 'depth'], help: 'a teardrop, point up; r rounds the point', init: { r: [8], depth: 0.5 } },
   heart: { label: 'Heart', params: ['depth'], help: 'depth of the notch', init: { depth: 0.28 } },
-  arc: { label: 'Arc', params: [], help: 'an open curve WxH: H is how far it sags (a smile), negative arches (a shut happy eye)', w: 60, h: 18 },
+  arc: { label: 'Arc', params: [], help: 'an open curve WxH: H is how far it sags (a smile), negative arches. thick=7 makes it an outline with a fill, which another shape can turn into (an eye that shuts)', w: 60, h: 18 },
   wave: { label: 'Wave', params: ['n'], help: 'an open wavy line with n humps', w: 90, h: 16, init: { n: 3 } },
   line: { label: 'Line', params: [], help: 'from top left to bottom right of WxH', w: 80, h: 0 },
   text: { label: 'Words', params: ['weight', 'gap'], help: '"Hi!" 48 font="Baloo 2" weight=700 gap=px: words 48px tall in any Google font, drawn as outlines, so no app needs the font. \\n is a new line', init: { words: 'Hi!', weight: 600 } },
@@ -211,7 +212,7 @@ export function shapeNodes(s: Shape): Node[] | null {
   }
 }
 
-export const isOpen = (s: Shape) => s.kind === 'arc' || s.kind === 'wave' || s.kind === 'line' || s.kind === 'hose' || !!s.open;
+export const isOpen = (s: Shape) => (s.kind === 'arc' && !s.thick) || s.kind === 'wave' || s.kind === 'line' || s.kind === 'hose' || !!s.open;
 
 export const FONT = 'Fredoka';
 export const fontOf = (s: Shape): FontRef => ({ family: s.font ?? FONT, weight: s.weight ?? 600, style: 'normal' });
@@ -227,8 +228,10 @@ function lettering(s: Shape): string {
 /** A shape's outline, in px about its own middle. A hose has none until it knows where it reaches. */
 export function shapePath(s: Shape): string {
   if (s.kind === 'hose') return '';
+  const x = s.w / 2, y = s.h / 2;
   const nodes = shapeNodes(s);
-  let d = s.kind === 'ellipse' ? oval(s) : s.kind === 'path' ? s.d ?? '' : s.kind === 'text' ? lettering(s) : nodesToPath(nodes ?? [], !isOpen(s), s.smooth ?? 0);
+  // as many pieces as a circle has when it is matched to it, so the lids of an eye come together evenly
+  let d = s.kind === 'arc' && s.thick ? pathOf(limb([0, -x, -y, -x * 0.62, y * 1.67, x * 0.62, y * 1.67, x, -y], s.thick[0], s.thick[1], 6)) : s.kind === 'ellipse' ? oval(s) : s.kind === 'path' ? s.d ?? '' : s.kind === 'text' ? lettering(s) : nodesToPath(nodes ?? [], !isOpen(s), s.smooth ?? 0);
   const w = warp(s, d);
   if (w) d = mapPath(d, w);
   return d;

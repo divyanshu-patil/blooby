@@ -160,6 +160,10 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach.
 - A `hose` with `thick=a,b` is a filled limb (`hose` → `limb` in `runtime.js`): always the same number of points, so it exports as one shape. `side=±2` is an arm:
   the bow flips from outside to below as the hand rises, passing through straight.
+- Eyes shut as one outline: variants `/happy` and `/shut` are `arc … thick=` (16 pieces, as an ellipse is split into, so the lids meet evenly) and `blink=shut[,colour]`
+  is a weight on them, taken only from what a pose has left (`tick`). `kits.ts` has them; never fade an eye out over a line.
+- Gaze: `point()` measures from the parts that blink; those (and what is on them) take `look` at once, every other part has `late: 1` and takes it
+  through a second spring (`st.late`), for `look=` and `drive=look.x`. A character where nothing blinks has one spring, as before.
 - `nodesToPath` rounds corners beside curves too (`fit` is measured along the curve). A pen handle that doubles back is reported by `review.ts`, not corrected.
 - `hover` and `press` exist as inputs only when something asks for them (`compile` → `asks`). dotLottie sets them with PointerEnter/Exit/Down/Up.
 - Reduced motion: `settle` runs it to where it stops and shows that; web and React Native both.

@@ -49,12 +49,15 @@ export function review(p: Puppet): string[] {
     const n = s.nodes, q = n[i], a = n[(i + n.length - 1) % n.length], b = n[(i + 1) % n.length], [ox, oy] = q.out ?? [0, 0], on = ox * (b.x - q.x) + oy * (b.y - q.y), from = ox * (q.x - a.x) + oy * (q.y - a.y);
     if (q.smooth && on < 0 && from < 0 && !(s.open && (i === 0 || i === n.length - 1))) out.push(`${x.id}${v && `/${v}`}: the handle at ${q.x},${q.y} points back the way the line came, which makes a spike. Write it as ${q.x},${q.y}~${-ox},${-oy}.`);
   }
+  for (const x of p.poses) for (const q of x.set) if (q.prop === 'o' && Number(q.value) === 0 && /^eye/i.test(q.target) && x.set.some((y) => y !== q && y.prop === 'o' && Number(y.value) === 1 && /shut|lid|joy|happy|closed/i.test(y.target))) out.push(`pose ${x.name}: ${q.target} fades out while a line fades in over it, and that shows. Let the eye itself curve shut: eyeL/happy arc 36x-17 thick=7 after the eye, then eye*.shape=happy.`);
   if (!states.length && p.parts.length) out.push('there is no state, so nothing can change. Add: state idle');
   // now run it
-  const outside = new Map<number, [number, string]>(), short = new Map<number, [number, string]>(), seen = new Set<number>(), names = states.length ? states.map(({ s }) => s.name) : [undefined];
+  const slack = new Map<number, number>(), outside = new Map<number, [number, string]>(), short = new Map<number, [number, string]>(), seen = new Set<number>(), names = states.length ? states.map(({ s }) => s.name) : [undefined];
   for (const state of names) {
     const times = Array.from({ length: 31 }, (_, i) => i * 60);
-    const film = watch(d, { state }, times, (st) => ({ m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q, i) => (q.ik ? gapOf(st, q.ik) : q.hose && stretchOf(st, i, q.hose) > q.hose[3] * 0.3 ? stretchOf(st, i, q.hose) : 0)) }));
+    const film = watch(d, { state }, times, (st) => ({ far: d.parts.map((q, i) => (q.hose ? stretchOf(st, i, q.hose) + q.hose[3] : 0)), m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q, i) => (q.ik ? gapOf(st, q.ik) : q.hose && stretchOf(st, i, q.hose) > q.hose[3] * 0.3 ? stretchOf(st, i, q.hose) : 0)) }));
+    // an arm that is much longer than it needs while nothing happens looks endless once it stretches out
+    if (state === names[0]) d.parts.forEach((q, i) => { if (q.hose && Math.abs(q.hose[4]) > 1) { const far = Math.max(...film.map((f) => f.far[i])); if (far < q.hose[3] * 0.76) slack.set(i, Math.round(far / 0.9)); } });
     film.forEach((f, k) => f.gap.forEach((g, i) => { if (g > 10 && g > (short.get(i)?.[0] ?? 0)) short.set(i, [Math.round(g), `${state ?? 'rest'} at ${times[k]}ms`]); }));
     film.forEach((f, k) => f.box.forEach((b, i) => {
       if (!b) return;
@@ -66,12 +69,13 @@ export function review(p: Puppet): string[] {
     if (states.length && new Set(film.map((f) => f.m.join())).size < 3) out.push(`the state ${state} stands perfectly still. Give a part move=y,3,.4, or play a looping clip.`);
   }
   for (const [i, [px, when]] of short) { const q = d.parts[i], to = d.parts[(q.ik ?? q.hose)![0]].id; out.push(`${q.id} is ${px}px too short to reach ${to} (${when}). ${q.ik ? 'Make its bones longer' : 'Give it more length'}, or bring ${to} nearer.`); }
+  for (const [i, fits] of slack) out.push(`${d.parts[i].id} is ${d.parts[i].hose![3]} long, and at rest its hand is never more than ${Math.round(fits * 0.9)} away: it looks endless once it stretches out. length=${fits} fits. If the hand does not get where it should, bring that nearer.`);
   if (outside.size) out.push(`cut off by the edge of the ${d.w}x${d.h} canvas: ${[...outside].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([i, [px, when]]) => `${d.parts[i].id} by ${px}px (${when})`).join(', ')}.`);
   const never = d.parts.map((q, i) => ({ q, i })).filter(({ q, i }) => (q.d !== undefined || q.v) && !seen.has(i) && !q.show && !(q.p >= 0 && d.parts[q.p].show) && !q.drive?.some((x) => x[1] === 7));
   if (never.length) out.push(`never seen in any state: ${never.map(({ q }) => q.id).join(', ')}. A pose can show them: part.o=1.`);
   // a coin or a loader has no eyes to blink
   const alive = d.parts.some((q) => /eye|pupil|face|head/i.test(q.id));
-  if (alive && !d.parts.some((q) => q.blink)) out.push('nothing blinks. Put blink=.06 on the eyes, or use eyes.');
+  if (alive && !d.parts.some((q) => q.blink)) out.push('nothing blinks. Use eyes or dots, or give the eye a shape /shut and blink=shut.');
   if (alive && !d.parts.some((q) => q.look)) out.push('nothing follows the gaze. Put look=6,4 on the face and look=12,9 on the pupils.');
   return out;
 }

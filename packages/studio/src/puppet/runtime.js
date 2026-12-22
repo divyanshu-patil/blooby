@@ -58,7 +58,7 @@ function paint(st, list, w, from) {
 const r2 = (v) => { 'worklet'; return Math.round(v * 100) / 100; };
 
 /** `[closed, x, y, c1x, c1y, c2x, c2y, x, y, …]` per outline → path data, through a matrix if there is one */
-function pathOf(subs, m) {
+export function pathOf(subs, m) {
   'worklet';
   let d = '';
   for (let k = 0; k < subs.length; k++) {
@@ -116,10 +116,10 @@ function hose(x, y, length, side, elbow) {
   }
   return [[0, 0, 0, x * e + nx * h, y * e + ny * h, x * (1 - e) + nx * h, y * (1 - e) + ny * h, x, y]];
 }
-/** A hose with flesh on it: `a` thick where it starts, `b` where it ends, and round at both. */
-function limb(c, a, b) {
+/** A hose with flesh on it: `a` thick where it starts, `b` where it ends, and round at both. In 2N + 4 pieces. */
+export function limb(c, a, b, N) {
   'worklet';
-  const N = 8, P = [], Q = [], T = [], U = [], V = [], pt = (t, k) => { const u = 1 - t; return u * u * u * c[k] + 3 * u * u * t * c[k + 2] + 3 * u * t * t * c[k + 4] + t * t * t * c[k + 6]; };
+  const P = [], Q = [], T = [], U = [], V = [], pt = (t, k) => { const u = 1 - t; return u * u * u * c[k] + 3 * u * u * t * c[k + 2] + 3 * u * t * t * c[k + 4] + t * t * t * c[k + 6]; };
   for (let i = 0; i <= N; i++) {
     const t = i / N, u = 1 - t, g = (k) => u * u * (c[k + 2] - c[k]) + 2 * u * t * (c[k + 4] - c[k + 2]) + t * t * (c[k + 6] - c[k + 4]), dx = g(1), dy = g(2), l = Math.hypot(dx, dy) || 1, r = (a + (b - a) * t) / 2, x = pt(t, 1), y = pt(t, 2);
     // each side leans in as it gets thinner
@@ -258,12 +258,15 @@ export function tick(d, st, dt) {
   // a clip can look about and turn it too: that comes on top of what the pointer does
   for (let c = 0; c < d.ch.length; c++) { const [i, s] = d.ch[c]; for (let l = 0; l < st.L.length; l++) { const v = st.L[l].vals[c]; if (i < 0) st.now[-1 - s] += v; else if (mul(s)) st.P[i][s] *= v; else st.P[i][s] += v; } }
   const now = st.now, lx = now[0], ly = now[1], tx = now[2] * 1.5708, ty = now[3] * 1.5708, sinX = Math.sin(tx), sinY = Math.sin(ty);
+  // the eyes go first and the head comes after them
+  const late = st.late || (st.late = [lx, ly, 0, 0, lx, ly]); follow(late, lx, ly, 110, 17.5, dt);
   for (let i = 0; i < d.parts.length; i++) {
     const q = d.parts[i], P = st.P[i], add = (s, v) => { if (mul(s)) P[s] *= v; else P[s] += v; };
     if (q.move) for (let j = 0; j < q.move.length; j++) { const [s, amp, hz, ph] = q.move[j], v = amp * Math.sin(6.28319 * ((st.t / 1000) * hz + ph)); add(s, mul(s) ? 1 + v : v); }
-    if (q.drive) for (let j = 0; j < q.drive.length; j++) { const [n, s, vals] = q.drive[j], a = d.in[n], u = Math.min(1, Math.max(0, ((n < 4 ? now[n] : st.inp[n]) - a.a) / (a.b - a.a || 1))) * (vals.length - 1), k = Math.min(vals.length - 2, Math.floor(u)); add(s, vals[k] + (vals[k + 1] - vals[k]) * (u - k)); }
-    if (q.look) { P[0] += lx * q.look[0]; P[1] += ly * q.look[1]; P[2] += lx * (q.look[2] || 0); }
-    if (q.blink) { const b = st.blink * P[10], s = q.blink[0]; add(s, mul(s) ? 1 + (q.blink[1] - 1) * b : q.blink[1] * b); }
+    if (q.drive) for (let j = 0; j < q.drive.length; j++) { const [n, s, vals] = q.drive[j], a = d.in[n], u = Math.min(1, Math.max(0, ((n < 2 && q.late ? late[n] : n < 4 ? now[n] : st.inp[n]) - a.a) / (a.b - a.a || 1))) * (vals.length - 1), k = Math.min(vals.length - 2, Math.floor(u)); add(s, vals[k] + (vals[k + 1] - vals[k]) * (u - k)); }
+    if (q.look) { const x = q.late ? late[0] : lx, y = q.late ? late[1] : ly; P[0] += x * q.look[0]; P[1] += y * q.look[1]; P[2] += x * (q.look[2] || 0); }
+    // a blink that is a shape or a colour takes what the pose has left of it: an eye that is shut already stays as it is. The colour comes last
+    if (q.blink) for (let j = 0; j < q.blink.length; j += 2) { const s = q.blink[j], nv = q.v ? q.v.length - 1 : 0, a = s < SLOTS + nv ? SLOTS : SLOTS + nv, z = s < SLOTS + nv ? SLOTS + nv : SLOTS + q.w; let b = st.blink * P[10]; if (s >= SLOTS) { let on = 0; for (let k = a; k < z; k++) on += P[k]; b *= Math.min(1, Math.max(0, 1 - on)); if (j) b = b * b * b; } add(s, mul(s) ? 1 + (q.blink[j + 1] - 1) * b : q.blink[j + 1] * b); }
     if (q.limit) for (let j = 0; j < q.limit.length; j++) { const [s, a, b] = q.limit[j]; P[s] = Math.min(b, Math.max(a, P[s])); }
     if (st.drag && st.drag.p === i || st.grab[i]) {
       const g = st.grab[i] || (st.grab[i] = [0, 0, 0, 0, 0, 0]), on = st.drag && st.drag.p === i, far = on ? Math.hypot(st.drag.x, st.drag.y) || 1 : 1, k = on ? (q.grab * (1 - Math.exp(-far / q.grab))) / far : 0;
@@ -320,7 +323,7 @@ export function tick(d, st, dt) {
     if (q.hose) {
       const T = st.m[q.hose[0]], m = st.m[i], wx = T[0] * q.hose[1] + T[2] * q.hose[2] + T[4] - m[4], wy = T[1] * q.hose[1] + T[3] * q.hose[2] + T[5] - m[5], det = m[0] * m[3] - m[1] * m[2] || 1e-6;
       const h = hose((m[3] * wx - m[2] * wy) / det, (m[0] * wy - m[1] * wx) / det, q.hose[3], q.hose[4], q.hose[7]);
-      st.d[i] = pathOf(q.hose[5] ? limb(h[0], q.hose[5], q.hose[6]) : h);
+      st.d[i] = pathOf(q.hose[5] ? limb(h[0], q.hose[5], q.hose[6], 8) : h);
     } else if (q.v) {
       let key = '';
       for (let j = 1; j < q.v.length; j++) key += `${r2(P[SLOTS + j - 1] * 10)},`;
@@ -381,11 +384,15 @@ export function pointer(d, st, how) {
   if (!st.ptr.touch) st.drag = null;
 }
 
-/** Looks at a pointer dx, dy from its middle; at `far` it looks all the way there. Same unit as w, how wide it is. */
+/** Looks at a pointer dx, dy from the middle of its picture, seen from its eyes. Most of the turn is near it; at `far` it is nine tenths of the way. Same unit as w, how wide it is. */
 export function point(d, st, dx, dy, w, far) {
   'worklet';
-  const p = st.ptr, l = Math.hypot(dx, dy), k = p.amount / Math.max(far / p.sensitivity, l, 1e-6);
+  const p = st.ptr;
   if (!p.follow) return;
+  let x = 0, y = 0, n = 0;
+  for (let i = 0; i < d.parts.length; i++) if (d.parts[i].blink) { x += st.m[i][4] - d.w / 2; y += st.m[i][5] - d.h / 2; n++; }
+  if (n) { dx -= (x / n) * (w / d.w); dy -= (y / n) * (w / d.w); }
+  const l = Math.hypot(dx, dy), k = p.amount / Math.hypot(l, (far * 0.45) / p.sensitivity);
   if (p.near && l > p.near * w) set(d, st, 'look', [0, 0]); else set(d, st, 'look', [dx * k, dy * k]);
 }
 

@@ -12,7 +12,7 @@ cat > miso.bloobypuppet <<'END'
 puppet Miso 480 bg=#eef3ff
 colors fur=#ffb35c dark=#e8893a cream=#fff3e0 ink=#2a1508 pink=#ff8fa0
 
-cat group at=0,30 pivot=0,150 look=3,2 tap=poke drive=hover,q,1,1.04
+cat group at=0,30 pivot=0,150 look=3,0,1 tap=poke drive=hover,q,1,1.04
   tail pen 0,0~30,0 70,-30~4,-40 40,-90~-24,-10 line=fur,34 open at=92,130 pivot=-36,40 z=-2 swing=70,6,24 move=rot,7,.35
   body rect 210x180 r=96,96,60,60 at=0,100 fill=fur z=-1
     belly ellipse 120x130 at=0,30 fill=cream mask=^
@@ -28,14 +28,13 @@ cat group at=0,30 pivot=0,150 look=3,2 tap=poke drive=hover,q,1,1.04
         mouth pen -22,0~10,12 0,-4 22,0~10,-12 at=0,2 line=ink,6 open look=2,1
         mouth/open drop 36x34 taper=-.2
       use dots y=-10 gap=104 size=30
-      use shut y=-8 gap=104 size=40
 
 input poke trigger
 input mood calm|sleepy
 blink every=2..5
 
-pose glad shut*.o=1 eye*.o=0 ear*.rot=-8
-pose dozing shut*.o=1 shut*.sy=-1 eye*.o=0 head.rot=6 head.y=10 ear*.rot=14
+pose glad eye*.shape=happy ear*.rot=-8
+pose dozing eye*.shape=shut head.rot=6 head.y=10 ear*.rot=14
 clip breathe 2400 loop
   cat.q=1@0,1.02@1200,1@2400
 clip jump 900
@@ -61,8 +60,8 @@ npx blooby export miso.bloobypuppet --format web -o public/
 ## 2. Build it in this order
 1. **Silhouette.** One group for the whole character, its `pivot` on the ground, so it squashes from its feet. Then body, head, limbs. Look at it.
 2. **Attach.** What sits on the head goes under the head. Set `pivot` where a joint would be: the root of an ear, the shoulder, the top of an earring.
-3. **Face.** The `eyes`, `dots`, `shut`, `grin`, `smile`, `brows` and `cheeks` kits save most of the work. `mask=^` keeps a detail inside its parent.
-4. **Depth.** `look=` on every layer: nearer goes further. This is what makes it turn its head instead of sliding its eyes.
+3. **Face.** The `eyes`, `dots`, `grin`, `smile`, `brows` and `cheeks` kits save most of the work. Eyes from a kit curve shut: `eye*.shape=happy` or `shut`. `mask=^` keeps a detail inside its parent.
+4. **Depth.** `look=` on every layer: nearer goes further. This is what makes it turn its head instead of sliding its eyes. The third number leans it, and the head needs that: `head look=5,4,4`, a `face` group on it `look=9,6` with the eyes `look=4,3`, muzzle `3,2`, nose `4,2` in it, ears on the head `-3,-2`, the whole body `3,0,1`. The eyes go first and the head follows by itself, so do not put `lag` on the head for it.
 5. **Weight.** `lag=` on what trails, `swing=` on what hangs, pins on a soft edge (a beard, a skirt, a flag).
 6. **Life.** `blink`, and a slow `breathe` loop. Nothing alive is ever still.
 7. **Feeling.** A pose for each mood: eyes, brows, mouth shape, tilt of the head.

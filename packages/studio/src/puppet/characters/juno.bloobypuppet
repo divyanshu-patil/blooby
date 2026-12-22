@@ -2,7 +2,7 @@
 puppet Juno 480
 colors skin=#8d5533 shade=#6f3f24 hair=#2a1a3d curl=#3b2656 band=#ffcf3f gold=#ffd86b top=#ff6f91 ink=#1c0e1c lips=#c93d5b
 
-bob group at=0,40 pivot=0,130 look=5,3 sticker=12,#fff,#1c0e1c2e
+bob group at=0,40 pivot=0,130 look=5,3,3 sticker=12,#fff,#1c0e1c2e
   hairBack flower 330x318 n=13 depth=.1 at=0,-24 fill=hair z=-3 lag=180,13,18 look=-6,-3
     curl1 ellipse 40x30 at=-118,-20 line=curl,8 from=200 to=420
     curl2 ellipse 40x30 at=116,14 line=curl,8 from=20 to=250
@@ -20,7 +20,7 @@ bob group at=0,40 pivot=0,130 look=5,3 sticker=12,#fff,#1c0e1c2e
     freckL2 ellipse 7 at=-72,38 fill=shade look=6,4 twin=freckR2
     cheekL ellipse 44x28 at=-68,40 fill=#d9604f o=.45 look=6,4 z=-1 twin=cheekR
     use eyes y=-2 size=46 gap=70
-    shutL arc 46x20 at=-35,2 line=ink,8 o=0 look=5,3 twin=shutR
+    winkL group at=-35,0 o=0 look=3,2 twin=winkR
       lash1 pen 0,0 -9,8 open at=-20,0 line=ink,6
       lash2 pen 0,0 -5,11 open at=-9,8 line=ink,6
     lashL pen 0,0~-8,-1 -13,-9 open at=-56,-22 line=ink,7 look=5,3 twin=lashR
@@ -52,9 +52,9 @@ input glasses off
 input hat band|beret|none
 blink every=2.4..4.8
 
-pose wink eyeR.o=0 lashR.o=0 shutR.o=1 browL.y=-12 browR.y=6 mouth.shape=laugh cheek*.o=.8 head.rot=-3
+pose wink eyeR.shape=shut eyeR.fill=ink glintR.o=0 lashR.o=0 winkR.o=1 browL.y=-12 browR.y=6 mouth.shape=laugh cheek*.o=.8 head.rot=-3
 pose wow mouth.shape=wow brow*.y=-20 eye*.s=1.14 lash*.y=-5
-pose yay eye*.o=0 lash*.o=0 shut*.o=1 shut*.sy=-1 brow*.y=-10 mouth.shape=laugh cheek*.o=.8
+pose yay eye*.shape=happy eye*.fill=ink glint*.o=0 lash*.o=0 wink*.o=1 wink*.sy=-1 brow*.y=-10 mouth.shape=laugh cheek*.o=.8
 clip breathe 2800 loop
   bob.q=1@0,1.015@1400,1@2800
   bob.rot=0@0,1.2@1400,0@2800

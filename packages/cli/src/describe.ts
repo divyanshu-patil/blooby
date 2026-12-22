@@ -66,8 +66,8 @@ function steps(format: string, file: string, info: Record<string, unknown> = {})
   const name = src.split('/').at(-1)!.replace(/\.\w+$/, '');
   const own = /export const (\w+) = forwardRef/.exec(existsSync(file) && /^puppet:react/.test(format) ? readFileSync(file, 'utf8') : '')?.[1] ?? name;
   switch (format) {
-    case 'puppet:react-native': return [...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger`];
-    case 'puppet:react': return [`import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger`];
+    case 'puppet:react-native': return [...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger. It holds still for people who prefer less motion. Off screen, pass playing={false}. The file is generated and long: no need to read it`];
+    case 'puppet:react': return [`import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger. It holds still for people who prefer less motion, and rests off screen. The file is generated and long: no need to read it`];
     case 'puppet:web': return [`import mascot from '${src}'; const m = mascot(element); m.set('<input>', value); m.pointer(false)   (the top of the file lists them)`];
     case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native

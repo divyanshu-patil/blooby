@@ -8,21 +8,25 @@ export interface Kit { help: string; with: Record<string, string>; text: string 
 
 export const KITS: Record<string, Kit> = {
   eyes: {
-    help: 'two tall white eyes; a dark pupil in each slides across and leans with the gaze, cut off by the eye; they blink',
+    help: 'two tall white eyes; a dark pupil in each slides across and leans with the gaze, cut off by the eye. They curve shut, for a blink too: eye*.shape=happy or shut, with eye*.fill=ink glint*.o=0',
     with: { x: '0', y: '0', size: '56', gap: '58', tall: '1.45', white: '#fff', ink: '#24100a', pupil: '.62', look: '.24' },
     text: `
-eyeL ellipse {size}x{size*tall} at={x-gap/2},{y} fill={white} blink=.05 look={size*.06},{size*.05} twin=eyeR
+eyeL ellipse {size}x{size*tall} at={x-gap/2},{y} fill={white} blink=shut,{ink} look={size*.06},{size*.05} twin=eyeR
+eyeL/happy arc {size*.98}x{size*-.44} thick={size*.17}
+eyeL/shut arc {size*.98}x{size*.34} thick={size*.17}
   pupilL ellipse {size*pupil}x{size*tall*.86} at={size*.03},{size*.05} fill={ink} mask=^ look={size*look},{size*look*.8},14
-    glintL ellipse {size*.17} at={size*-.08},{size*tall*-.24} fill={white} look={size*-.05},{size*-.04}`,
+    glintL ellipse {size*.17} at={size*-.08},{size*tall*-.24} fill={white} blink=o,0 look={size*-.05},{size*-.04}`,
   },
   dots: {
-    help: 'two plain round eyes that blink and look',
+    help: 'two plain round eyes that blink and look. They curve shut: eye*.shape=happy for arches, eye*.shape=shut for sleep',
     with: { x: '0', y: '0', size: '22', gap: '60', tall: '1.3', ink: '#24100a' },
     text: `
-eyeL ellipse {size}x{size*tall} at={x-gap/2},{y} fill={ink} blink=.08 look={size*.5},{size*.35} twin=eyeR`,
+eyeL ellipse {size}x{size*tall} at={x-gap/2},{y} fill={ink} blink=shut look={size*.5},{size*.35} twin=eyeR
+eyeL/happy arc {size*1.5}x{size*-.62} thick={size*.32}
+eyeL/shut arc {size*1.5}x{size*.42} thick={size*.32}`,
   },
   shut: {
-    help: 'two happy arches where the eyes are, hidden until a pose shows them: shut*.o=1',
+    help: 'two happy arches by themselves, hidden until a pose shows them: shut*.o=1. The eyes and dots kits do not need them, they curve shut themselves',
     with: { x: '0', y: '0', size: '46', gap: '58', width: '7', ink: '#24100a' },
     text: `
 shutL arc {size}x{size*-.42} at={x-gap/2},{y} line={ink},{width} o=0 look=3,2 twin=shutR`,

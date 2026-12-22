@@ -2,7 +2,7 @@
 puppet Bram 480
 colors skin=#f7b98b shade=#e58f63 hair=#7a3b1d hairD=#5d2a13 hat=#e8483a hatD=#c4342a cream=#fff2dc shirt=#2f6fdb ink=#2a130b
 
-bob group at=0,46 look=5,3 pivot=0,120 sticker=12,#fff,#3a1c102e
+bob group at=0,46 look=5,3,3 pivot=0,120 sticker=12,#fff,#3a1c102e
   shirt rect 280x150 r=88,88,30,30 at=0,196 fill=shirt z=-3
     collar ellipse 150x86 at=0,-66 fill=#2358b4 mask=^
   neck rect 90x100 r=30 at=0,112 fill=shade z=-2
@@ -21,7 +21,6 @@ bob group at=0,46 look=5,3 pivot=0,120 sticker=12,#fff,#3a1c102e
     stache pen 0,-12~-16,-6 -64,6~-8,16 -40,26~20,6 0,12~14,-6 40,26~18,0 64,6~-4,-14 at=0,66 fill=hairD look=7,5 lag=280,18,7
     cheekL ellipse 42x28 at=-76,42 fill=#ff7a5c o=.55 look=6,4 twin=cheekR
     use eyes y=-14 size=46 gap=64
-    shutL arc 48x-22 at=-32,-10 line=ink,8 o=0 look=5,3 twin=shutR
     nose rect 46x36 r=18 at=0,34 fill=shade look=11,8
     browL rect 48x15 r=7 bend=6 at=-38,-62 rot=-6 fill=hairD look=6,9 twin=browR
   hat group at=0,-128 pivot=0,34 look=4,2 lag=190,13,22 grab=70
@@ -37,9 +36,9 @@ input mood calm|happy|cross|sleepy
 blink every=2..4.2
 
 pose glad brow*.y=-9 brow*.rot=-6 mouth.shape=wide mouth.y=2 cheek*.o=1
-pose laugh eye*.o=0 shut*.o=1 brow*.y=-12 mouth.shape=wide mouth.y=4 cheek*.o=1
+pose laugh eye*.shape=happy eye*.fill=ink glint*.o=0 brow*.y=-12 mouth.shape=wide mouth.y=4 cheek*.o=1
 pose cross brow*.y=11 brow*.x=8 brow*.rot=30 mouth.shape=small eye*.sy=.82 hat.y=6
-pose drowsy eye*.o=0 shut*.o=1 shut*.sy=-1 shut*.y=8 brow*.y=3 brow*.rot=-12 mouth.shape=small hat.y=8 hat.rot=5
+pose drowsy eye*.shape=shut eye*.fill=ink glint*.o=0 eye*.y=8 brow*.y=3 brow*.rot=-12 mouth.shape=small hat.y=8 hat.rot=5
 clip breathe 2600 loop
   bob.q=1@0,1.015@1300,1@2600
   hat.rot=0@0,1.5@1300,0@2600

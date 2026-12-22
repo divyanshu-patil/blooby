@@ -19,16 +19,16 @@ owl group at=0,60 pivot=0,212
     toeA rect 22x40 r=11 at=-20,4 rot=8 fill=beak
     toeC rect 22x40 r=11 at=20,4 rot=-8 fill=beak
     toeB rect 24x44 r=12 at=0,6 fill=beak
-  head group at=0,-66 pivot=0,80 look=4,4 lag=240,17,12
+  head group at=0,-66 pivot=0,80 look=5,4,4 lag=240,17,12
     tuftL poly 74x104 n=3 r=12 at=-92,-88 rot=-26 pivot=8,40 fill=dark z=-1 look=-5,-3 lag=170,10,10 twin=tuftR
     skull rect 280x212 r=106 fill=fur
       crown drop 58x80 r=10 rot=180 at=0,-78 fill=dark mask=^ look=6,5
     discL ellipse 134x138 at=-56,8 fill=cream look=9,7 twin=discR
       eyeL ellipse 88x88 at=4,-6 fill=amber look=2,2
+      eyeL/happy arc 72x-34 thick=11
         pupilL ellipse 54x54 fill=ink look=15,14 mask=^
           glintL ellipse 17x17 at=-10,-12 fill=#ffffff look=-3,-3
         lidL rect 110x100 r=10 at=0,-98 fill=sand mask=^ blink=y,96
-      joyL arc 66x-32 at=4,-4 line=ink,10 o=0
       cheekL ellipse 34x20 at=-22,48 fill=blush o=0
     browL rect 70x16 r=8 at=-62,-72 rot=-10 fill=dark look=10,8 twin=browR
     beakLow drop 26x30 r=6 rot=180 at=0,46 z=2 fill=#c9641a look=13,11
@@ -43,7 +43,7 @@ blink every=2.5..5
 
 pose hiding wing*.rot=-146 lid*.y=96 head.y=8 brow*.y=6
 pose cross brow*.rot=30 brow*.y=14 lid*.y=26 lid*.blink=0
-pose glad joy*.o=1 eye*.o=0 cheek*.o=.8 brow*.y=-12 beakLow.y=12 tuft*.rot=-6
+pose glad eye*.shape=happy eye*.fill=ink glint*.o=0 cheek*.o=.8 brow*.y=-12 beakLow.y=12 tuft*.rot=-6
 clip breathe 2600 loop
   body.q=1@0,1.02@1300,1@2600
   head.y=0@0,-3@1300,0@2600

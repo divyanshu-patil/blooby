@@ -35,14 +35,13 @@ bot group at=0,140 pivot=0,180
       belly rect 176x34 r=0 at=0,56 fill=shade mask=^
     padL ellipse 46x46 at=-86,10 fill=leaf twin=padR
       boltL ellipse 17x17 fill=shell
-    head group at=6,-30 pivot=0,0 z=1 lag=260,17,10
+    head group at=6,-30 pivot=0,0 z=1 look=3,2,4 lag=260,17,10
       use antennae y=-138 gap=84 h=56 color=deep ball=amber size=28
       earL rect 26x58 r=12 at=-112,-74 fill=leaf z=-1 look=-3,0 twin=earR
       skull rect 220x152 r=62 at=0,-74 fill=shell
         chin rect 220x34 r=0 at=0,66 fill=shade mask=^
       visor rect 172x98 r=42 at=8,-74 fill=visor look=5,3
         use dots x=4 y=-8 gap=70 size=24 ink=glow
-        use shut x=4 y=-8 gap=70 size=34 width=8 ink=glow
         mouth arc 30x11 at=4,24 line=glow,6 look=3,2
         yell drop 32x26 taper=-.2 at=4,28 fill=glow o=0 look=3,2
     carry group at=6,60 z=2
@@ -73,7 +72,7 @@ input progress 0..100 spring=140,22
 blink every=2..4.5
 
 pose watch eye*.blink=0
-pose joy shut*.o=1 eye*.o=0 mouth.o=0 yell.o=1
+pose joy eye*.shape=happy mouth.o=0 yell.o=1
 
 clip walk 800 loop
   footF.x=36@0,-36@400/linear,36@800/io

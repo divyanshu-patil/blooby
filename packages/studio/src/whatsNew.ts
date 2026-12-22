@@ -89,6 +89,16 @@ export const RELEASES: Release[] = [
         body: 'A hose can have a thickness now: give it a Start and an End width in Draw and it is one smooth limb from the shoulder to the hand, however it bends. Elbow says how much it turns in the middle, and “Like a left arm” keeps the elbow out at rest and low in a wave.',
       },
       {
+        id: 'character-eyes', surface: 'editor',
+        title: 'Eyes that curve shut',
+        body: 'A blink, a laugh and sleep now close the eye itself: the lids come together into one curve, instead of a flat eye that is swapped for a line. The Eyes and Dots kits do it by themselves; for your own, draw a second shape and pick it under Blink.',
+      },
+      {
+        id: 'character-gaze', surface: 'editor',
+        title: 'Characters turn to the pointer',
+        body: 'A character looks from its own eyes now, not from the middle of the picture, and notices a pointer that is close much sooner. The eyes go first and the head comes after them. Give a head a lean with the third number of its Look rule.',
+      },
+      {
         id: 'character-deliver', surface: 'editor',
         title: 'A character goes into your app alive',
         body: 'Deliver turns a character into one small file for React Native, React or any web page, about 45 KB with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',

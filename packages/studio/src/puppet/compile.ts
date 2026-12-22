@@ -116,7 +116,7 @@ export function compile(p: Puppet): Doc {
 
   // inputs, all plain numbers from here on
   const spring = [170, 24];
-  const inputs: Doc['in'] = ['look', 'turn'].flatMap((n) => { const own = p.inputs.find((i) => i.name === n); return ['x', 'y'].map((a) => ({ n: `${n}.${a}`, t: 'n' as const, a: n === 'turn' ? -4 : -1, b: n === 'turn' ? 4 : 1, v: 0, k: own?.spring ?? (n === 'look' ? [140, 18] : [120, 13]) })); });
+  const inputs: Doc['in'] = ['look', 'turn'].flatMap((n) => { const own = p.inputs.find((i) => i.name === n); return ['x', 'y'].map((a) => ({ n: `${n}.${a}`, t: 'n' as const, a: n === 'turn' ? -4 : -1, b: n === 'turn' ? 4 : 1, v: 0, k: own?.spring ?? (n !== 'look' ? [120, 13] : p.parts.some((x) => x.blink) ? [420, 37] : [140, 18]) })); });
   for (const i of p.inputs) {
     if (i.name === 'look' || i.name === 'turn') continue;
     const k = i.spring ?? spring;
@@ -147,7 +147,7 @@ export function compile(p: Puppet): Doc {
   const note = (i: number, prop: string, v: Value) => { const w = /^(fill|line)\/(.+)$/.exec(prop); if (w) wanted(i, w[1], w[2]); else wanted(i, prop, v); };
   for (const s of p.poses) for (const q of s.set) each(q.target, q.prop, (i, prop) => note(i, prop, q.value));
   for (const c of p.clips) for (const t of c.tracks) for (const k of t.keys) each(t.target, t.prop, (i, prop) => note(i, prop, k.v));
-  sorted.forEach((x, i) => x.drive?.forEach((q) => note(i, q.prop, 0)));
+  sorted.forEach((x, i) => { x.drive?.forEach((q) => note(i, q.prop, 0)); if (x.blink?.fill) wanted(i, 'fill', x.blink.fill); });
   const slotOf = (i: number, prop: string): number => {
     if (prop in SLOT) return SLOT[prop];
     const [, kind, name] = /^(shape|fill|line)\/(.+)$/.exec(prop) ?? [], w = weights[i], at = kind ? w[kind as 'shape'].indexOf(name) : -1;
@@ -224,7 +224,7 @@ export function compile(p: Puppet): Doc {
     if (x.limit?.length) q.limit = x.limit.map((m) => [slotOf(i, m.prop), m.min - drawn(i, slotOf(i, m.prop)), m.max - drawn(i, slotOf(i, m.prop))]).filter((m) => m[0] >= 0);
     const drives = (x.drive ?? []).map((m) => [inAt(m.input), slotOf(i, m.prop), m.values.map((v) => v - drawn(i, slotOf(i, m.prop)))] as [number, number, number[]]).filter((m) => m[0] >= 0 && m[1] >= 0);
     if (drives.length) q.drive = drives;
-    if (x.blink) q.blink = [slotOf(i, x.blink.prop), x.blink.value - drawn(i, slotOf(i, x.blink.prop))];
+    if (x.blink && slotOf(i, x.blink.prop) >= 0) q.blink = [slotOf(i, x.blink.prop), x.blink.value - drawn(i, slotOf(i, x.blink.prop)), ...(x.blink.fill ? [slotOf(i, `fill/${x.blink.fill}`), 1] : [])];
     if (x.show) q.show = test(x.show);
     if (x.aim && ref(x.aim.part) >= 0) q.aim = [ref(x.aim.part), x.aim.amount];
     const low = sorted.find((y) => y.ik && y.parent === x.id), hand = low && ref(low.ik!.part);
@@ -242,6 +242,9 @@ export function compile(p: Puppet): Doc {
     }
     return q;
   });
+  // eyes are what blinks, and what is on them: they look first, and everything else comes after
+  const ofEye = (i: number): boolean => i >= 0 && (!!parts[i].blink || ofEye(parts[i].p));
+  if (parts.some((q) => q.blink)) parts.forEach((q, i) => { if ((q.look || q.drive?.some((x) => x[0] < 2)) && !ofEye(i)) q.late = 1; });
   for (const i of cuts) if (parts[i].d) parts[i].c = cubics(parts[i].d!);
   for (const n of Object.keys(p.colors)) color(n);
   return {

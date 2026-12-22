@@ -101,8 +101,9 @@ describe('puppet', () => {
     const before = st.k[i('badge')]![0].length; set(d, st, 'progress', 100); run(1200);
     check(st.f[i('badge')] === 'rgb(0,255,0)', st.f[i('badge')]); check(st.k[i('badge')]![0].length !== before, st.k[i('badge')]);
     // it blinks, by itself
-    let shut = 1; for (let t = 0; t < 4000; t += 16) { tick(d, st, 16); shut = Math.min(shut, Math.hypot(st.m[i('eyeL')][2], st.m[i('eyeL')][3])); }
-    check(shut < 0.2, shut);
+    const tall = () => { const b = pathBounds(st.d[i('eyeL')])!; return b.y1 - b.y0; };
+    let shut = tall(); for (let t = 0; t < 4000; t += 16) { tick(d, st, 16); shut = Math.min(shut, tall()); }
+    check(shut < 25, shut);
     check(recolor(d, st, 'skin', '#00ff00') && !recolor(d, st, 'nope', '#fff'), st.cols);
     tick(d, st, 0); check(st.f[i('head')] === 'rgb(0,255,0)', st.f[i('head')]);
   });
@@ -135,7 +136,7 @@ describe('puppet', () => {
   it('minds the pointer as much as it is told to, in its file and from code', () => {
     const src = 'puppet a 100\npointer sensitivity=2 amount=0.5 near=3\nx rect 20 look=10,0', p = read(src), d = compile(p), st = start(d), at = () => Math.round(st.raw[0] * 100) / 100;
     check(print(p).includes('pointer sensitivity=2 amount=.5 near=3') && print(read(print(p))) === print(p), print(p));
-    point(d, st, 25, 0, 100, 100); check(at() === 0.25, ['half of half way round, at twice the sensitivity', at()]);
+    point(d, st, 22.5, 0, 100, 100); check(at() === 0.35, ['most of the turn is near it, sooner at twice the sensitivity', at()]);
     point(d, st, 280, 0, 100, 100); check(at() === 0.5, ['never further than its amount', at()]);
     point(d, st, 310, 0, 100, 100); check(at() === 0, ['too far off to mind', at()]);
     pointer(d, st, { near: 0, amount: 1 }); point(d, st, 310, 0, 100, 100); check(at() === 1 && st.ptr.sensitivity === 2, st.ptr);
@@ -349,4 +350,34 @@ it('a twin is stacked beside the part it mirrors, and a state ends with its one-
   const st = start(d, {}); set(d, st, 'go', true); tick(d, st, 16); expect(st.L[0].s).toBe(1);
   for (let t = 0; t < 400; t += 16) tick(d, st, 16);
   expect(st.L[0].s).toBe(0);
+});
+
+it('an eye curves shut as one shape, for a pose and for a blink, and a blink leaves a shut eye alone', () => {
+  const d = compile(read('puppet T 200\nuse dots size=30\nblink every=1..1\npose glad eye*.shape=happy\ninput joy off\nstate a mix=0\nstate b pose=glad mix=0\non joy -> b\non !joy in b -> a\n')), st = start(d, {}), i = d.parts.findIndex((q) => q.id === 'eyeL');
+  const size = () => { const b = pathBounds(st.d[i])!; return [b.x1 - b.x0, b.y1 - b.y0]; };
+  tick(d, st, 16); const open = size(); let low = open;
+  for (let t = 0; t < 1500; t += 16) { tick(d, st, 16); if (size()[1] < low[1]) low = size(); }
+  expect(low[1]).toBeLessThan(open[1] * 0.7); expect(low[0]).toBeGreaterThan(open[0]);   // it gets wider, not just flat
+  set(d, st, 'joy', true); for (let t = 0; t < 100; t += 16) tick(d, st, 16);
+  const arch = st.d[i]; for (let t = 0; t < 3000; t += 16) { tick(d, st, 16); expect(st.d[i]).toBe(arch); }
+  expect(print(read('puppet T 200\neyeL ellipse 20 blink=shut,ink fill=#fff\neyeL/shut arc 30x10 thick=6\n'))).toContain('blink=shut,ink');
+});
+
+it('says when eyes are swapped for lines, and when an arm is far longer than it needs', () => {
+  const said = (x: string) => review(read(`puppet T 400\n${x}`)).join('\n');
+  expect(said('eyeL ellipse 20 fill=#222\nshutL arc 20x-8 o=0\npose glad eye*.o=0 shut*.o=1\nstate a\nstate b pose=glad\n')).toContain('curve shut');
+  expect(said('arm hose reach=hand length=150 thick=20 side=2 fill=#222\nhand ellipse 20 at=0,90 fill=#222\nstate a\n')).toContain('length=100 fits');
+  expect(said('arm hose reach=hand length=100 thick=20 side=2 fill=#222\nhand ellipse 20 at=0,90 fill=#222\nstate a\n')).not.toContain('fits');
+});
+
+it('looks from its eyes, and the eyes go before the head', () => {
+  const d = compile(read('puppet T 200x400\nhead group at=0,-100 look=10,8,4\n  eyeL ellipse 20 at=-30,0 fill=#000 blink=.1 look=6,5 twin=eyeR\n    glint ellipse 4 fill=#fff look=1,1')), st = start(d), i = (id: string) => d.parts.findIndex((q) => q.id === id);
+  const gaze = () => st.raw.slice(0, 2).map((v) => Math.round(v * 100) / 100 + 0);
+  point(d, st, 0, -100, 200, 260); expect(gaze()).toEqual([0, 0]);            // on its eyes: straight ahead
+  point(d, st, 0, 100, 200, 260); expect(gaze()[1]).toBeGreaterThan(0.8);     // at its feet: down
+  expect([i('head'), i('eyeL'), i('glint')].map((n) => d.parts[n].late)).toEqual([1, undefined, undefined]);
+  set(d, st, 'look', [1, 0]); for (let t = 0; t < 96; t += 16) tick(d, st, 16);
+  expect(st.now[0] - st.late![0]).toBeGreaterThan(0.25);
+  for (let t = 0; t < 1200; t += 16) tick(d, st, 16);
+  expect(st.late![0]).toBeCloseTo(1, 1);
 });
