@@ -55,6 +55,8 @@ vi.mock('../../repositories/projects.repository.js', () => ({
   },
 }));
 
+const filed = vi.hoisted(() => vi.fn(async (_r: unknown) => ({ id: 'report-1' })));
+vi.mock('../../repositories/reports.repository.js', () => ({ reportsRepository: { create: filed } }));
 vi.mock('../storage.service.js', () => ({
   putProjectJson: async (userId: string, projectId: string, project: unknown) => {
     const key = `users/${userId}/projects/${projectId}/project.json`;
@@ -483,6 +485,12 @@ it('covers the rest of the project, preset, job and account capabilities', async
   const result = await call(c, 'job_result', { jobId });
   expect(result.resource?.mimeType).toBe('image/svg+xml');
   await ok('job_cancel', { jobId });
+
+  // what an assistant could not do reaches the people who make Blooby, in its own words
+  const told = await ok('report_issue', { kind: 'missing', title: 'No way to bend a limb twice', goal: 'An arm with two elbows', description: 'The limb takes one bend, so I used two limbs end to end instead.' });
+  expect(told.result).toBeTruthy();
+  expect(filed).toHaveBeenCalledWith(expect.objectContaining({ source: 'mcp', title: 'No way to bend a limb twice' }));
+  expect((await call(c, 'report_issue', { title: 'short', goal: 'x', description: 'x' })).body.error.code).toBe('INVALID_VALUE');
   await c.close();
 }, 30_000);
 
@@ -1587,7 +1595,7 @@ it('the blooby command line links an account, and moves projects and presets bot
   expect((await go('push', other, '--new')).result.created).toBe(true);
 
   // a character goes up as a project, is changed there, and comes back as its text
-  const pal = join(dir, 'pal.puppet');
+  const pal = join(dir, 'pal.bloobypuppet');
   await go('new', pal, '--from', 'bram');
   const sent = await go('push', pal);
   expect(sent.result).toMatchObject({ created: true });

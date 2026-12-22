@@ -204,6 +204,24 @@ model AdminMailer {
   @@map("admin_mailers")
 }
 
+/// Mirrors public.agent_reports — what AI agents could not do, sent without an account.
+model AgentReport {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind        String
+  title       String
+  goal        String
+  description String
+  source      String   @default("cli")
+  agent       String?
+  version     String?
+  system      String?
+  status      String   @default("open")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("agent_reports")
+}
+
 /// Mirrors public.mcp_clients — OAuth clients the AI apps register themselves (RFC 7591).
 model McpClient {
   clientId         String    @id @map("client_id")

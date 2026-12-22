@@ -14,6 +14,8 @@ import { copilotSettingsDto, createCopilotKeyDto } from '../dtos/copilot/index.j
 import { copilotController } from '../controllers/copilot.controller.js';
 import { mailController } from '../controllers/mail.controller.js';
 import { draftMailDto, sendMailDto } from '../dtos/mail/index.js';
+import { reportsController } from '../controllers/reports.controller.js';
+import { listReportsDto, updateReportDto } from '../dtos/reports/index.js';
 
 /**
  * The gate is applied once, to the whole router. A new admin endpoint therefore cannot be
@@ -37,6 +39,10 @@ adminRoutes.get('/projects', validate(listAdminProjectsDto, 'query'), asyncHandl
 
 adminRoutes.get('/community', validate(listModerationDto, 'query'), asyncHandler(adminController.moderationQueue));
 adminRoutes.patch('/community/:id', id, validate(moderateAssetDto), asyncHandler(adminController.moderate));
+
+// what AI agents could not do, in their words (POST /reports is open to anyone)
+adminRoutes.get('/reports', validate(listReportsDto, 'query'), asyncHandler(reportsController.list));
+adminRoutes.patch('/reports/:id', id, validate(updateReportDto), asyncHandler(reportsController.setStatus));
 
 // official content uses the same create service as a user's own, with the official flag
 adminRoutes.post('/assets', validate(createAssetDto), asyncHandler(assetsController.createOfficial));

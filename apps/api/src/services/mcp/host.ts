@@ -2,11 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { Resvg } from '@resvg/resvg-js';
 import {
   activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, LIFE, presetData, presetTags,
-  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
+  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
+import { createReportDto } from '../../dtos/reports/index.js';
 import { assetsService } from '../assets.service.js';
 import { projectsService } from '../projects.service.js';
+import { reportsService } from '../reports.service.js';
 import { putExport } from '../storage.service.js';
 import { HttpError } from '../../utils/httpError.js';
 import { sharedState } from '../../utils/sharedState.js';
@@ -646,6 +648,16 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
       const o = conn.projectId ? workspace.get(conn.principal.userId, conn.projectId) : undefined;
       const r = conn.run;
       return { summary: `${r.ops.length} operation(s)`, data: { runId: r.runId, goal: r.goal, startedAt: r.startedAt, projects: [...r.projects], created: r.created, changed: r.changed, errors: r.errors, checkpoints: o ? [...o.session.checkpoints.keys()] : [], operations: r.ops.slice(-200) } };
+    },
+  },
+  {
+    id: 'report_issue', title: 'Tell Blooby what went wrong', category: 'agent', mutates: false, scope: 'project:read',
+    description: REPORT_HELP,
+    inputSchema: REPORT_SCHEMA,
+    handler: async (conn, a) => {
+      const got = createReportDto.safeParse({ ...a, source: 'mcp', agent: conn.principal.clientName.slice(0, 60) });
+      if (!got.success) throw new CapabilityError('INVALID_VALUE', got.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '), { field: String(got.error.issues[0]!.path[0]) });
+      return { summary: 'Reported. Thank you: the people who make Blooby read these.', data: await reportsService.create(got.data) };
     },
   },
   {
