@@ -161,6 +161,8 @@ export function Viewer() {
 
   /** Moves parts: where they sit, or where the clip or pose has them. */
   const move = (e: React.PointerEvent, ids: string[], click?: () => void) => {
+    // an arm that reaches is posed by its hand
+    if (s.page === 'animate') ids = [...new Set(ids.map((id) => { const arm = doc.parts.find((q) => q.ik && (q.id === id || doc.parts[q.ik[3]].id === id)); return arm ? doc.parts[arm.ik![0]].id : id; }))];
     const from = puppet, seen = new Set<string>(), all = ids.map((id) => ({ id, i: indexOf(doc, id), base: baseOf(from, id)! })).filter((q) => q.i >= 0 && q.base && !ids.some((o) => o !== q.id && under(from, baseOf(from, o)?.part.id ?? '').some((u) => u.id === q.base.part.id)) && !seen.has(q.base.part.id) && seen.add(q.base.part.id));
     if (!all.length) return;
     const [x0, y0] = stage(e), family = new Set(all.flatMap((q) => [q.base.part.id, ...under(from, q.base.part.id).map((u) => u.id)])), own = all.map((q) => groupBox(doc, st, q.i)).filter((b): b is number[] => !!b);
@@ -293,7 +295,8 @@ export function Viewer() {
       <div className="px-outside" style={{ left: ox, top: oy, width: W * z, height: H * z }} />
       {!live && !s.playing && <svg className="px-over" width={size.w} height={size.h}>
         {lines.map((l, i) => (l.x !== undefined ? <line key={i} className="px-guide" x1={ox + l.x * z} x2={ox + l.x * z} y1={0} y2={size.h} /> : <line key={i} className="px-guide" y1={oy + l.y! * z} y2={oy + l.y! * z} x1={0} x2={size.w} />))}
-        {joints.map(({ d, i, p }) => { const q0 = joints[d.p]?.p; if (!q0) return null; const dx = p[0] - q0[0], dy = p[1] - q0[1], l = Math.hypot(dx, dy); if (l < 6) return null; const nx = (-dy / l) * 4, ny = (dx / l) * 4; return <path key={`b${i}`} className="px-bone" data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} d={`M${q0[0]} ${q0[1]}L${q0[0] + dx * 0.12 + nx} ${q0[1] + dy * 0.12 + ny}L${p[0]} ${p[1]}L${q0[0] + dx * 0.12 - nx} ${q0[1] + dy * 0.12 - ny}Z`} />; })}
+        {joints.map(({ d, i, p }) => joints[d.p] && <path key={`b${i}`} className="px-bone" data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} d={bone(joints[d.p].p, p)} />)}
+        {joints.map(({ d, i }) => d.ik && <path key={`k${i}`} className="px-bone" data-ik data-on={s.sel.includes(doc.parts[d.ik[3]].id) || undefined} data-far={far(d.ik[3], i)} d={bone(joints[d.ik[3]].p, joints[d.ik[0]].p)} />)}
         {items.map((x) => st.d[x.i] && <path key={x.id} className="px-line" d={st.d[x.i]} transform={matrix(mul(view, st.m[x.i]))} />)}
         {joints.map(({ d, i, p }) => !d.pin && !(list && one?.i === i) && <circle key={i} className="px-joint" onPointerEnter={() => setNamed(d.id)} onPointerLeave={() => setNamed(null)} data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} cx={p[0]} cy={p[1]} r={d.p < 0 ? 9 : 5.5} data-root={d.p < 0 || undefined} onPointerDown={(e) => { if (e.button || s.tool === 'hand' || space) return; const ids = s.sel.includes(d.id) ? s.sel : [d.id]; select(ids); move(e, ids); }}><title>{d.p < 0 ? `${d.id}: drag to move all of it` : `${d.id}: drag to move it and what it carries`}</title></circle>)}
         {list}
@@ -332,6 +335,8 @@ export function Viewer() {
 }
 
 /** What a part's rules allow it, drawn where it happens: how far it looks, trails, swings and turns. */
+/** a bone, thick where it starts, the way rigs are drawn */
+const bone = (a: number[], b: number[]) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = (-dy / l) * 4, ny = (dx / l) * 4, x = a[0] + dx * 0.12, y = a[1] + dy * 0.12; return l < 6 ? '' : `M${a}L${x + nx} ${y + ny}L${b}L${x - nx} ${y - ny}Z`; };
 function RuleMarks({ part, puppet, doc, st, i, view, side, drag, setPart, grab }: { grab: (e: React.PointerEvent) => void; part: Part; puppet: Puppet; doc: Doc; st: St; i: number; view: number[]; side: number; drag: (e: React.PointerEvent, move: (x: number, y: number, ev: PointerEvent, label: string) => void) => void; setPart: (fn: (x: Part) => void, label: string, from: Puppet) => void }) {
   const q = doc.parts[i], m = st.m[i], pm = parentMatrix(doc, st, i), pv: [number, number] = [q.pv?.[0] ?? 0, q.pv?.[1] ?? 0], P = apply(m, ...pv), p = apply(view, ...P), k = view[0], sx = Math.hypot(pm[0], pm[1]) * k, mid = apply(view, ...apply(m, 0, 0));
   const tip = q.tip ?? (q.box ? [(q.box[0] + q.box[2]) - pv[0] * 2, (q.box[1] + q.box[3]) - pv[1] * 2] : [0, 60]), len = Math.max(34, Math.min(140, Math.hypot(tip[0], tip[1]) * sx)), a0 = Math.atan2(m[1] * tip[0] + m[3] * tip[1], m[0] * tip[0] + m[2] * tip[1]) * (180 / Math.PI), ray = (deg: number) => { const a = (deg * Math.PI) / 180; return [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len]; };

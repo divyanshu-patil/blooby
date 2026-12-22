@@ -35,6 +35,7 @@ export function withTwins(p: Puppet): Full[] {
       y.drive = x.drive?.map((m) => ({ ...m, values: m.values.map((v) => neg(m.prop, v)) }));
       y.limit = x.limit?.map((m) => (m.prop === 'x' || m.prop === 'rot' ? { ...m, min: -m.max, max: -m.min } : m));
       y.mask = other(x.mask); y.cut = other(x.cut); y.on = other(x.on);
+      if (x.ik) y.ik = { part: other(x.ik.part)!, side: x.ik.side < 0 ? 1 : -1 };
       if (x.aim) y.aim = { ...x.aim, part: other(x.aim.part)! };
       out.push(y);
     }
@@ -81,10 +82,20 @@ const COLOR = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const CSS: Record<string, string> = { white: '#ffffff', black: '#000000', red: '#ff0000', none: 'none', transparent: '#0000' };
 
 export function compile(p: Puppet): Doc {
-  const flat = withTwins(p), sorted: Full[] = [];
+  const flat = withTwins(p), sorted: Full[] = [], met = new Set<Full>(), called = (id?: string) => flat.find((x) => x.id === id && !x.hidden);
   const kidsOf = (id: string | undefined) => flat.filter((x) => x.parent === id && !x.hidden).map((x, i) => ({ x, i })).sort((a, b) => (a.x.z ?? 0) - (b.x.z ?? 0) || a.i - b.i).map((k) => k.x);
-  // pins before the rest of what is on a part: where that goes depends on them
-  const visit = (x: Full) => { sorted.push(x); const k = kidsOf(x.id); k.filter((y) => y.pin).forEach(visit); k.filter((y) => !y.pin).forEach(visit); };
+  // each after what it depends on: the part it is on, the pins there, what a pin is held to, what it points at, and the hand its arm reaches for
+  const before = (id?: string) => { for (let y = called(id); y; y = called(y.parent)) if (met.has(y) && !sorted.includes(y)) return; visit(called(id)); };
+  const visit = (x: Full | undefined) => {
+    if (!x) return;
+    visit(called(x.parent));
+    if (met.has(x)) return;
+    met.add(x);
+    if (!x.pin && x.parent !== undefined) kidsOf(x.parent).filter((y) => y.pin).forEach(visit);
+    before(x.on); before(x.aim?.part);
+    for (const y of kidsOf(x.id)) if (y.ik) before(y.ik.part);
+    sorted.push(x); kidsOf(x.id).forEach(visit);
+  };
   kidsOf(undefined).forEach(visit);
   const index = new Map(sorted.map((x, i) => [x.id, i])), order: number[] = [];
   const node = (x: Full): DocNode => { const k = kidsOf(x.id), back = k.filter((y) => (y.z ?? 0) < 0).map(node); order.push(index.get(x.id)!); return [index.get(x.id)!, back, k.filter((y) => (y.z ?? 0) >= 0).map(node)]; };
@@ -214,6 +225,12 @@ export function compile(p: Puppet): Doc {
     if (x.blink) q.blink = [slotOf(i, x.blink.prop), x.blink.value - drawn(i, slotOf(i, x.blink.prop))];
     if (x.show) q.show = test(x.show);
     if (x.aim && ref(x.aim.part) >= 0) q.aim = [ref(x.aim.part), x.aim.amount];
+    const low = sorted.find((y) => y.ik && y.parent === x.id), hand = low && ref(low.ik!.part);
+    if (low && hand! >= 0) {
+      // from its own joint to the next, and from there to the far end of the lower bone: its joint, seen from the other side
+      const pv = x.pivot ?? [0, 0], lp = low.pivot ?? [0, 0];
+      q.ik = [hand!, ...(sorted[hand!].pivot ?? [0, 0]), index.get(low.id)!, low.at[0] + lp[0] - pv[0], low.at[1] + lp[1] - pv[1], -2 * lp[0], -2 * lp[1], low.ik!.side].map(r2);
+    }
     if (x.tap) q.tap = x.tap;
     if (x.grab) q.grab = x.grab;
     if (q.aim || q.swing) {

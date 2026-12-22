@@ -141,7 +141,8 @@ async function parseFont(buf: ArrayBuffer): Promise<OtFont> {
 
 /** How a font file is fetched. A host with a disk swaps in one that keeps them there. */
 let fontFile = async (url: string, name: string): Promise<ArrayBuffer> => {
-  const res = await fetch(url);
+  // several opened at once can time out where one more try goes straight through
+  const res = await fetch(url).catch(() => fetch(url));
   if (!res.ok) throw new Error(`${name} is not in Google Fonts (${res.status})`);
   return res.arrayBuffer();
 };

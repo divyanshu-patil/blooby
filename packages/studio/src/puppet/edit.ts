@@ -1,4 +1,4 @@
-import { asName, isGaze, names, numeric, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { asName, isGaze, names, numeric, ownHand, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
 import { fromSvg } from './import';
 import { ease } from './runtime';
 import { handles, matched, shapePath, type Node, type Shape } from './shape';
@@ -72,7 +72,7 @@ function forget(p: Puppet) {
   // an arm with nothing left to reach for cannot be drawn
   const arm = p.parts.find((x) => lost(x.shape?.target));
   if (arm) return removePart(p, arm.id);
-  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.on)) delete x.on; }
+  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (lost(x.on)) delete x.on; }
   const lives = (target: string) => isGaze(target, 'x') || targets(all, target).length > 0;
   for (const x of p.poses) x.set = x.set.filter((s) => lives(s.target));
   for (const c of p.clips) c.tracks = c.tracks.filter((t) => lives(t.target));
@@ -82,6 +82,7 @@ const refer = (x: Part, to: (id: string) => string) => {
   if (x.cut) x.cut = to(x.cut);
   if (x.on) x.on = to(x.on);
   if (x.aim) x.aim.part = to(x.aim.part);
+  if (x.ik) x.ik.part = to(x.ik.part);
   if (x.shape?.target) x.shape.target = to(x.shape.target);
 };
 

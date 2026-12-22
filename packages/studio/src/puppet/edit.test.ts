@@ -26,9 +26,10 @@ it('any part can be removed, renamed, copied, or put in another and back, and th
   // under another name it is still the same character, in every state
   const looks = (p: Puppet) => {
     const d = compile(p);
-    return p.layers.flatMap((l) => l.states.map((s) => { const st = start(d, { state: s.name }); tick(d, st, 16); for (let i = 0; i < 12; i++) tick(d, st, 50); return markup(d, st, { id: 'x' }); })).join();
+    return p.layers.flatMap((l) => l.states.map((s) => { const st = start(d, { state: s.name }); tick(d, st, 16); for (let i = 0; i < 4; i++) tick(d, st, 90); return markup(d, st, { id: 'x' }); })).join();
   };
-  each('rename', ids, (p, id) => { const was = looks(p); expect(E.renamePart(p, id, 'some name')).toBe('some_name'); expect(E.partOf(p, id)).toBeUndefined(); expect(looks(p) === was, `${p.name}: ${id} changed`).toBe(true); });
+  const before = new Map(all().map((p) => [p.name, looks(p)]));
+  each('rename', ids, (p, id) => { const was = before.get(p.name); expect(E.renamePart(p, id, 'some name')).toBe('some_name'); expect(E.partOf(p, id)).toBeUndefined(); expect(looks(p) === was, `${p.name}: ${id} changed`).toBe(true); });
   each('duplicate', ids, (p, id) => { const n = p.parts.length, to = E.duplicatePart(p, id); expect(p.parts.length).toBe(n + 1 + E.under(p, id).length); expect(E.partOf(p, to)!.at[0]).toBe(E.partOf(p, id)!.at[0] + 12); });
   // a pin belongs to the shape it is on
   each('move', (p) => p.parts.filter((x) => !x.pin).map((x) => x.id), (p, id) => { E.movePart(p, id, {}, [5, 6]); expect(E.partOf(p, id)).toMatchObject({ at: [5, 6] }); expect(E.partOf(p, id)!.parent).toBeUndefined(); });
@@ -44,6 +45,44 @@ it('any clip, pose, state or input can go or be called something else, and nothi
   expect(E.renameIn(p, 'state', a, b)).toBe(a);      // taken
   expect(E.renameIn(p, 'state', a, '  ')).toBe(a);
   expect(E.freeName([{ name: 'wave' }, { name: 'wave2' }], 'wave')).toBe('wave3');
+});
+
+const ARM = `
+puppet Arm 400
+body rect 80 at=0,0
+  arm rect 20x80 at=-40,40 pivot=0,-30 twin=armR
+    fore rect 20x80 at=0,60 pivot=0,-30 ik=hand
+hand ellipse 20 at=-60,90 twin=handR
+clip wave 1000 loop
+  hand*.x=0@0,30@500,0@1000
+  hand*.y=0@0,-60@500,0@1000
+state idle play=wave
+`;
+it('two bones reach for a hand: in the same frame, without changing length, bent the way that was asked', () => {
+  const far = (text: string, ms: number) => {
+    const d = compile(read(text)), i = (id: string) => d.parts.findIndex((q) => q.id === id), on = (m: number[], x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+    return watch(d, {}, [ms], (st) => ['', 'R'].map((s) => {
+      const f = st.m[i(s ? 'armR-fore' : 'fore')], h = st.m[i(`hand${s}`)], tip = on(f, 0, 30), elbow = on(f, 0, -30), top = on(st.m[i(`arm${s}`)], 0, -30);
+      return { off: Math.hypot(tip[0] - h[4], tip[1] - h[5]), bones: [Math.hypot(elbow[0] - top[0], elbow[1] - top[1]), Math.hypot(tip[0] - elbow[0], tip[1] - elbow[1])], elbow: elbow[0] - top[0], gap: Math.hypot(h[4] - top[0], h[5] - top[1]) };
+    }))[0];
+  };
+  for (const ms of [16, 250, 480, 700]) {
+    const [l, r] = far(ARM, ms), [f] = far(ARM.replace('ik=hand', 'ik=hand,-1'), ms);
+    for (const a of [l, r, f]) { expect(a.off).toBeLessThan(0.01); expect(a.bones[0]).toBeCloseTo(60, 3); expect(a.bones[1]).toBeCloseTo(60, 3); }
+    expect(l.elbow).toBeCloseTo(-r.elbow, 1);      // the far side is its mirror image
+    expect(l.elbow).toBeGreaterThan(f.elbow);
+  }
+  // out of reach it points there, straight, and says so
+  const long = ARM.replace('hand ellipse 20 at=-60,90', 'hand ellipse 20 at=-60,170');
+  expect(far(long, 16)[0].off).toBeCloseTo(far(long, 16)[0].gap - 120, 1);
+  expect(review(read(long)).join()).toContain('too short to reach hand');
+  const says = (from: string, to: string) => parse(ARM.replace(from, to)).problems.map((x) => x.message).join();
+  expect(says('ik=hand', 'ik=hnd')).toContain('not a part');
+  expect(says('fore rect 20x80 at=0,60 pivot=0,-30', 'fore rect 20x80 at=0,60')).toContain('where the elbow or knee is');
+  expect(says('ik=hand', 'ik=arm')).toContain('cannot lead it');
+  expect(says('hand ellipse 20 at=-60,90 twin=handR', 'hand ellipse 20 at=-60,90 twin=handR ik=body')).toContain('two bones');
+  // a hand put on its own arm no longer leads it
+  const p = read(ARM); E.movePart(p, 'hand', { parent: 'fore' }); expect(E.partOf(p, 'fore')!.ik).toBeUndefined();
 });
 
 const PAIR = `

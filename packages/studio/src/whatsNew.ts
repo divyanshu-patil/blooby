@@ -51,7 +51,7 @@ export const RELEASES: Release[] = [
       {
         id: 'examples', surface: 'dashboard',
         title: 'Finished characters to take apart',
-        body: 'Examples in the sidebar holds Bram, Juno, Otis, Pip and Lotl, alive and watching your pointer. Open one and it becomes a copy in your projects: change anything.',
+        body: 'Examples in the sidebar holds eight, from bearded Bram to Volt the robot, alive and watching your pointer. Open one and it becomes a copy in your projects: change anything.',
       },
       {
         id: 'studio-look', surface: 'dashboard',
@@ -77,6 +77,11 @@ export const RELEASES: Release[] = [
         id: 'character-pins', surface: 'editor',
         title: 'Pin a beard, a cheek or a hat, and it stretches from there',
         body: 'In a character, choose Pin (N) and click a shape at the points you want hold of. A pin can stay on another part, so the sides of a beard keep to the head, or trail, swing and be animated on its own while the outline stretches after it. Bram’s beard is made this way.',
+      },
+      {
+        id: 'character-reach', surface: 'editor',
+        title: 'Arms that bend by themselves',
+        body: 'Give a lower arm or a shin the IK rule and say which hand or foot it reaches for. Move the hand and the elbow finds its place; Flip bend turns it the other way. Volt the robot in Examples has two of each.',
       },
       {
         id: 'character-deliver', surface: 'editor',

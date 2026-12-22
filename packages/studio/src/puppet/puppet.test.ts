@@ -301,3 +301,20 @@ it('ends where the story ends for someone who asked for less motion', () => {
   settle(d, st); expect(st.L[0].s).toBe(2); expect(st.m[0][5]).toBeCloseTo(100);
   set(d, st, 'poke', true); settle(d, st); expect(st.L[0].s).toBe(2);
 });
+
+it.each(CHARACTERS.map((c) => [c.id, c.text]))('%s stands in the same still picture each time, for someone who asked for less motion', (_, text) => {
+  const d = compile(read(text)), st = start(d, {}), seen: Record<string, number[][]> = {};
+  settle(d, st);
+  for (const q of [null, ...d.in.filter((x) => x.t === 't'), ...d.in.filter((x) => x.t === 't')]) {
+    if (q) { set(d, st, q.n, true); settle(d, st); }
+    const now = st.L.map((l) => l.s).join(), was = seen[now] ??= st.m.map((m) => [...m]), off = Math.max(...st.m.map((m, i) => Math.hypot(m[4] - was[i][4], m[5] - was[i][5])));
+    expect(st.blink).toBe(0); expect(off, `${now} after ${q?.n}`).toBeLessThan(0.5);
+  }
+});
+
+it('a pin held to a part drawn in front of it is in place from the first moment', () => {
+  const d = compile(read('puppet T 200\nskin rect 80\n  tip pin at=0,-40 on=bone\nbone rect 20 at=30,-30 z=3\npose off bone.x=12\nstate a pose=off\n'));
+  const st = start(d, {}), first = [...st.B[d.parts.findIndex((q) => q.id === 'skin')][0]];
+  for (let i = 0; i < 5; i++) tick(d, st, 16);
+  expect(st.B[d.parts.findIndex((q) => q.id === 'skin')][0]).toEqual(first);
+});

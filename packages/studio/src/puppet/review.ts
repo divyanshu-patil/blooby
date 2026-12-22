@@ -21,14 +21,19 @@ export function groupBox(d: Doc, st: St, i: number): number[] | null {
   return all.length ? [Math.min(...all.map((b) => b[0])), Math.min(...all.map((b) => b[1])), Math.max(...all.map((b) => b[2])), Math.max(...all.map((b) => b[3]))] : null;
 }
 
+/** px between the far end of two reaching bones and what they reach for */
+const gapOf = (st: St, [to, tx, ty, low, , , bx, by]: number[]) => { const T = st.m[to], m = st.m[low]; return Math.hypot(m[0] * bx / 2 + m[2] * by / 2 + m[4] - T[0] * tx - T[2] * ty - T[4], m[1] * bx / 2 + m[3] * by / 2 + m[5] - T[1] * tx - T[3] * ty - T[5]); };
+
 export function review(p: Puppet): string[] {
   const out: string[] = [], d = compile(p), states = p.layers.flatMap((l) => l.states.map((s) => ({ l, s })));
   for (const c of p.clips) {
     for (const t of c.tracks) {
       const a = t.keys[0], b = t.keys.at(-1);
       if (!a || !b) continue;
+      // what is not there when the loop comes round can be anywhere
+      const seen = c.tracks.find((x) => x.target === t.target && x.prop === 'o')?.keys, gone = !!seen && Number(seen[0]?.v) === 0 && Number(seen.at(-1)?.v) === 0;
       const round = t.prop === 'rot' ? 360 : t.target === 'turn' ? 4 : 0, back = a.v === b.v || (round && (Number(b.v) - Number(a.v)) % round === 0);
-      if (c.loop && (!back || b.t < c.ms || a.t > 0)) out.push(`clip ${c.name}: ${t.target}.${t.prop} starts at ${a.v} (${a.t}ms) and ends at ${b.v} (${b.t}ms of ${c.ms}), so the loop jumps. Begin and end on the same value.`);
+      if (c.loop && !gone && (!back || b.t < c.ms || a.t > 0)) out.push(`clip ${c.name}: ${t.target}.${t.prop} starts at ${a.v} (${a.t}ms) and ends at ${b.v} (${b.t}ms of ${c.ms}), so the loop jumps. Begin and end on the same value.`);
       if (b.t > c.ms) out.push(`clip ${c.name}: ${t.target}.${t.prop} has a key at ${b.t}ms, after the clip ends at ${c.ms}.`);
     }
     if (!states.some(({ s }) => s.play?.includes(c.name))) out.push(`clip ${c.name} is never played. Add play=${c.name} to a state.`);
@@ -38,10 +43,11 @@ export function review(p: Puppet): string[] {
   for (const i of p.inputs) if (i.name !== 'look' && i.name !== 'turn' && !p.layers.some((l) => l.moves.some((m) => m.when.some((w) => w.input === i.name))) && !p.parts.some((x) => x.drive?.some((q) => q.input.split('.')[0] === i.name) || x.show?.input === i.name)) out.push(`input ${i.name} does nothing yet: use it in on … ->, drive= or show=.`);
   if (!states.length && p.parts.length) out.push('there is no state, so nothing can change. Add: state idle');
   // now run it
-  const outside = new Map<number, [number, string]>(), seen = new Set<number>(), names = states.length ? states.map(({ s }) => s.name) : [undefined];
+  const outside = new Map<number, [number, string]>(), short = new Map<number, [number, string]>(), seen = new Set<number>(), names = states.length ? states.map(({ s }) => s.name) : [undefined];
   for (const state of names) {
     const times = Array.from({ length: 31 }, (_, i) => i * 60);
-    const film = watch(d, { state }, times, (st) => ({ m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)) }));
+    const film = watch(d, { state }, times, (st) => ({ m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q) => (q.ik ? gapOf(st, q.ik) : 0)) }));
+    film.forEach((f, k) => f.gap.forEach((g, i) => { if (g > 10 && g > (short.get(i)?.[0] ?? 0)) short.set(i, [Math.round(g), `${state ?? 'rest'} at ${times[k]}ms`]); }));
     film.forEach((f, k) => f.box.forEach((b, i) => {
       if (!b) return;
       seen.add(i);
@@ -51,6 +57,7 @@ export function review(p: Puppet): string[] {
     }));
     if (states.length && new Set(film.map((f) => f.m.join())).size < 3) out.push(`the state ${state} stands perfectly still. Give a part move=y,3,.4, or play a looping clip.`);
   }
+  for (const [i, [px, when]] of short) out.push(`${d.parts[i].id} is ${px}px too short to reach ${d.parts[d.parts[i].ik![0]].id} (${when}). Make its bones longer, or bring ${d.parts[d.parts[i].ik![0]].id} nearer.`);
   if (outside.size) out.push(`cut off by the edge of the ${d.w}x${d.h} canvas: ${[...outside].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([i, [px, when]]) => `${d.parts[i].id} by ${px}px (${when})`).join(', ')}.`);
   const never = d.parts.map((q, i) => ({ q, i })).filter(({ q, i }) => (q.d !== undefined || q.v) && !seen.has(i) && !q.show && !(q.p >= 0 && d.parts[q.p].show) && !q.drive?.some((x) => x[1] === 7));
   if (never.length) out.push(`never seen in any state: ${never.map(({ q }) => q.id).join(', ')}. A pose can show them: part.o=1.`);

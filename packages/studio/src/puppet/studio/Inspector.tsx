@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Icon, NumberField } from '../../ui/bits';
-import { BLENDS, getKey, names, NUMERIC, PROPS, readTest, RULES, setKey, type Clip, type Paint, type Part, type Puppet, type Value, POINTER } from '../doc';
+import { BLENDS, getKey, names, NUMERIC, ownHand, PROPS, readTest, RULES, setKey, type Clip, type Paint, type Part, type Puppet, type Value, POINTER } from '../doc';
 import { baseOf, freeId, freeName, partOf, renamePart, renameShape, stretchClip, writeKey } from '../edit';
 import { toPen } from '../import';
 import { POPULAR_FONTS } from '../../core/fonts';
@@ -199,6 +199,7 @@ function Rule({ part, k }: { part: Part; k: string }) {
     <button className="px-link" title="Another input, or another thing it moves" onClick={() => set((x) => { x.drive!.push({ input: 'look.y', prop: 'y', values: [-4, 4] }); })}>Another</button></>;
   if (k === 'blink') { const b = part.blink!; body = <div className="px-two"><Pick title="What a blink changes" value={b.prop} options={PROP_OPTIONS} onChange={(v) => put(`${v},${b.value}`)} /><Num label="To" title="What it is while shut" step={PROPS[b.prop]?.step ?? 0.01} value={b.value} onChange={(v) => put(`${b.prop},${v}`, 'v')} /></div>; }
   if (k === 'aim') body = <><Pick label="At" title="The part it points to" value={part.aim!.part} options={names(puppet).map((x) => x.id).filter((id) => id !== part.id)} onChange={(v) => put(`${v},${part.aim!.amount}`)} /><Num label="How much" title="1 points right at it, .5 halfway" min={0} max={1} step={0.05} value={part.aim!.amount} onChange={(v) => put(`${part.aim!.part},${v}`, 'a')} /></>;
+  if (k === 'ik') body = <div className="px-two"><Pick label="Reaches" title="The hand or foot it goes to. Move that, and the arm follows" value={part.ik!.part} options={names(puppet).map((x) => x.id).filter((id) => id !== part.id && id !== part.parent)} onChange={(v) => put(`${v},${part.ik!.side}`)} /><button className="btn tonal sm" title="Bend the elbow or knee the other way" onClick={() => put(`${part.ik!.part},${-part.ik!.side}`)}>Flip bend</button></div>;
   if (k === 'show') { const t = part.show!, q = puppet.inputs.find((i) => i.name === t.input); body = <TestRow inputs={puppet.inputs.filter((i) => i.type !== 'trigger' && i.type !== 'xy').map((i) => i.name)} test={t} type={q?.type} options={q?.type === 'choice' ? q.options : undefined} onChange={(v) => put(v)} />; }
   if (k === 'tap') body = <Pick label="Fires" title="The trigger that pressing it sets off" value={part.tap!} options={puppet.inputs.filter((i) => i.type === 'trigger').map((i) => i.name)} onChange={(v) => put(v)} />;
   if (k === 'grab') body = <Num label="Reach" title="px it can be pulled" min={5} max={300} value={part.grab!} onChange={(v) => put(String(v), 'v')} />;
@@ -216,18 +217,21 @@ export function TestRow({ inputs, test, type, options, onChange }: { inputs: str
 
 function RigPanel({ part }: { part: Part }) {
   const { puppet } = usePuppet(), has = Object.keys(RULES).filter((k) => getKey(part, k) !== null), other = names(puppet).map((x) => x.id).find((id) => id !== part.id);
+  // for an arm: something it could lead with, a hand or a foot sooner than anything else
+  const free = part.parent && !part.pin ? puppet.parts.filter((x) => !x.pin && x.id !== part.id && !ownHand(puppet, { ...part, ik: { part: x.id, side: 1 } })) : [], hand = (free.find((x) => /hand|foot|paw|wing/i.test(x.id)) ?? free[0])?.id;
   const add = (k: string) => edit((p) => {
     let v = RULES[k].first;
     // a rule about an input needs one to be about
     if (k === 'tap') { v = p.inputs.find((i) => i.type === 'trigger')?.name ?? 'poke'; if (!p.inputs.some((i) => i.name === v)) p.inputs.push({ name: v, type: 'trigger' }); }
     if (k === 'show') { const i = p.inputs.find((q) => q.type === 'boolean' || q.type === 'choice'); v = i ? (i.type === 'choice' ? `${i.name}=${i.options[0]}` : i.name) : 'awake'; if (!i) p.inputs.push({ name: 'awake', type: 'boolean', value: true }); }
     if (k === 'aim') v = other!;
+    if (k === 'ik') { v = hand!; const x = partOf(p, part.id)!, h = x.shape?.h ?? 80; x.pivot ??= [0, -Math.round(h / 2 - Math.min(h, x.shape?.w ?? 20) / 2) || -10]; }
     setKey(partOf(p, part.id)!, k, v);
   });
   return <>
     <div className="px-rules-list" data-tour="px-rules">{has.map((k) => <Rule key={k} part={part} k={k} />)}{!has.length && <p className="px-empty">No rules yet: it moves only with what it is attached to. Add one and press Live to feel it.</p>}</div>
     {part.shape && part.shape.kind !== 'hose' && <PinList part={part} />}
-    <Section title="Add a rule" id="addrule"><div className="px-addrules">{Object.entries(RULES).filter(([k]) => !has.includes(k) && (k !== 'aim' || other) && !(part.pin && ['blink', 'show', 'tap'].includes(k))).map(([k, r]) => <button key={k} title={r.help} onClick={() => add(k)}><i data-rule={k} /><b>{r.label}</b><span>{r.help}</span></button>)}</div></Section>
+    <Section title="Add a rule" id="addrule"><div className="px-addrules">{Object.entries(RULES).filter(([k]) => !has.includes(k) && (k !== 'aim' || other) && (k !== 'ik' || hand) && !(part.pin && ['blink', 'show', 'tap'].includes(k))).map(([k, r]) => <button key={k} title={r.help} onClick={() => add(k)}><i data-rule={k} /><b>{r.label}</b><span>{r.help}</span></button>)}</div></Section>
   </>;
 }
 

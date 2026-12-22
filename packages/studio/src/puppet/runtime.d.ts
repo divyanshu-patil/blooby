@@ -15,7 +15,7 @@ export interface DocPart {
   /** where its pins were put; for a pin, which of them it is and the way back from there; what holds it, and its place on that */
   pins?: number[][]; pin?: number[]; on?: number[];
   f?: number[]; l?: number[]; lw?: number; dash?: number[]; trim?: 1; cap?: string; blend?: string; mask?: number; cut?: number; st?: [number, string, string?];
-  look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; aim?: number[];
+  look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; ik?: number[]; aim?: number[];
   tap?: string; grab?: number; show?: [number, number, number];
 }
 export interface Pointer { follow: boolean; touch: boolean; sensitivity: number; amount: number; smooth?: number; near: number }

@@ -265,6 +265,15 @@ export function tick(d, st, dt) {
       const T = st.m[q.aim[0]], hx = T[4] - ex, hy = T[5] - ey, ux = M[0] * q.tip[0] + M[2] * q.tip[1], uy = M[1] * q.tip[0] + M[3] * q.tip[1];
       rot += ((Math.atan2(ux * hy - uy * hx, ux * hx + uy * hy) * 180) / Math.PI) * q.aim[1];
     }
+    // ponytail: the lengths are as drawn; an upper arm keyed longer with s or q reaches past the hand
+    // two bones that reach: this one turns so that the joint and the far end of the next work out, whatever the hand does
+    if (q.ik) {
+      const [to, tx, ty, low, ax1, ay1, bx1, by1, side] = q.ik, T = st.m[to], wx = T[0] * tx + T[2] * ty + T[4] - ex, wy = T[1] * tx + T[3] * ty + T[5] - ey, det = M[0] * M[3] - M[1] * M[2] || 1e-6;
+      const vx = (M[3] * wx - M[2] * wy) / det, vy = (M[0] * wy - M[1] * wx) / det, a = Math.hypot(ax1, ay1) || 1, b = Math.hypot(bx1, by1) || 1, far = Math.min(a + b, Math.max(Math.abs(a - b), Math.hypot(vx, vy))) || 1e-3;
+      const up = Math.atan2(vy, vx) - side * Math.acos(Math.min(1, Math.max(-1, (a * a + far * far - b * b) / (2 * a * far)))), len = Math.hypot(vx, vy) || 1;
+      rot = ((up - Math.atan2(ay1, ax1)) * 180) / Math.PI;
+      st.bend[low] = ((Math.atan2((vy / len) * far - a * Math.sin(up), (vx / len) * far - a * Math.cos(up)) - Math.atan2(by1, bx1)) * 180) / Math.PI - rot;
+    } else if (st.bend[i] !== null) rot = st.bend[i];
     if (q.swing) {
       // the far end trails on a spring; the turn is whatever gets there
       const a0 = (rot * Math.PI) / 180, c0 = Math.cos(a0), s0 = Math.sin(a0), vx = q.tip[0] * c0 - q.tip[1] * s0, vy = q.tip[0] * s0 + q.tip[1] * c0;
@@ -317,17 +326,23 @@ export function settle(d, st) {
     return l.from || layer.states[l.s].then >= 0 || layer.moves.some((m) => (!m.f || m.f.indexOf(l.s) >= 0) && m.to !== l.s && m.w.every((w) => w[0] < 0));
   };
   for (let t = 0; t < 12000 && (t < 800 || st.L.some(busy)); t += 33) tick(d, st, 33);
+  // always at the same moment of its loops, eyes open: one state is one picture, however often it is asked for
+  const t = st.t, was = st.L.map((l) => [l.at, l.hold]), next = st.blinkIn;
+  st.blinkT = -1; st.blinkIn = 1e9;
+  for (let n = 0; n < 60; n++) { st.t = 12000 - 33; for (const l of st.L) { l.at = 0; l.hold = true; } tick(d, st, 33); }
+  st.t = t; st.blinkIn = Math.max(next, 500);
+  for (let i = 0; i < was.length; i++) { st.L[i].at = was[i][0]; st.L[i].hold = was[i][1]; }
 }
 
 export function start(d, opts) {
   'worklet';
   const st = {
     t: 0, seed: (opts && opts.seed) || 1, inp: [], now: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
-    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
+    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
   };
   for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); if (i < 4) st.now.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
   for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null });
-  for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.B.push((d.parts[i].pins || []).map(() => [1, 0, 0, 1, 0, 0])); }
+  for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.bend.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.B.push((d.parts[i].pins || []).map(() => [1, 0, 0, 1, 0, 0])); }
   st.blinkIn = d.blink ? d.blink.every[0] * 1000 * 0.6 : 1e9;
   if (opts && opts.state) for (let i = 0; i < d.layers.length; i++) for (let j = 0; j < d.layers[i].states.length; j++) if (d.layers[i].states[j].n === opts.state) { st.L[i].s = j; st.L[i].hold = true; }
   if (opts && opts.inputs) for (const k in opts.inputs) set(d, st, k, opts.inputs[k], true);

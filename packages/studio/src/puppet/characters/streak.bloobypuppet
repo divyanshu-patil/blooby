@@ -1,0 +1,159 @@
+// A "30 day streak" coin with a fox on it: tossed in, lands, confetti; looks at the pointer; laughs on hover; a tap flips it.
+// No bg here: a background would count as part of the coin for hover.
+puppet Streak 640
+colors fur=#f58a3c dark=#7a3416 cream=#fff4e2 ink=#2b1a12 leaf=#3f7d58 deep=#2f6345 gold=#f6c453 edge=#c98a22 pink=#ff8fa0 sky=#7fc4d8
+
+shadow ellipse 210x22 at=0,206 fill=#1f2a24 o=.14
+confetti group
+  bitA rect 12x20 r=3 at=90,0 fill=gold o=0
+  bitB ellipse 14x14 at=86,30 fill=pink o=0
+  bitC rect 9x24 r=4 at=74,54 fill=leaf o=0
+  bitD rect 12x20 r=3 at=50,76 fill=sky o=0
+  bitE ellipse 13x13 at=16,88 fill=fur o=0
+  bitF rect 9x24 r=4 at=-20,88 fill=gold o=0
+  bitG rect 12x20 r=3 at=-54,72 fill=pink o=0
+  bitH ellipse 15x15 at=-76,48 fill=sky o=0
+  bitI rect 9x24 r=4 at=-88,20 fill=fur o=0
+  bitJ rect 12x20 r=3 at=-90,-6 fill=leaf o=0
+  bitK ellipse 14x14 at=-84,-34 fill=gold o=0
+  bitL rect 9x24 r=4 at=-70,-58 fill=sky o=0
+  bitM rect 12x20 r=3 at=-50,-76 fill=fur o=0
+  bitN ellipse 13x13 at=-26,-86 fill=pink o=0
+  bitO rect 9x24 r=4 at=-4,-90 fill=leaf o=0
+  bitP rect 12x20 r=3 at=20,-88 fill=gold o=0
+  bitQ ellipse 15x15 at=44,-78 fill=sky o=0
+  bitR rect 9x24 r=4 at=62,-64 fill=pink o=0
+  bitS rect 12x20 r=3 at=78,-44 fill=fur o=0
+  bitT ellipse 14x14 at=88,-20 fill=leaf o=0
+
+coin group at=0,10 pivot=0,170 tap=flip
+  edge5 ellipse 340x340 lift=-10 fill=edge
+  edge4 ellipse 340x340 lift=-6 fill=edge
+  edge3 ellipse 340x340 lift=-2 fill=edge
+  edge2 ellipse 340x340 lift=2 fill=edge
+  edge1 ellipse 340x340 lift=6 fill=edge
+  back group lift=-10 s=-1,1 show=turn.x>1
+    backRim ellipse 340x340 fill=gold
+    backField ellipse 296x296 fill=leaf
+    backRing ellipse 268x268 line=deep,5 dash=2,13
+    thirty text "30" 150 font="Baloo 2" weight=800 at=0,-28 fill=cream look=4,3
+    days text "DAYS" 56 font="Baloo 2" weight=800 gap=4 at=0,68 fill=gold look=4,3
+  front group lift=10 show=turn.x<1
+    rim ellipse 340x340 fill=gold
+    field ellipse 296x296 fill=leaf
+    ring ellipse 268x268 line=deep,5 dash=2,13
+    fox group at=0,14 pivot=0,30 lift=8 look=9,7,2 drive=hover,s,1,1.16
+      earL pen -36,52:6 -43,-6~2,26 -34,-60:10 14,-22~-22,-20 46,24:6 at=-54,-64 pivot=2,40 fill=fur look=-3,-2 swing=150,9,14 z=-1 twin=earR
+        darkL ellipse 74x48 at=-32,-62 rot=-24 fill=dark mask=^
+        inL pen -24,46:6 -28,2~1,17 -25,-34:7 5,-8~-14,-13 24,30:6 fill=cream
+      head pen 0,-74~56,0 94,-10~10,30 116,40:12 0,98~-44,0 -116,40:12 -94,-10~10,-30 fill=fur
+        mask pen -140,24 -62,2~30,0 0,38 62,2~30,0 140,24 140,130 -140,130 fill=cream mask=^ look=4,3
+      face group look=8,6
+        use dots y=-8 gap=100 size=24
+        use shut y=-8 gap=100 size=38 width=8
+        use grin y=60 w=70 h=42
+        nose ellipse 34x24 at=0,28 fill=ink look=5,4
+
+input flip trigger
+blink every=2.5..5
+
+pose laugh shut*.o=1 eye*.o=0
+pose flipped turn.x=2
+
+clip toss 900
+  turn.x=0@0,3@338/linear,-1@339/hold,3@788/linear,-1@789/hold,0@900/linear
+  coin.y=170@0,-132@450/out,0@900/in
+  coin.s=.15@0,1@400/out
+  coin.o=0@0,1@90
+  coin.q=1@0,1.05@700,1@900
+  shadow.s=.2@0,.5@450,1@900/in
+  shadow.o=0@0,.07@450,.14@900/in
+clip land 700
+  turn.x=0@0,.32@170/out,-.16@350,.06@520,0@700
+  coin.y=0@0,0@50,-52@190/out,0@360/in,-12@450/out,0@540/in
+  coin.q=1@0,.84@50/out,1.06@190,.93@390,1@540
+  shadow.s=1@0,1@50,.8@190,1@360
+clip chuckle 640 loop
+  fox.y=0@0,-5@160/out,0@320/in,-5@480/out,0@640/in
+  fox.rot=0@0,-3@160,0@320,3@480,0@640
+clip float 2800 loop
+  coin.y=0@0,-6@1400,0@2800
+clip over 620
+  turn.x=0@0,-.12@90/out,2.16@400/io,2@620/out
+  coin.y=0@0,6@90/out,-34@280/out,0@460/in,0@620
+  coin.q=1@0,.94@90,1.05@280,.93@480,1@620
+clip return 620
+  turn.x=0@0,.12@90/out,-2.16@400/io,-2@620/out
+  coin.y=0@0,6@90/out,-34@280/out,0@460/in,0@620
+  coin.q=1@0,.94@90,1.05@280,.93@480,1@620
+clip burst 1900
+  bit*.o=0@0,1@30,1@1450,0@1850
+  bit*.s=.5@0,1.5@200/out,1.5@1850
+  bitA+bitC+bitF+bitI+bitL+bitO+bitR.sy=1@0,.2@260,1@480,.25@740,1@1020,.2@1300,1@1600
+  bitD+bitG+bitJ+bitM+bitP+bitS.sy=1@0,.3@180,1@420,.2@700,1@960,.25@1240,1@1550
+  bitA.x=0@0,176@430/out,196@1850
+  bitA.y=0@0,-60@430/out,90@1850/in
+  bitA.rot=0@0,320@1850/out
+  bitB.x=0@0,120@400/out,134@1850
+  bitB.y=0@0,10@400/out,130@1850/in
+  bitC.x=0@0,150@480/out,164@1850
+  bitC.y=0@0,40@480/out,150@1850/in
+  bitC.rot=0@0,-280@1850/out
+  bitD.x=0@0,110@420/out,122@1850
+  bitD.y=0@0,90@420/out,170@1850/in
+  bitD.rot=0@0,240@1850/out
+  bitE.x=0@0,60@380/out,68@1850
+  bitE.y=0@0,120@380/out,180@1850/in
+  bitF.x=0@0,-50@440/out,-58@1850
+  bitF.y=0@0,110@440/out,175@1850/in
+  bitF.rot=0@0,360@1850/out
+  bitG.x=0@0,-110@400/out,-124@1850
+  bitG.y=0@0,80@400/out,170@1850/in
+  bitG.rot=0@0,-310@1850/out
+  bitH.x=0@0,-140@470/out,-152@1850
+  bitH.y=0@0,44@470/out,150@1850/in
+  bitI.x=0@0,-168@420/out,-186@1850
+  bitI.y=0@0,0@420/out,130@1850/in
+  bitI.rot=0@0,260@1850/out
+  bitJ.x=0@0,-128@460/out,-142@1850
+  bitJ.y=0@0,-50@460/out,90@1850/in
+  bitJ.rot=0@0,-380@1850/out
+  bitK.x=0@0,-190@440/out,-206@1850
+  bitK.y=0@0,-90@440/out,60@1850/in
+  bitL.x=0@0,-140@480/out,-156@1850
+  bitL.y=0@0,-130@480/out,30@1850/in
+  bitL.rot=0@0,300@1850/out
+  bitM.x=0@0,-120@420/out,-136@1850
+  bitM.y=0@0,-190@420/out,-40@1850/in
+  bitM.rot=0@0,-260@1850/out
+  bitN.x=0@0,-60@500/out,-72@1850
+  bitN.y=0@0,-160@500/out,-10@1850/in
+  bitO.x=0@0,-14@460/out,-20@1850
+  bitO.y=0@0,-200@460/out,-60@1850/in
+  bitO.rot=0@0,340@1850/out
+  bitP.x=0@0,40@430/out,50@1850
+  bitP.y=0@0,-155@430/out,-5@1850/in
+  bitP.rot=0@0,-300@1850/out
+  bitQ.x=0@0,84@480/out,98@1850
+  bitQ.y=0@0,-190@480/out,-30@1850/in
+  bitR.x=0@0,130@440/out,146@1850
+  bitR.y=0@0,-140@440/out,10@1850/in
+  bitR.rot=0@0,280@1850/out
+  bitS.x=0@0,190@470/out,208@1850
+  bitS.y=0@0,-130@470/out,40@1850/in
+  bitS.rot=0@0,-340@1850/out
+  bitT.x=0@0,140@400/out,156@1850
+  bitT.y=0@0,-80@400/out,70@1850/in
+
+state intro pose=laugh play=toss then=landed
+state landed pose=laugh play=land,burst,chuckle for=1900 then=front mix=0
+state front play=float mix=200
+state giggle pose=laugh play=float,chuckle mix=140
+state toBack pose=laugh play=over then=back mix=0
+state back pose=flipped play=float mix=0
+state toFront pose=flipped,laugh play=return then=front mix=0
+on flip in landed -> toBack mix=160
+on flip in front|giggle -> toBack
+on flip in back -> toFront
+on hover in front -> giggle
+on !hover in giggle -> front

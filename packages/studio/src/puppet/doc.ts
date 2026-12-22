@@ -27,6 +27,8 @@ export interface Part {
   // the rules
   look?: [number, number, number?]; lag?: [number, number, number?]; swing?: [number, number, number?, number?];
   move?: Move[]; limit?: Limit[]; drive?: Drive[]; blink?: { prop: string; value: number }; aim?: { part: string; amount: number };
+  /** this bone and the one it is on reach for that part, bent at the joint between them */
+  ik?: { part: string; side: 1 | -1 };
   tap?: string; grab?: number; twin?: string; show?: Test;
   /** not drawn: a point of the outline it is on, which goes where this goes. `on` holds it to another part instead */
   pin?: true; on?: string;
@@ -96,6 +98,7 @@ export const RULES: Record<string, { label: string; usage: string; help: string;
   drive: { label: 'Drive', usage: 'input,prop,from,to…;…', help: 'an input moves it: from its lowest to its highest, through these values', first: 'look.x,rot,-4,4' },
   blink: { label: 'Blink', usage: 'value  or  prop,value', help: 'what a blink does to it: .06 shuts it, y,40 drops a lid', first: '.06' },
   aim: { label: 'Aim', usage: 'part[,amount]', help: 'turns to point at another part', first: '' },
+  ik: { label: 'IK', usage: 'part[,-1]', help: 'a forearm or a shin: it and the bone it is on reach for that part, bent at the joint between them. Its pivot is that joint, near one end; the other end reaches. -1 bends the other way', first: '' },
   show: { label: 'Show', usage: 'condition', help: 'only there while this is true: show=hat=cap, show=awake', first: 'awake' },
   tap: { label: 'Tap', usage: 'trigger', help: 'pressing it fires this trigger', first: 'poke' },
   grab: { label: 'Grab', usage: 'px', help: 'can be dragged this far, and springs back', first: '40' },
@@ -215,6 +218,7 @@ export function setKey(p: Part, k: string, v: string | null): void {
     case 'drive': p.drive = each(v, ([input, prop, ...vals]) => { if (vals.length < 2) throw new Bad('drive needs input,prop,from,to'); return { input, prop: propName(prop), values: vals.map((x) => num(x, k)) }; }); break;
     case 'blink': { const b = v.split(','); p.blink = b.length > 1 ? { prop: propName(b[0]), value: num(b[1], k) } : { prop: 'sy', value: num(b[0], k) }; break; }
     case 'aim': { const [part, amount] = v.split(','); p.aim = { part, amount: amount ? num(amount, k) : 1 }; break; }
+    case 'ik': { const [part, side] = v.split(','); p.ik = { part, side: side && num(side, k) < 0 ? -1 : 1 }; break; }
     case 'show': p.show = readTest(v); break;
     case 'mask': case 'cut': case 'tap': case 'twin': case 'on': p[k] = v; break;
   }
@@ -405,6 +409,9 @@ export function twinId(root: Part, id: string): string {
   return root.id.slice(0, -1) === root.twin!.slice(0, -1) && id.endsWith(a) ? id.slice(0, -1) + b : `${root.twin}-${id}`;
 }
 
+/** an arm told to reach for something that hangs from it */
+export const ownHand = (p: Puppet, x: Part) => { const hand = p.parts.find((y) => y.id === x.ik?.part); return !!hand && !!x.parent && (hand.id === x.parent || isUnder(p, hand, x.parent)); };
+
 /** What is written properly but means nothing: names that are not there. */
 function check(p: Puppet, where: Map<string, number>): Problem[] {
   const out: Problem[] = [], ids = names(p), all = ids.map((x) => x.id), at = (id: string) => where.get(id) ?? 0;
@@ -416,6 +423,13 @@ function check(p: Puppet, where: Map<string, number>): Problem[] {
     if (x.on && !x.pin) say(at(x.id), `${x.id}: on= is for a pin`, `${x.id} pin at=x,y on=${x.on}`);
     if (x.on && (!all.includes(x.on) || x.on === x.parent || x.on === x.id)) say(at(x.id), `${x.id}: on=${x.on} is not another part`, x.on === x.parent ? 'Leave on= out and it goes with the part it is on.' : near(x.on, all));
     if (x.aim && !all.includes(x.aim.part)) say(at(x.id), `${x.id}: aim=${x.aim.part} is not a part`, near(x.aim.part, all));
+    if (x.ik) {
+      const up = p.parts.find((y) => y.id === x.parent);
+      if (!all.includes(x.ik.part)) say(at(x.id), `${x.id}: ik=${x.ik.part} is not a part`, near(x.ik.part, all));
+      else if (!up || up.pin || x.pin) say(at(x.id), `${x.id}: ik needs two bones`, 'Put it two spaces deeper, under the upper arm or the thigh.');
+      else if (!x.pivot) say(at(x.id), `${x.id}: ik needs to know where the elbow or knee is`, `Give ${x.id} a pivot near the end where it meets ${up.id}: pivot=0,-${Math.round((x.shape?.h ?? 80) / 2 - 10)}`);
+      else if (ownHand(p, x)) say(at(x.id), `${x.id}: ${x.ik.part} hangs from this arm, so it cannot lead it`, `Put ${x.ik.part} beside ${up.id}, not under it.`);
+    }
     if (x.shape?.kind === 'hose' && !all.includes(x.shape.target ?? '')) say(at(x.id), `${x.id}: a hose needs reach=part`, near(x.shape.target ?? '', all));
     if (x.show && !inputs.includes(x.show.input)) say(at(x.id), `${x.id}: there is no input "${x.show.input}"`, near(x.show.input, inputs));
     if (x.tap && !inputs.includes(x.tap)) say(at(x.id), `${x.id}: there is no input "${x.tap}"`, `Add a line: input ${x.tap} trigger`);
@@ -485,6 +499,7 @@ export function getKey(p: Part, k: string): string | null {
     case 'drive': return p.drive!.map((m) => list([m.input, m.prop, ...m.values])).join(';');
     case 'blink': return p.blink!.prop === 'sy' ? n2(p.blink!.value) : list([p.blink!.prop, p.blink!.value]);
     case 'aim': return list([p.aim!.part, p.aim!.amount === 1 ? undefined : p.aim!.amount]);
+    case 'ik': return list([p.ik!.part, p.ik!.side < 0 ? -1 : undefined]);
     case 'show': return writeTestText(p.show!);
     case 'hidden': return v ? 'true' : null;
     default: return Array.isArray(v) ? list(v as number[]) : typeof v === 'number' ? n2(v) : String(v);
