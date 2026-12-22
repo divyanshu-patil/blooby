@@ -191,6 +191,7 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   is not 60 per instance), the invalidation channel and `utils/sharedState.ts` (MCP state). The MCP throttle stays in memory.
 
 ## Sharing (Open Graph)
+- The site's own card is `apps/web/public/og.png` (`node scripts/launch-film/render.mjs card <out.png>`, after its `build.mjs`).
 - `/og/card.png` and `/og/projects/:id.png` (api `routes/og.routes.ts` + `services/og.service.ts`)
   render a 1200×630 card with the SAME renderer as the stage (`sceneAt` → `sceneToSvg` → resvg),
   cropped to `sceneBounds` rather than the composition or the mascot is a dot. PUBLIC projects only —
