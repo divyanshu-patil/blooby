@@ -1,0 +1,72 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { activeTimeline, compOf, type Project } from '@blooby/studio/engine';
+
+const n = (v: number) => String(Math.round(v * 100) / 100);
+const value = (v: unknown) => (typeof v === 'number' ? n(v) : typeof v === 'string' ? (v.length > 24 ? `${v.slice(0, 21)}…` : v) : v && typeof v === 'object' && 'r' in v
+  ? `#${['r', 'g', 'b'].map((c) => Math.round((v as Record<string, number>)[c]).toString(16).padStart(2, '0')).join('')}` : JSON.stringify(v));
+
+/** The project as an agent wants to read it: every id it needs for the next call, one line each. */
+export function describeProject(p: Project): { summary: string; text: string } {
+  const tl = activeTimeline(p), c = compOf(p);
+  const layers = Object.values(p.rig.nodes).sort((a, b) => b.zIndex - a.zIndex).map((l) => {
+    const o = l.surface.flatOffset;
+    const where = l.surface.mapped ? `yaw ${n(l.surface.yaw)} pitch ${n(l.surface.pitch)}${l.eye ? ` distance ${n(l.eye.distanceFromCenter)}` : ''}` : `x ${n(o?.x ?? 0)} y ${n(o?.y ?? 0)}`;
+    return `  ${l.id}${l.name !== l.id ? ` “${l.name}”` : ''} ${l.kind}${l.parentId ? ` on ${l.parentId}` : ''}, ${where}, ${n(l.size.x)}×${n(l.size.y)}, ${value(l.color)}${l.visible ? '' : ', hidden'}`;
+  });
+  let at = 0;
+  const clips = tl.blocks.map((b) => { const start = at; at += b.durationMs; return `  ${b.name} (${b.id}) ${Math.round(start)}–${Math.round(at)}ms`; });
+  const tracks = tl.tracks.map((t) => {
+    const keys = t.keyframes.slice(0, 10).map((k) => `${Math.round(k.time)}:${value(k.value)}`).join(' ');
+    return `  ${t.nodeId} ${t.property}  ${keys}${t.keyframes.length > 10 ? ` … ${t.keyframes.length} keys` : ''}`;
+  });
+  const machine = p.stateMachine, name = (id: string) => p.timelines.find((t) => t.id === id)?.name ?? 'any state';
+  const rules = (machine?.transitions ?? []).map((t) => `  ${name(t.from)} → ${name(t.to)} when ${t.conditions.map((x) => `${x.input} ${x.operator} ${x.value}`).join(` ${t.logic ?? 'AND'} `)}`);
+  const block = (title: string, rows: string[], most = 60) => (rows.length ? `${title}\n${rows.slice(0, most).join('\n')}\n${rows.length > most ? `  … and ${rows.length - most} more (blooby call <file> timeline_get)\n` : ''}` : '');
+  return {
+    summary: `${p.name} · ${c.width}×${c.height} · ${p.fps}fps`,
+    text: [
+      block('States (* is the one shown below)', p.timelines.map((t) => `  ${t.id === tl.id ? '*' : ' '} ${t.name} ${Math.round(t.timelineDurationMs)}ms${t.loop ? ' loop' : ''}`)),
+      block('Layers, front to back', layers),
+      block('Clips', clips),
+      block('Keyframes, ms:value', tracks),
+      block('Motion', [...tl.modifiers.map((m) => `  ${m.kind} on ${m.nodeId}`), ...(tl.emitters ?? []).map((e) => `  particles ${e.name}`)]),
+      block('Inputs', (machine?.inputs ?? []).map((i) => `  ${i.name} ${i.type}${i.type === 'Event' ? '' : ` = ${i.value}`}`)),
+      block('Rules', rules),
+    ].join(''),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// into the app
+
+/** The nearest package.json above a file, if there is one. */
+export function appOf(file: string): { dir: string; deps: Record<string, string> } | null {
+  for (let dir = dirname(file); ; dir = dirname(dir)) {
+    const path = join(dir, 'package.json');
+    if (existsSync(path)) {
+      try { const p = JSON.parse(readFileSync(path, 'utf8')); return { dir, deps: { ...p.devDependencies, ...p.dependencies } }; } catch { return null; }
+    }
+    if (dir === dirname(dir)) return null;
+  }
+}
+
+/** What is left to do in the app after an export: the packages it lacks, and the lines that show it. */
+export function nextSteps(format: string, file: string): string[] {
+  const app = appOf(file), native = !!app?.deps['react-native'], react = native || !!app?.deps.react;
+  const install = (...names: string[]) => {
+    const lacks = names.filter((x) => !app?.deps[x]);
+    return lacks.length ? [`install in the app: ${app?.deps.expo ? 'npx expo install' : 'npm install'} ${lacks.join(' ')}`] : [];
+  };
+  const src = `./${(app ? relative(app.dir, file) : file).replaceAll('\\', '/')}`;
+  switch (format) {
+    case 'lottie': return native
+      ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]
+      : [...install('lottie-web'), "lottie.loadAnimation({ container, path: '<url of the file>', loop: true, autoplay: true })"];
+    case 'dotlottie': return native
+      ? ['for React Native use --format react-native: it writes the component and its state machine setup too']
+      : [...install(react ? '@lottiefiles/dotlottie-react' : '@lottiefiles/dotlottie-web'), react ? '<DotLottieReact src="<url of the file>" autoplay stateMachineId="…" />   (the id is in the State panel; blooby call <file> editor_get_state shows it)' : "new DotLottie({ canvas, src: '<url of the file>', autoplay: true })"];
+    case 'react-native': return [...install('@lottiefiles/dotlottie-react-native'), "metro.config.js: config.resolver.assetExts.push('lottie')", 'README.md beside the component has a usage example; set inputs, never play()'];
+    default: return [];
+  }
+}

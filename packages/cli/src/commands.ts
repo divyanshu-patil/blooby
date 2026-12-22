@@ -1,0 +1,308 @@
+import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join, resolve } from 'node:path';
+import { text } from 'node:stream/consumers';
+import { parseArgs } from 'node:util';
+import type { Capability, EntityRef } from '@blooby/studio/engine';
+import { FORMATS } from './names';
+import type { OpenFile } from './studio';
+
+/** What a command did. Printed as one JSON object with --json, else as short text. */
+interface Result {
+  summary: string;
+  /** the text form, when it is more than the summary */
+  text?: string;
+  result?: unknown;
+  files?: string[];
+  warnings?: string[];
+  next?: string[];
+  /** the command keeps running (preview, mcp) */
+  stay?: boolean;
+}
+
+const OPTIONS = {
+  json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
+  output: { type: 'string', short: 'o' }, format: { type: 'string' }, state: { type: 'string' }, preset: { type: 'string' }, name: { type: 'string' },
+  force: { type: 'boolean' }, strict: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
+  at: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, times: { type: 'string' }, frames: { type: 'string' }, columns: { type: 'string' },
+  width: { type: 'string' }, background: { type: 'string' }, root: { type: 'string' }, 'agents-md': { type: 'boolean' },
+} as const;
+type Flags = ReturnType<typeof parse>['values'];
+const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
+
+const USAGE = `blooby — design, animate and export mascots on this computer. No account, no network.
+
+  blooby new <file> [--preset <name>]           create a project
+  blooby find <words>                           search capabilities, presets, properties, effects
+  blooby help <capability>                      its arguments and an example
+  blooby help craft|properties|effects|easing   the guides
+  blooby call <file> <capability> '<json>'      run one capability
+  blooby batch <file> <calls.json>              run many as one step ("-" reads stdin)
+  blooby state <file>                           the project as short text
+  blooby render <file> --at 420 -o frame.png    one frame
+  blooby sheet <file> -o sheet.png              several moments in one picture
+  blooby critique <file> "<how it should feel>" review notes
+  blooby export <file> --format <f> -o <path>   ${FORMATS.join(' ')}
+  blooby mcp [file]                             a local MCP server over stdio (--root <folder>)
+  blooby init                                   put the skill in this repo, print the MCP setup
+  blooby doctor                                 check this computer
+
+Any command: --json for one JSON object, --state <name> to work on another state.
+call, batch: --dry-run.  sheet: --frames --from --to --times 0,200,400 --columns --width.
+export: --strict fails if anything is dropped; --at, --from, --to, --background.
+A project is a .blooby.json file, the same one the editor opens. Undo is git.
+`;
+
+class Usage extends Error { constructor(message: string, readonly field: string, readonly suggestion: string) { super(message); } }
+const need = (v: string | undefined, field: string, usage: string) => {
+  if (v === undefined || v === '') throw new Usage(`Missing ${field}.`, field, usage);
+  return v;
+};
+const number = (f: Flags, k: 'at' | 'from' | 'to' | 'frames' | 'columns' | 'width') => {
+  if (f[k] === undefined) return undefined;
+  const n = Number(f[k]);
+  if (f[k]!.trim() === '' || !Number.isFinite(n)) throw new Usage(`--${k} must be a number, not "${f[k]}".`, k, `--${k} 420`);
+  return n;
+};
+const defined = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+/** JSON given in the command, in a file, or on stdin as `-`. */
+async function json(arg: string, field: string): Promise<unknown> {
+  const inline = /^\s*[[{]/.test(arg);
+  const raw = inline ? arg : arg === '-' ? await text(process.stdin) : await readFile(resolve(arg), 'utf8').catch(() => {
+    throw new Usage(`There is no file ${resolve(arg)}.`, field, 'Give JSON, a path to a JSON file, or - for stdin.');
+  });
+  try { return JSON.parse(raw); } catch (e) { throw new Usage(`${field} is not valid JSON: ${(e as Error).message}`, field, 'Quote the whole object in single quotes, with double quotes inside, or put it in a file.'); }
+}
+
+/** Where a picture made only to be looked at goes, when nobody said. */
+const lookPath = (o: OpenFile, what: string) => join(tmpdir(), 'blooby', `${basename(o.path).replace(/(\.blooby)?\.json$/, '')}-${what}.png`);
+
+const line = (s: string, n = 110) => { const one = s.split('\n').find((l) => l.trim())?.trim() ?? ''; return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
+
+/** A call that works, for a capability whose docs carry no example of their own. */
+function exampleOf(c: Capability): Record<string, unknown> {
+  if (c.examples?.[0]) return c.examples[0];
+  const s = c.inputSchema as { properties: Record<string, { type?: string | string[]; enum?: string[]; anyOf?: unknown[] }>; required?: string[] };
+  const known: Record<string, unknown> = { nodeId: 'body', property: 'flatOffset.y', value: -40, atMs: 400, easing: 'easeOut', color: '#ff8800', fill: '#ff8800', preset: 'Hello Wave', name: 'Happy' };
+  const guess = (k: string) => {
+    const p = s.properties[k] ?? {}, t = Array.isArray(p.type) ? p.type[0] : p.type;
+    return p.enum ? p.enum[0] : k in known ? known[k] : t === 'number' ? 0 : t === 'boolean' ? true : t === 'array' ? [] : t === 'object' ? {} : '…';
+  };
+  return Object.fromEntries((s.required ?? []).map((k) => [k, guess(k)]));
+}
+
+type Command = (args: string[], f: Flags) => Promise<Result>;
+
+const COMMANDS: Record<string, Command> = {
+  async new([file], f) {
+    const { createProject } = await import('./studio');
+    const o = await createProject(need(file, 'file', 'blooby new mascot.blooby.json'), defined({ preset: f.preset, name: f.name, force: f.force }));
+    return { summary: `Created ${o.path}`, files: [o.path], next: [`blooby state ${file}`, `blooby sheet ${file}`] };
+  },
+
+  async find(words) {
+    const q = need(words.join(' '), 'words', 'blooby find "bouncy entrance"');
+    const { EditorSession, defaultProject } = await import('@blooby/studio/engine');
+    const s = await EditorSession.open(defaultProject());
+    const r = (await s.invoke('search', { query: q, scope: ['capabilities', 'presets', 'properties', 'effects', 'easings'] })).result as {
+      capabilities: { id: string; summary: string }[]; presets: { name: string; tagline?: string; durationMs: number; tags: string[] }[];
+      properties: { property: string; help: string }[]; effects: { effect?: string; modifier?: string; help?: string; via: string }[]; easings: string[];
+    };
+    const block = (title: string, rows: string[]) => (rows.length ? `${title}\n${rows.map((x) => `  ${x}`).join('\n')}\n` : '');
+    const body = [
+      block('Presets (blooby new <file> --preset "<name>", or call add_preset_to_timeline)', r.presets.map((p) => `${p.name} — ${line(p.tagline ?? p.tags.slice(0, 6).join(', '), 80)} (${(p.durationMs / 1000).toFixed(1)}s)`)),
+      block('Capabilities (blooby help <name>)', r.capabilities.slice(0, 10).map((c) => `${c.id} — ${line(c.summary)}`)),
+      block('Properties', r.properties.slice(0, 10).map((p) => `${p.property} — ${line(p.help, 90)}`)),
+      block('Effects', r.effects.map((e) => `${e.effect ?? e.modifier} — ${line(e.help ?? 'layer effect', 90)} (${e.via})`)),
+      block('Easing', r.easings),
+    ].join('');
+    return { summary: body ? `Found for “${q}”` : `Nothing found for “${q}”. Try one plain word: jump, wave, blink, text.`, text: body, result: r };
+  },
+
+  async help([id], _f) {
+    if (!id) return { summary: USAGE.trimEnd() };
+    const { capability, findCapabilities, guide } = await import('@blooby/studio/engine');
+    // the workflow guide is written for the MCP tools; here the skill and the usage say it
+    const topic = id === 'workflow' ? undefined : guide(id);
+    if (topic) return { summary: topic, result: topic };
+    const c = capability(id);
+    if (!c) {
+      const near = findCapabilities({ query: id.replace(/[_-]/g, ' ') }).slice(0, 5).map((x) => x.id);
+      throw new Usage(`There is no capability "${id}".`, 'capability', near.length ? `Closest: ${near.join(', ')}.` : 'blooby find <words> searches them.');
+    }
+    const example = `blooby call mascot.blooby.json ${c.id} '${JSON.stringify(exampleOf(c))}'`;
+    const s = c.inputSchema as { properties: Record<string, { type?: unknown; enum?: string[]; description?: string }>; required?: string[] };
+    const args = Object.entries(s.properties).filter(([k]) => !['requestId', 'expectedRevision', 'dryRun'].includes(k))
+      .map(([k, v]) => `  ${k}${s.required?.includes(k) ? '' : '?'}  ${v.enum ? v.enum.join(' | ') : [v.type, v.description].filter(Boolean).join(' — ')}`);
+    return {
+      summary: `${c.id} — ${c.mutates ? 'changes the project' : 'read-only'}`,
+      text: `${c.description.split('\n\nArguments:')[0]}\n\n${args.length ? `Arguments\n${args.join('\n')}\n` : 'No arguments.\n'}\nExample\n  ${example}\n`,
+      result: { id: c.id, description: c.description, inputSchema: c.inputSchema, example },
+    };
+  },
+
+  async call([file, id, args], f) {
+    const usage = `blooby call mascot.blooby.json add_keyframe '{"nodeId":"body","property":"flatOffset.y","atMs":400,"value":-40}'`;
+    need(file, 'file', usage); need(id, 'capability', usage);
+    const given = (args === undefined ? {} : await json(args, 'arguments')) as Record<string, unknown>;
+    return edit(file, f, id, { ...given, ...(f['dry-run'] ? { dryRun: true } : {}) });
+  },
+
+  async batch([file, calls], f) {
+    const usage = 'blooby batch mascot.blooby.json calls.json, where calls.json is [{ "capability": "add_keyframe", "args": { … } }, …]';
+    need(file, 'file', usage);
+    const given = await json(need(calls, 'calls', usage), 'calls');
+    return edit(file, f, 'batch_execute', { ...(Array.isArray(given) ? { calls: given } : given as object), ...(f['dry-run'] ? { dryRun: true } : {}) });
+  },
+
+  async state([file], f) {
+    const { o } = await open(file, f, 'blooby state mascot.blooby.json');
+    const { describeProject } = await import('./describe');
+    const d = describeProject(o.session.project);
+    return { summary: d.summary, text: d.text, result: (await o.session.invoke('editor_get_state', { level: 'full' })).result };
+  },
+
+  async render([file], f) {
+    const { o, studio } = await open(file, f, 'blooby render mascot.blooby.json --at 420 -o frame.png');
+    const at = number(f, 'at') ?? 0;
+    const made = await studio.exportTo(o, 'png', f.output ?? lookPath(o, `${at}ms`), { atMs: at, width: number(f, 'width') ?? 720, background: clear(f.background ?? '#ffffff') });
+    return { summary: `Frame at ${(at / 1000).toFixed(2)}s`, files: made.files };
+  },
+
+  async sheet([file], f) {
+    const { o, studio } = await open(file, f, 'blooby sheet mascot.blooby.json -o sheet.png');
+    await studio.loadFonts(o.session.project);
+    const { renderSequence } = await import('@blooby/studio/engine');
+    const r = await renderSequence(o.session, defined({
+      fromMs: number(f, 'from'), toMs: number(f, 'to'), frames: number(f, 'frames'), columns: number(f, 'columns'),
+      times: f.times?.split(',').map(Number).filter(Number.isFinite), quality: 'medium',
+    }), studio.png);
+    const path = resolve(f.output ?? lookPath(o, 'sheet'));
+    await studio.writeWhole(path, r.png);
+    return { summary: `${r.times.length} moments: ${r.times.join(', ')} ms`, files: [path], result: { times: r.times, columns: r.columns, durationMs: r.durationMs } };
+  },
+
+  async critique([file, ...feel], f) {
+    const usage = 'blooby critique mascot.blooby.json "a happy bounce that settles softly"';
+    const { o } = await open(file, f, usage);
+    const { notes } = (await o.session.invoke('critique', { request: need(feel.join(' '), 'request', usage) })).result as { notes: string[] };
+    return { summary: notes.length ? `${notes.length} thing(s) to fix` : 'Nothing to fix. Look at it too: blooby sheet.', text: notes.map((n) => `- ${n}`).join('\n'), result: { notes } };
+  },
+
+  async export([file], f) {
+    const usage = `blooby export mascot.blooby.json --format lottie -o assets/mascot.json   (${FORMATS.join(', ')})`;
+    const format = need(f.format, 'format', usage);
+    if (!FORMATS.includes(format)) throw new Usage(`There is no format "${format}".`, 'format', usage);
+    const { o } = await open(file, f, usage);
+    const { makeFile } = await import('./formats');
+    const made = await makeFile(o, format, f.output, defined({ atMs: number(f, 'at'), fromMs: number(f, 'from'), toMs: number(f, 'to'), width: number(f, 'width'), background: clear(f.background) }), f.strict);
+    const { nextSteps } = await import('./describe');
+    return { summary: `Exported ${format}`, files: made.files, warnings: made.warnings, result: made.info, next: nextSteps(format, made.files[0]) };
+  },
+
+  async mcp([file], f) {
+    const { serve } = await import('./mcp');
+    await serve(f.root ?? process.cwd(), file);
+    return { summary: '', stay: true };
+  },
+
+  async init(_args, f) {
+    const { init, MCP_LINES } = await import('./setup');
+    const { files, warnings } = await init(process.cwd(), { force: f.force, agentsMd: f['agents-md'] });
+    return { summary: files.length ? 'The Blooby skill is in this repo' : 'The Blooby skill was already in this repo', text: `To use it as an MCP server as well (optional):\n${MCP_LINES.map((l) => `  ${l}`).join('\n')}`, files, warnings, result: { mcp: MCP_LINES } };
+  },
+
+  async doctor() {
+    const { doctor } = await import('./setup');
+    const checks = await doctor(process.cwd());
+    const bad = checks.filter((c) => c.required && !c.ok);
+    const text = checks.map((c) => `${c.ok ? 'ok     ' : c.required ? 'BROKEN ' : 'missing'} ${c.name.padEnd(7)} ${c.detail}`).join('\n');
+    if (bad.length) throw Object.assign(new Error(`Not ready: ${bad.map((c) => `${c.name} (${c.detail})`).join('; ')}`), { code: 'NOT_READY', details: { checks } });
+    return { summary: 'Ready', text, result: { checks } };
+  },
+};
+/** "transparent" is how a person says no background */
+const clear = (b: string | undefined) => (b === 'transparent' || b === 'none' ? undefined : b);
+
+async function open(file: string | undefined, f: Flags, usage: string) {
+  const studio = await import('./studio');
+  const o = await studio.openProject(need(file, 'file', usage));
+  if (f.state) await studio.showState(o, f.state);
+  return { o, studio };
+}
+
+/** One capability on a file: run it, and save if it changed anything. */
+async function edit(file: string, f: Flags, id: string, args: Record<string, unknown>): Promise<Result> {
+  const studio = await import('./studio');
+  const { capability } = await import('@blooby/studio/engine');
+  const o = await studio.openProject(file);
+  const was = o.session.project.activeTimelineId;
+  if (f.state) await studio.showState(o, f.state);
+  const before = o.session.revision;
+  const r = await o.session.invoke(id, args);
+  const edited = o.session.revision !== before;
+  // --state chose where the edit goes, not which state the file opens on
+  if (edited && f.state && o.session.project.timelines.some((t) => t.id === was)) await o.session.invoke('editor_set_active_timeline', { id: was });
+  const saved = edited && await studio.saveProject(o);
+  const reading = !capability(id)?.mutates;
+  const { summary, warnings, result, created, deleted, changed } = r;
+  // keys and tracks are counted, not listed: a preset makes hundreds, and state shows them properly
+  const names = (l: EntityRef[]) => {
+    const small = ['keyframe', 'track'], big = l.filter((e) => !small.includes(e.type));
+    return [...big.slice(0, 12).map((e) => `${e.type} ${e.id}`), ...small.flatMap((k) => { const n = l.filter((e) => e.type === k).length; return n ? [`${n} ${k}${n > 1 ? 's' : ''}`] : []; })].join(', ');
+  };
+  return {
+    summary: r.dryRun ? `Would: ${summary} (dry run, nothing saved)` : summary,
+    ...(reading ? { text: typeof result === 'string' ? result : JSON.stringify(result) } : {
+      text: [created.length && `created: ${names(created)}`, deleted.length && `deleted: ${names(deleted)}`, changed.length && `changed: ${changed.slice(0, 12).join(', ')}${changed.length > 12 ? ` and ${changed.length - 12} more` : ''}`].filter(Boolean).join('\n'),
+    }),
+    result: reading ? result : { created, deleted, changed, ...(result !== undefined ? { result } : {}) },
+    warnings, files: saved ? [o.path] : [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+
+/** The engine's hints name its MCP tools; here those are commands. */
+const asCommands = (v: unknown) => (typeof v !== 'string' ? v : v
+  .replace(/guide_get \{ topic: "(\w+)" \}/g, 'blooby help $1').replace(/capability_get \{ id: "(\w+)" \}/g, 'blooby help $1').replace(/capability_get\b/g, 'blooby help <capability>')
+  .replace(/(capabilities|preset)_search( \{[^}]*\})?/g, 'blooby find <words>').replace(/\b(timeline_get|editor_get_state|inspector_get|layer_find)\b/g, 'blooby call <file> $1'));
+
+const list = (title: string, rows: string[] | undefined) => (rows?.length ? rows.map((r) => `${title}${r}\n`).join('') : '');
+
+export async function run(argv: string[]): Promise<{ code: number; stdout: string; stderr: string; stay?: boolean }> {
+  let asJson = argv.includes('--json');
+  try {
+    const { values: f, positionals } = (() => {
+      try { return parse(argv); } catch (e) { throw new Usage((e as Error).message.split('. ')[0], 'option', 'blooby --help lists them. A value that starts with "-" is written --flag=-1.'); }
+    })();
+    asJson = !!f.json;
+    if (f.version) return { code: 0, stdout: `${VERSION}\n`, stderr: '' };
+    const [name, ...rest] = positionals;
+    if (!name) return { code: f.help ? 0 : 1, stdout: f.help ? USAGE : '', stderr: f.help ? '' : USAGE };
+    const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
+    if (!command) throw new Usage(`There is no command "${name}".`, 'command', 'blooby --help lists them. Capabilities run through blooby call <file> <capability>.');
+    if (f.help) return { code: 0, stdout: USAGE, stderr: '' };
+    const r = await command(rest, f);
+    if (r.stay && !r.summary) return { code: 0, stdout: '', stderr: '', stay: true };
+    if (asJson) return { code: 0, stdout: `${JSON.stringify({ ok: true, summary: r.summary, files: r.files ?? [], warnings: r.warnings ?? [], ...(r.result !== undefined ? { result: r.result } : {}), ...(r.next ? { next: r.next } : {}) })}\n`, stderr: '', stay: r.stay };
+    return {
+      code: 0, stay: r.stay,
+      stdout: `${r.summary}\n${r.text ? `${r.text.trimEnd()}\n` : ''}${list('wrote ', r.files)}${list('next: ', r.next)}`,
+      stderr: list('warning: ', r.warnings),
+    };
+  } catch (e) {
+    const x = e as Error & { code?: string; details?: Record<string, unknown> };
+    // an engine refusal carries its own code and details; a bad command line is USAGE; the rest is a bug
+    const { warnings, files, ...details } = e instanceof Usage ? { field: e.field, suggestion: e.suggestion } as Record<string, unknown> : x.details ?? {};
+    const known = e instanceof Usage || x.details !== undefined;
+    const error: Record<string, unknown> = { code: e instanceof Usage ? 'USAGE' : known ? x.code : 'INTERNAL', message: x.message, ...details, ...defined({ suggestion: asCommands(details.suggestion) }) };
+    if (asJson) return { code: 1, stdout: `${JSON.stringify({ ok: false, summary: x.message, files: files ?? [], warnings: warnings ?? [], error })}\n`, stderr: '' };
+    return { code: 1, stdout: '', stderr: `${list('warning: ', warnings as string[])}error ${error.code}: ${x.message}\n${error.suggestion ? `try: ${error.suggestion}\n` : ''}${details.failedIndex !== undefined ? `call ${Number(details.failedIndex) + 1} of the batch (${details.failedCapability}) failed; nothing was saved\n` : ''}${known ? '' : `${x.stack}\n`}${list('wrote ', files as string[])}` };
+  }
+}
+
+declare const __VERSION__: string;
+/* the build writes it in; under the tests there is no build */
+export const VERSION = typeof __VERSION__ === 'string' ? __VERSION__ : '0.0.0-dev';

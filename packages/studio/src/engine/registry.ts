@@ -103,6 +103,7 @@ function typeFor(tool: string, name: string, hint: string): JsonSchema {
   if (COLOR_ARGS.has(name)) return { anyOf: [{ type: 'string', description: '#rrggbb' }, { type: 'array', items: { type: 'number' }, minItems: 3, maxItems: 4, description: '[r,g,b] 0-255' }] };
   if (hint.trim().startsWith('[') || ARRAY_ARGS.has(name)) return { type: 'array' };
   if (hint.trim().startsWith('{') || OBJECT_ARGS.has(name)) return { type: 'object' };
+  if (name === 'default') return { description: 'the value it starts with: true or false, a number, or a word' };
   if (name === 'value') return { description: 'a number for numeric properties; a colour, a word or a path for the rest' };
   if (name === 'block') return { anyOf: [{ type: 'string' }, { type: 'number' }], description: 'clip id, name, or 0-based index' };
   if (name === 'to') return { anyOf: [{ type: 'string' }, { type: 'number' }] };

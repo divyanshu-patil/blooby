@@ -4,6 +4,7 @@
 // the studio and its deps are bundled, because pnpm doesn't hoist them next to apps/api.
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
+import { raw } from '@blooby/studio/raw-plugin';
 
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 
@@ -17,14 +18,5 @@ await build({
   external: Object.keys(pkg.dependencies).filter((d) => d !== '@blooby/studio'),
   // CommonJS deps bundled into ESM still call require()
   banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
-  plugins: [{
-    name: 'raw',
-    setup(b) {
-      b.onResolve({ filter: /\?raw$/ }, async (a) => {
-        const r = await b.resolve(a.path.slice(0, -4), { resolveDir: a.resolveDir, kind: a.kind });
-        return { path: r.path, namespace: 'raw' };
-      });
-      b.onLoad({ filter: /.*/, namespace: 'raw' }, async (a) => ({ contents: await readFile(a.path, 'utf8'), loader: 'text' }));
-    },
-  }],
+  plugins: [raw],
 });

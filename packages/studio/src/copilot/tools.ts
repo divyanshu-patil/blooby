@@ -311,7 +311,7 @@ const numeric = (v: unknown) => { const p = resolveProp(v); return !!p && PROPS[
 const badProp = (v: unknown) => {
   const words = String(v).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1);
   const all = NUMERIC_PROPS.filter((x) => PROPS[x].on === 'node');
-  const near = all.map((x) => ({ x, n: words.filter((w) => x.toLowerCase().includes(w)).length - (PROPS[x].group ? 0.5 : 0) }))
+  const near = all.filter((x) => PROPS[x].group !== 'char' || words.includes('char')).map((x) => ({ x, n: words.filter((w) => x.toLowerCase().includes(w)).length }))
     .filter((r) => r.n > 0).sort((a, b) => b.n - a.n).slice(0, 6).map((r) => r.x);
   return `"${String(v)}" is not an animatable property. ${near.length ? `Closest: ${near.join(', ')}` : `Use one of: ${all.filter((x) => !PROPS[x].group).join(', ')}`}`;
 };
