@@ -49,11 +49,6 @@ It is [on npm](https://www.npmjs.com/package/@divyanshu-patil/blooby) and needs 
 
 ### The same character, by two agents
 
-<p align="center">
-  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, almost the same, made from the same picture and brief. Both turn their heads to the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 44,562 tokens written, 1.67 dollars, 9 minutes; with Blooby 48,126 tokens written, 2.47 dollars, 9 minutes." />
-</p>
-<p align="center"><sub>The third round, recorded in the browser as the agents left them.</sub></p>
-
 We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app, the same
 [picture](docs/agent-test/reference.png) and the same brief: a red panda that follows the pointer, hops and waves when clicked, and falls asleep.
 One of them was also told to use Blooby. We have done that three times, and this is all three:
@@ -68,6 +63,11 @@ One of them was also told to use Blooby. We have done that three times, and this
 | Round 2, with the picture | 55,668 · **$2.08** | **46,855** · $2.37 | 16% fewer, 14% dearer |
 | Round 3, with a better picture | **44,562 · $1.67** | 48,126 · $2.47 | 8% more, 48% dearer |
 | All three | 174,189 · **$6.68** | **137,830** · $7.16 | 21% fewer, 7% dearer |
+
+<p align="center">
+  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, almost the same, made from the same picture and brief. Both turn their heads to the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 44,562 tokens written, 1.67 dollars, 9 minutes; with Blooby 48,126 tokens written, 2.47 dollars, 9 minutes." />
+</p>
+<p align="center"><sub>The two from round 3, recorded in the browser as the agents left them. It is the one round where Blooby wrote more.</sub></p>
 
 With Blooby an agent writes about the same amount every time, and reads more: the skill, the help, and its own pictures. Without it, it depends
 on the day. So do not pick Blooby to save tokens on one character. Pick it for what you have afterwards: one text file of 157 lines instead of

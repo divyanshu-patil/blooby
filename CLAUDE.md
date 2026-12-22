@@ -155,6 +155,7 @@ Drawing and file exports are shared with the API in `packages/studio/src/engine/
 `packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
 `references/motion.md` there is what we know about animating a character; add to it when you learn something.
 The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
+The launch film, with its sound, is `scripts/launch-film/make.sh`; `film.ts` there is the picture at any second.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
 
 ### Landing page (`apps/web/src/features/landing/`)
