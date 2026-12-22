@@ -6,12 +6,12 @@ import { makeCurveLayer, makeTextLayer, nextName, writeValue } from './layers';
 import { bakeHandles, curveFromPath, curveToPath, type Curve, type CurvePoint } from './curve';
 import { onFonts } from './fonts';
 import {
-  addMascot as addMascotIn, copyLayers as copyLayersIn, pasteLayers as pasteLayersIn, LAYERS_MARK, type LayerClip, duplicateLayer as duplicateLayerIn, groupLayers as groupLayersIn, removeLayer, reorderLayer as reorderLayerIn,
+  startLayers, addMascot as addMascotIn, copyLayers as copyLayersIn, pasteLayers as pasteLayersIn, LAYERS_MARK, type LayerClip, duplicateLayer as duplicateLayerIn, groupLayers as groupLayersIn, removeLayer, reorderLayer as reorderLayerIn,
   saveMascotTemplate as saveMascotTemplateIn, applyScaleAsBase as applyScaleAsBaseIn, setRole as setRoleIn, moveInto as moveIntoIn, showLayerIn as showLayerInIn, ownLayer, pinLimb as pinLimbIn, curveToHose as curveToHoseIn, pinLimbPoint as pinLimbPointIn, setFaceRole as setFaceRoleIn,
   setAppearance as setAppearanceIn, setAttachment as setAttachmentIn, setMorph, topZ, ungroupLayer as ungroupLayerIn,
   type AppearanceRange, type AttachMode, type ReorderTo,
 } from './layers';
-import { baseRig, faceOf, laneOf, laneOfMascot, makeFace, mascotOf, type MascotKind } from './mascot';
+import { faceOf, laneOf, laneOfMascot, makeFace, mascotOf, type MascotKind } from './mascot';
 import { applyEyeAction as applyEyeActionIn, applySquish as applySquishIn } from './squish';
 import { applyPose as applyPoseIn } from './poses';
 import { presetTargets } from './defaults';
@@ -1168,7 +1168,7 @@ export const useEditor = create<Editor>((set, get) => ({
     const base = name?.trim() || `Timeline ${project.timelines.length + 1}`;
     const tl = makeTimeline(uniqueName(base, project.timelines.map((t) => t.name)));
     // a new timeline starts with the base mascot only; copyLayers brings every layer along
-    tl.rig = opts?.copyLayers ? structuredClone(project.rig) : baseRig(project.rig);
+    startLayers(project, tl, !!opts?.copyLayers);
     get().commit((p) => { p.timelines.push(tl); switchTimeline(p, tl.id); });
     // the same reset switching to an existing timeline does. Without it a clip and an
     // emitter from the OLD timeline stayed selected, so the clip inspector described

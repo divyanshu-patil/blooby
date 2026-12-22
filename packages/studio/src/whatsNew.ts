@@ -38,6 +38,18 @@ const step = (element: string, title: string, description: string): DriveStep =>
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.22',
+    date: '22 December 2026',
+    title: 'New states keep what you drew',
+    items: [
+      {
+        id: 'state-copy-keeps-layers', surface: 'editor',
+        title: 'A state the AI adds starts with every layer you can see',
+        body: 'Ask the copilot or a connected AI app for a “Happy” state and it now begins as a true copy of the one you are on. Before, a mouth, a hat or a hand you had added was missing from the new state until you switched it back on in Layers.',
+      },
+    ],
+  },
+  {
     version: '2026.12.04',
     date: '4 December 2026',
     title: 'A front door for blooby',

@@ -18,6 +18,7 @@ export { sceneBounds, unionBounds, type Bounds } from './ui/Mascot';
 export { bakeLottie, type BakeResult } from './export/lottie';
 export { buildDotLottie } from './export/dotlottie';
 export { buildRuntimePack } from './export/runtime';
+export { buildLive, type LiveOptions } from './export/live';
 export { allPresets, searchPresets, presetData, presetTags } from './copilot/agent';
 export { ANIMATION_CRAFT } from './copilot/craft';
 export { TOOL_DOCS } from './copilot/tools';

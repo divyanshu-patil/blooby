@@ -30,8 +30,8 @@ const own = (id: string, title: string, description: string, properties: Args, r
 const LOCAL = [
   own('project_open', 'Open a project file', 'Opens a .blooby.json file; every other tool then works on it. Also how to pick the file up again after it changed on disk. path is relative to the folder this server was started in.', { path: str }, ['path']),
   own('project_create', 'Create a project file', 'Creates a .blooby.json file holding the default mascot at rest, or a finished animation when preset names one, and opens it.', { path: str, preset: str, name: str }, ['path'], true),
-  own('export', 'Export to a file', 'Writes the open project to path: lottie, dotlottie (every state and the state machine), react-native (a component and its files, in a folder), png, svg. Returns the files, what the format could not carry, and what is left to do in the app.',
-    { format: { type: 'string', enum: FORMATS }, path: str, atMs: num, fromMs: num, toMs: num, width: num, background: str, strict: bool }, ['format', 'path']),
+  own('export', 'Export to a file', 'Writes the open project to path. lottie: the state shown. dotlottie: every state and the state machine. react-native: that with its component, in a folder. live: one component the app owns, whose head, eyes and mood move at runtime — for a mascot that follows a finger or live data (target react-native or react; poses { "Happy": 1200 } picks the moment of a state that is its mood). mp4, webm, gif: fps, scale, background ("transparent" is webm only). png, svg: atMs. Returns the files, what the format could not carry, and what is left to do in the app.',
+    { format: { type: 'string', enum: FORMATS }, path: str, atMs: num, fromMs: num, toMs: num, width: num, background: str, fps: num, scale: num, target: { type: 'string', enum: ['react-native', 'react'] }, poses: { type: 'object', additionalProperties: num }, strict: bool }, ['format', 'path']),
 ];
 
 /** The shared guides name the cloud's tools; the local ones that do the same are called this.
@@ -94,7 +94,7 @@ const HANDLERS: Record<string, (l: Local, a: Args) => Promise<Out>> = {
     const o = opened(l);
     const { path, format, strict, ...rest } = a;
     const made = await makeFile(o, String(format), inside(l.root, path), rest, strict === true);
-    return { summary: `Exported ${format}`, data: { files: made.files, ...made.info, next: nextSteps(String(format), made.files[0]) }, warnings: made.warnings };
+    return { summary: `Exported ${format}`, data: { files: made.files, ...made.info, next: nextSteps(String(format), made.files[0], made.info) }, warnings: made.warnings };
   },
 };
 

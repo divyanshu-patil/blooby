@@ -463,7 +463,7 @@ export function signedArea(pts: Vec2[]): number {
 
 /** `b`'s points, wound the same way as `a`'s and rotated into their best alignment. */
 const alignCache = new Map<string, Vec2[]>();
-function aligned(a: string, b: string, n: number): { pa: Vec2[]; pb: Vec2[] } | null {
+export function aligned(a: string, b: string, n: number): { pa: Vec2[]; pb: Vec2[] } | null {
   const pa = flattenPath(a, n), raw = flattenPath(b, n);
   if (!pa.length || !raw.length) return null;
   const key = `${n}|${a} ${b}`;

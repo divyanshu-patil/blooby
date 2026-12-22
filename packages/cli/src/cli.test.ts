@@ -6,6 +6,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { run } from './commands';
 import { FORMATS } from './names';
 import { openProject, png, saveProject } from './studio';
+import { VIDEO } from './video';
 
 let dir = '';
 const at = (name: string) => join(dir, name);
@@ -33,7 +34,7 @@ it('creates, edits, looks at, reviews and exports a mascot', async () => {
   expect((await go('render', at('a'))).files[0].startsWith(tmpdir())).toBe(true);
   expect((await go('critique', at('a'), 'it', 'should', 'blink')).result.notes.join()).toContain('a blink');
 
-  for (const format of FORMATS.filter((f) => ['lottie', 'dotlottie', 'react-native', 'png', 'svg'].includes(f))) {
+  for (const format of FORMATS.filter((f) => !VIDEO.includes(f))) {
     const e = await go('export', at('a'), '--format', format, '-o', at(`out/${format}/`));
     expect(e.ok, `${format}: ${e.summary}`).toBe(true);
     expect(e.files.length).toBe(format === 'react-native' ? 4 : 1);

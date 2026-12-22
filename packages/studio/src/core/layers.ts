@@ -10,10 +10,10 @@ import { hoseInputOf, storedPin } from './limb';
 import { activeTimeline, emptyRig } from './types';
 import { MORPH_MODES, type MorphMode } from './easing';
 import { blockAt, blockStarts, relayoutBlocks } from './timeline';
-import { faceOf, instantiateTemplate, laneOf, laneOfMascot, makeMascot, mascotOf, mascotsOf, nextMascotName, partOf, roleOf, type MascotKind } from './mascot';
+import { baseRig, faceOf, instantiateTemplate, laneOf, laneOfMascot, makeMascot, mascotOf, mascotsOf, nextMascotName, partOf, roleOf, type MascotKind } from './mascot';
 import { curveToPath, type CurvePoint } from './curve';
 import { TEXT_DEFAULTS } from './text';
-import type { Appearance, Block, ColorStop, CurveType, EasingCurve, Emitter, KeyValue, MascotTemplate, Modifier, Preset, Project, Rig, RigNode, ShapeKind, SvgAsset, TextStyle, Track, Transition, Vec2 } from './types';
+import type { Appearance, Block, ColorStop, CurveType, EasingCurve, Emitter, KeyValue, MascotTemplate, Modifier, Preset, Project, Rig, RigNode, ShapeKind, SvgAsset, TextStyle, Timeline, Track, Transition, Vec2 } from './types';
 
 /**
  * Everything you can do TO a layer, as plain functions on a project.
@@ -721,6 +721,17 @@ export function ownLayer(p: Project, id: string): void {
   n.ranged = true;
   const tl = activeTimeline(p);
   if (!(tl.appearances ?? []).some((a) => a.nodeId === id)) (tl.appearances ??= []).push({ id: uid('ap'), nodeId: id });
+}
+
+/**
+ * What a new state starts from: a copy of the active state's layers, or the base mascot alone.
+ * Not its animation — but the whole-state ranges its layers are owned through come along, or a
+ * layer copied into the new state would be in it and never on screen.
+ */
+export function startLayers(p: Project, tl: Timeline, copy: boolean): void {
+  tl.rig = copy ? structuredClone(p.rig) : baseRig(p.rig);
+  const whole = copy ? (activeTimeline(p).appearances ?? []).filter((a) => !a.blockId && a.startMs === undefined && a.endMs === undefined) : [];
+  if (whole.length) tl.appearances = whole.map((a) => ({ ...a, id: uid('ap') }));
 }
 
 // ---------------------------------------------------------------------------

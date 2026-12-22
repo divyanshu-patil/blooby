@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
@@ -26,11 +27,12 @@ const OPTIONS = {
   force: { type: 'boolean' }, strict: { type: 'boolean' }, 'dry-run': { type: 'boolean' },
   at: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, times: { type: 'string' }, frames: { type: 'string' }, columns: { type: 'string' },
   width: { type: 'string' }, background: { type: 'string' }, root: { type: 'string' }, 'agents-md': { type: 'boolean' },
+  fps: { type: 'string' }, scale: { type: 'string' }, target: { type: 'string' }, pose: { type: 'string', multiple: true }, port: { type: 'string' },
 } as const;
 type Flags = ReturnType<typeof parse>['values'];
 const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
 
-const USAGE = `blooby — design, animate and export mascots on this computer. No account, no network.
+const USAGE = `blooby — design, animate and export mascots on this computer. No account needed.
 
   blooby new <file> [--preset <name>]           create a project
   blooby find <words>                           search capabilities, presets, properties, effects
@@ -43,6 +45,7 @@ const USAGE = `blooby — design, animate and export mascots on this computer. N
   blooby sheet <file> -o sheet.png              several moments in one picture
   blooby critique <file> "<how it should feel>" review notes
   blooby export <file> --format <f> -o <path>   ${FORMATS.join(' ')}
+  blooby preview <file>                         a page that plays it and follows the file (--port)
   blooby mcp [file]                             a local MCP server over stdio (--root <folder>)
   blooby init                                   put the skill in this repo, print the MCP setup
   blooby doctor                                 check this computer
@@ -50,6 +53,9 @@ const USAGE = `blooby — design, animate and export mascots on this computer. N
 Any command: --json for one JSON object, --state <name> to work on another state.
 call, batch: --dry-run.  sheet: --frames --from --to --times 0,200,400 --columns --width.
 export: --strict fails if anything is dropped; --at, --from, --to, --background.
+  mp4, webm, gif: --fps 60 --scale 2; --background transparent is webm only. Needs ffmpeg.
+  live (a component you own: head, eyes and mood move at runtime): --target react-native|react,
+  --pose Happy=1200 picks the moment of a state that is its mood.
 A project is a .blooby.json file, the same one the editor opens. Undo is git.
 `;
 
@@ -58,7 +64,7 @@ const need = (v: string | undefined, field: string, usage: string) => {
   if (v === undefined || v === '') throw new Usage(`Missing ${field}.`, field, usage);
   return v;
 };
-const number = (f: Flags, k: 'at' | 'from' | 'to' | 'frames' | 'columns' | 'width') => {
+const number = (f: Flags, k: 'at' | 'from' | 'to' | 'frames' | 'columns' | 'width' | 'fps' | 'scale' | 'port') => {
   if (f[k] === undefined) return undefined;
   const n = Number(f[k]);
   if (f[k]!.trim() === '' || !Number.isFinite(n)) throw new Usage(`--${k} must be a number, not "${f[k]}".`, k, `--${k} 420`);
@@ -75,8 +81,13 @@ async function json(arg: string, field: string): Promise<unknown> {
   try { return JSON.parse(raw); } catch (e) { throw new Usage(`${field} is not valid JSON: ${(e as Error).message}`, field, 'Quote the whole object in single quotes, with double quotes inside, or put it in a file.'); }
 }
 
-/** Where a picture made only to be looked at goes, when nobody said. */
-const lookPath = (o: OpenFile, what: string) => join(tmpdir(), 'blooby', `${basename(o.path).replace(/(\.blooby)?\.json$/, '')}-${what}.png`);
+/** Where a picture made only to be looked at goes, when nobody said: inside the app, where an agent may read, and out of git. */
+async function lookPath(near: string, what: string) {
+  const { appOf } = await import('./describe');
+  const app = appOf(near), modules = app && join(app.dir, 'node_modules');
+  return join(modules && existsSync(modules) ? join(modules, '.cache') : tmpdir(), 'blooby', `${what}.png`);
+}
+const lookAt = (o: OpenFile, what: string) => lookPath(o.path, `${basename(o.path).replace(/(\.blooby)?\.json$/, '')}-${what}`);
 
 const line = (s: string, n = 110) => { const one = s.split('\n').find((l) => l.trim())?.trim() ?? ''; return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
@@ -84,7 +95,7 @@ const line = (s: string, n = 110) => { const one = s.split('\n').find((l) => l.t
 function exampleOf(c: Capability): Record<string, unknown> {
   if (c.examples?.[0]) return c.examples[0];
   const s = c.inputSchema as { properties: Record<string, { type?: string | string[]; enum?: string[]; anyOf?: unknown[] }>; required?: string[] };
-  const known: Record<string, unknown> = { nodeId: 'body', property: 'flatOffset.y', value: -40, atMs: 400, easing: 'easeOut', color: '#ff8800', fill: '#ff8800', preset: 'Hello Wave', name: 'Happy' };
+  const known: Record<string, unknown> = { nodeId: 'body', property: 'flatOffset.y', value: -40, atMs: 400, easing: 'easeOut', color: '#ff8800', fill: '#ff8800', text: 'Hello', preset: 'Hello Wave', name: 'Happy' };
   const guess = (k: string) => {
     const p = s.properties[k] ?? {}, t = Array.isArray(p.type) ? p.type[0] : p.type;
     return p.enum ? p.enum[0] : k in known ? known[k] : t === 'number' ? 0 : t === 'boolean' ? true : t === 'array' ? [] : t === 'object' ? {} : '…';
@@ -166,7 +177,7 @@ const COMMANDS: Record<string, Command> = {
   async render([file], f) {
     const { o, studio } = await open(file, f, 'blooby render mascot.blooby.json --at 420 -o frame.png');
     const at = number(f, 'at') ?? 0;
-    const made = await studio.exportTo(o, 'png', f.output ?? lookPath(o, `${at}ms`), { atMs: at, width: number(f, 'width') ?? 720, background: clear(f.background ?? '#ffffff') });
+    const made = await studio.exportTo(o, 'png', f.output ?? await lookAt(o, `${at}ms`), { atMs: at, width: number(f, 'width') ?? 720, background: clear(f.background ?? '#ffffff') });
     return { summary: `Frame at ${(at / 1000).toFixed(2)}s`, files: made.files };
   },
 
@@ -178,7 +189,7 @@ const COMMANDS: Record<string, Command> = {
       fromMs: number(f, 'from'), toMs: number(f, 'to'), frames: number(f, 'frames'), columns: number(f, 'columns'),
       times: f.times?.split(',').map(Number).filter(Number.isFinite), quality: 'medium',
     }), studio.png);
-    const path = resolve(f.output ?? lookPath(o, 'sheet'));
+    const path = resolve(f.output ?? await lookAt(o, 'sheet'));
     await studio.writeWhole(path, r.png);
     return { summary: `${r.times.length} moments: ${r.times.join(', ')} ms`, files: [path], result: { times: r.times, columns: r.columns, durationMs: r.durationMs } };
   },
@@ -196,9 +207,15 @@ const COMMANDS: Record<string, Command> = {
     if (!FORMATS.includes(format)) throw new Usage(`There is no format "${format}".`, 'format', usage);
     const { o } = await open(file, f, usage);
     const { makeFile } = await import('./formats');
-    const made = await makeFile(o, format, f.output, defined({ atMs: number(f, 'at'), fromMs: number(f, 'from'), toMs: number(f, 'to'), width: number(f, 'width'), background: clear(f.background) }), f.strict);
+    const made = await makeFile(o, format, f.output, defined({ atMs: number(f, 'at'), fromMs: number(f, 'from'), toMs: number(f, 'to'), width: number(f, 'width'), fps: number(f, 'fps'), scale: number(f, 'scale'), target: f.target, poses: posesOf(f.pose), background: ['mp4', 'webm', 'gif'].includes(format) ? f.background : clear(f.background) }), f.strict);
     const { nextSteps } = await import('./describe');
-    return { summary: `Exported ${format}`, files: made.files, warnings: made.warnings, result: made.info, next: nextSteps(format, made.files[0]) };
+    return { summary: `Exported ${format}`, files: made.files, warnings: made.warnings, result: made.info, next: nextSteps(format, made.files[0], made.info) };
+  },
+
+  async preview([file], f) {
+    const { preview } = await import('./preview');
+    const { url } = await preview(need(file, 'file', 'blooby preview mascot.blooby.json'), f.state, number(f, 'port'));
+    return { summary: url, text: 'Open it in a browser. It redraws when the file changes. This keeps running: Ctrl-C stops it.', result: { url }, stay: true };
   },
 
   async mcp([file], f) {
@@ -223,6 +240,13 @@ const COMMANDS: Record<string, Command> = {
   },
 };
 /** "transparent" is how a person says no background */
+/** --pose Happy=1200 --pose Sad=400 */
+const posesOf = (list?: string[]) => list && Object.fromEntries(list.map((x) => {
+  const [, name, ms] = /^(.+)=(\d+(?:\.\d+)?)$/.exec(x) ?? [];
+  if (!name) throw new Usage(`--pose takes a state and a time, not "${x}".`, 'pose', '--pose Happy=1200');
+  return [name, Number(ms)];
+}));
+
 const clear = (b: string | undefined) => (b === 'transparent' || b === 'none' ? undefined : b);
 
 async function open(file: string | undefined, f: Flags, usage: string) {

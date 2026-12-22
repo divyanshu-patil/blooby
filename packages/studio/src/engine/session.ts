@@ -355,7 +355,7 @@ const timelineAsCall = (p: Project): ToolCall => ({
 
 /** Point a validation message at the read that fixes it. */
 function hintFor(problem: string): string {
-  if (/keyframe/i.test(problem)) return 'timeline_get { nodeId, property } lists the real keyframe times.';
+  if (/\bkeyframes?\b/i.test(problem)) return 'timeline_get { nodeId, property } lists the real keyframe times.';
   if (/layer|node/i.test(problem)) return 'editor_get_state or layer_find lists layer ids and names.';
   if (/property/i.test(problem)) return 'inspector_get { nodeId } lists every property that layer has; guide_get { topic: "properties" } lists all of them.';
   if (/preset/i.test(problem)) return 'preset_search finds presets by what they do.';

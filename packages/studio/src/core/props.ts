@@ -436,7 +436,7 @@ export const PROPS: Record<string, PropSpec> = {
   visible: { on: 'node', label: 'Visible', range: [0, 1, 0.01, ''],
     help: 'How present the layer is. 1 is normal, 0 is gone — it fades AND shrinks to nothing, so keyframing it to 0 is how a feature leaves rather than pops out. Use it to retire a shape before the next clip.' },
   'shape.path': { on: 'node', label: 'Shape',
-    help: 'An SVG path outline. Keyframe it and the shape morphs from one to the next. Not a number, so the copilot cannot set it.' },
+    help: 'An SVG path outline. Keyframe it and the shape morphs from one to the next. Not a number, so set it with set_shape rather than set_property.' },
   color: { on: 'node', label: 'Fill',
     help: 'Fill colour. Keyframeable, interpolated in OKLCH. Not a number, so set it with set_svg_fill rather than set_property.' },
 

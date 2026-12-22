@@ -52,21 +52,30 @@ export function appOf(file: string): { dir: string; deps: Record<string, string>
 }
 
 /** What is left to do in the app after an export: the packages it lacks, and the lines that show it. */
-export function nextSteps(format: string, file: string): string[] {
+export function nextSteps(format: string, file: string, info: Record<string, unknown> = {}): string[] {
   const app = appOf(file), native = !!app?.deps['react-native'], react = native || !!app?.deps.react;
   const install = (...names: string[]) => {
     const lacks = names.filter((x) => !app?.deps[x]);
     return lacks.length ? [`install in the app: ${app?.deps.expo ? 'npx expo install' : 'npm install'} ${lacks.join(' ')}`] : [];
   };
-  const src = `./${(app ? relative(app.dir, file) : file).replaceAll('\\', '/')}`;
+  const src = (app ? `./${relative(app.dir, file)}` : file).replaceAll('\\', '/');
   switch (format) {
     case 'lottie': return native
       ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]
       : [...install('lottie-web'), "lottie.loadAnimation({ container, path: '<url of the file>', loop: true, autoplay: true })"];
     case 'dotlottie': return native
       ? ['for React Native use --format react-native: it writes the component and its state machine setup too']
-      : [...install(react ? '@lottiefiles/dotlottie-react' : '@lottiefiles/dotlottie-web'), react ? '<DotLottieReact src="<url of the file>" autoplay stateMachineId="…" />   (the id is in the State panel; blooby call <file> editor_get_state shows it)' : "new DotLottie({ canvas, src: '<url of the file>', autoplay: true })"];
+      : [
+        ...install(react ? '@lottiefiles/dotlottie-react' : '@lottiefiles/dotlottie-web'),
+        react ? `<DotLottieReact src="<url of the file>" autoplay stateMachineId="${info.stateMachineId}" dotLottieRefCallback={setPlayer} />` : `const player = new DotLottie({ canvas, src: '<url of the file>', autoplay: true, stateMachineId: '${info.stateMachineId}' })`,
+        "change state by setting an input, never play(): player.stateMachineSetNumericInput('<input>', 1)",
+      ];
     case 'react-native': return [...install('@lottiefiles/dotlottie-react-native'), "metro.config.js: config.resolver.assetExts.push('lottie')", 'README.md beside the component has a usage example; set inputs, never play()'];
+    case 'live': return [
+      ...(native ? install('react-native-svg', 'react-native-reanimated') : []),
+      `import { Mascot } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); then <Mascot mood="…" yaw={0} pitch={0} openness={1} size={200} />`,
+      native ? 'to follow a finger, pass yaw and pitch as shared values set in a gesture handler: nothing re-renders' : 'to follow a pointer, set yaw and pitch from its distance to the middle of the mascot',
+    ];
     default: return [];
   }
 }

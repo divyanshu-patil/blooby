@@ -7,7 +7,7 @@ import { setProp } from '../core/props';
 import { SQUISH_PRESETS, applySquish, squishPreset } from '../core/squish';
 import { applyPose, findPose, POSES } from '../core/poses';
 import { EFFECT_KINDS, EFFECTS, makeEffect } from '../core/effects';
-import { baseRig, faceOf, makeFace, laneOf, laneOfMascot, makeMascot, MASCOT_KINDS, mascotLabel, mascotOf, nextMascotName, type MascotKind } from '../core/mascot';
+import { faceOf, makeFace, laneOf, laneOfMascot, makeMascot, MASCOT_KINDS, mascotLabel, mascotOf, nextMascotName, type MascotKind } from '../core/mascot';
 import { curveFromPath, curveToPath, moveAnchor, nearestOnCurve, removePoint, reverseCurve, type Curve } from '../core/curve';
 import { layoutLines, TEXT_DEFAULTS } from '../core/text';
 import { metricsFor } from '../core/fonts';
@@ -19,7 +19,7 @@ import { libraryOutline, shapeById, SHAPE_LIBRARY } from '../core/emitters';
 import { NUMERIC_PROPS, PROPS, resolveProp } from '../core/props';
 import {
   addMascot, duplicateLayer, isInside, layerOrder, makeCurveLayer, makeGroup, makeLimb, makeShapeLayer, makeSvgLayer, makeTextLayer,
-  limbParent, nextName, ownLayer, pinLimbPoint, rolesFor, setRole, showLayerIn, pinLimb, placeUnder, removeLayer, reorderLayer, setAppearance, setAttachment, setFaceRole, setMorph, textName, topZ, writeValue,
+  startLayers, limbParent, nextName, ownLayer, pinLimbPoint, rolesFor, setRole, showLayerIn, pinLimb, placeUnder, removeLayer, reorderLayer, setAppearance, setAttachment, setFaceRole, setMorph, textName, topZ, writeValue,
   type AppearanceRange,
 } from '../core/layers';
 import { looksLikeSvg } from '../core/svg';
@@ -183,8 +183,8 @@ set_layer_attachment  { nodeId, mode: "world"|"mascot", anchor? }
                       // Either way it keeps its place on screen.
 set_layer_appearance_range { nodeId, startMs?, endMs?, fadeInMs?, fadeOutMs?, clear? }
                       // absolute ms: when the layer EXISTS. Keyframe "opacity" for how it looks.
-set_svg_fill          { nodeId, color?, opacity?, enabled?, atMs? }
-set_svg_stroke        { nodeId, color?, width?, opacity?, enabled?, cap?, join?, atMs? }
+set_svg_fill          { nodeId, color?, opacity?, enabled?, atMs? }           // any layer's colour: body, eyes, shapes. color [r,g,b] or "#rrggbb"
+set_svg_stroke        { nodeId, color?, width?, opacity?, enabled?, cap?, join?, atMs? }  // any layer's outline
 set_svg_stroke_width  { nodeId, width, atMs? }
                       // fill and stroke are separate tracks: with atMs each writes a keyframe, so
                       // "fill blue -> pink while the stroke goes black -> white" is four calls.
@@ -309,6 +309,9 @@ const numeric = (v: unknown) => { const p = resolveProp(v); return !!p && PROPS[
 /** The few names nearest to what was asked for — or, when nothing is near, every one that is
  *  not a numbered row (text.char.<i>.*, effect params), which would bury the rest. */
 const badProp = (v: unknown) => {
+  // a real property that is a colour or a path: its own help names the tool that sets it
+  const known = PROPS[v as keyof typeof PROPS];
+  if (known && !NUMERIC_PROPS.includes(v as (typeof NUMERIC_PROPS)[number])) return `"${String(v)}" takes no number. ${known.help}`;
   const words = String(v).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 1);
   const all = NUMERIC_PROPS.filter((x) => PROPS[x].on === 'node');
   const near = all.filter((x) => PROPS[x].group !== 'char' || words.includes('char')).map((x) => ({ x, n: words.filter((w) => x.toLowerCase().includes(w)).length }))
@@ -1808,7 +1811,7 @@ export function applyCalls(calls: ToolCall[]) {
         case 'add_timeline': {
           const tl = makeTimeline(uniqueName(String(a.name).trim(), p.timelines.map((t) => t.name)));
           // a state for the same mascot is what "add a Happy state" means — blank only when asked
-          tl.rig = a.copyLayers !== false ? structuredClone(p.rig) : baseRig(p.rig);
+          startLayers(p, tl, a.copyLayers !== false);
           p.timelines.push(tl);
           // anything the model emits after this belongs to the state it just made
           switchTimeline(p, tl.id);

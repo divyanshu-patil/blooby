@@ -196,6 +196,10 @@ const itemOf = (p: Project, id: string, t = 0) => buildScene(evaluateRig(p, t), 
   it('a hand made in Happy is on screen in Happy', check(shown('wave', happy)));
   it('and not in Idle', check(!shown('wave', idle)));
   it('same for a shape', check(shown('star1', happy) && !shown('star1', idle)));
+  // a state made from Happy starts with what Happy shows, not with layers that never appear
+  ed.addTimeline('Happier', { copyLayers: true });
+  const next = useEditor.getState().project;
+  it('a new state made from Happy shows them too', check(['wave', 'star1'].every((id) => sceneAt(asTimeline(next, next.activeTimelineId), 100, compOf(next)).some((s) => s.id === id))));
   it('Idle does not even hold it: its layers are its own', check(!rigOf(p, p.timelines.find((t) => t.id === idle)!).nodes.star1));
   // copying the layers copied them: moving the body in Happy leaves Idle's where it was
   ed.setValue('body', 'flatOffset.x', 120, 'move');

@@ -1,4 +1,5 @@
 import { compOf } from '../core/comp';
+import { machineOf } from '../core/stateMachine';
 import { activeTimeline, type Project } from '../core/types';
 import { bakeLottie } from '../export/lottie';
 import { buildDotLottie } from '../export/dotlottie';
@@ -98,7 +99,7 @@ export async function exportFile(s: EditorSession, a: Args, png: Raster): Promis
     }
     case 'dotlottie': {
       const r = await buildDotLottie(project, { background });
-      return { filename: `${base}.lottie`, mimeType: 'application/zip', bytes: await read(r.blob), warnings: r.warnings, info: { animations: r.animations, states: project.timelines.map((t) => t.name) } };
+      return { filename: `${base}.lottie`, mimeType: 'application/zip', bytes: await read(r.blob), warnings: r.warnings, info: { animations: r.animations, states: project.timelines.map((t) => t.name), stateMachineId: machineOf(project).id } };
     }
     case 'runtime': {
       const r = await buildRuntimePack(project, { background });

@@ -6,7 +6,7 @@ import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   activeTimeline, CapabilityError, defaultProject, downloadFont, EditorSession, ensureFonts, exportFile, missingFonts, packProject,
-  rasterizer, SCHEMA_VERSION, searchPresets, setFontSource, unzip, type Project, type Raster,
+  rasterizer, SCHEMA_VERSION, searchPresets, setFontSource, unzip, type ExportedFile, type Project, type Raster,
 } from '@blooby/studio/engine';
 
 /**
@@ -151,10 +151,10 @@ export async function loadFonts(p: Project) {
 export interface Made { files: string[]; warnings: string[]; info: Record<string, unknown> }
 
 /** Everything but video. `out` may be a file, or a folder to put it in. */
-export async function exportTo(o: OpenFile, format: string, out: string | undefined, a: Record<string, unknown>, strict = false): Promise<Made> {
+export async function exportTo(o: OpenFile, format: string, out: string | undefined, a: Record<string, unknown>, strict = false, build?: () => ExportedFile): Promise<Made> {
   const { session } = o;
   await loadFonts(session.project);
-  const made = await exportFile(session, { ...a, format: format === 'react-native' ? 'runtime' : format }, png);
+  const made = build?.() ?? await exportFile(session, { ...a, format: format === 'react-native' ? 'runtime' : format }, png);
   if (strict && made.warnings.length) {
     throw fail('EXPORT_DROPPED', `${format} cannot carry everything in this project, and --strict was asked for.`, { warnings: made.warnings, suggestion: 'Remove what is named, or export an image or video format.' });
   }
