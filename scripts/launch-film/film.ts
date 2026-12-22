@@ -400,13 +400,14 @@ scene(41.6, 56.2, 5, (root) => {
   };
 });
 
-// 50 – 60  anywhere, and the name
+// 50 – 60  anywhere, and the name. `card`: the picture a link to the site shows, with one line in place of the two
+let card = false;
 scene(49.9, 60.1, 6, (root) => {
   const KINDS = [['React', 'Pip.jsx'], ['React Native', 'Pip.tsx'], ['Web', 'pip.js'], ['HTML', 'pip.html'], ['Lottie', 'pip.json'], ['dotLottie', 'pip.lottie'], ['Video', 'pip.mp4'], ['GIF', 'pip.gif']], w = 408, h = 372, G = 24, x0 = (W - 4 * w - 3 * G) / 2, y0 = 262;
   const pip = new Actor('pip', 47, [[51, 'poke'], [52.5, 'poke']], (T, me) => { const [x, y] = [960 + Math.cos(T * 3.1) * 900, 600 + Math.sin(T * 3.1) * 400]; if (T > 50.8) me.eye(x, y, 960, 600, 500); }), title = words(root, 'Ship it *anywhere.*', { x: 960, y: 138, size: 132 });
   const tiles = KINDS.map(([a, b], i) => { const e = el(root, `overflow:hidden;background:${PALE}`), v = actorView(e, 'pip', pip, 'left:16%;top:5%;width:68%;height:70%'); const t = el(e, 'left:30px;right:30px;bottom:24px;height:36px;font:700 31px/36px Flex;letter-spacing:-.025em;white-space:pre', `${a}<span style="position:absolute;right:0;font:500 22px/38px Code;color:${GREY};letter-spacing:-.01em">${b}</span>`); return { e, v, t, i }; });
   cue(50, 'whoosh', 0.9); tiles.forEach((_, i) => cue(50.12 + i * 0.04, 'plink', 0.45, -0.6 + (i % 4) * 0.4)); cue(51, 'chirp', 0.8); cue(52.5, 'chirp', 0.8); cue(53.6, 'suck', 1); cue(54.02, 'boom', 0.8); cue(54.3, 'swish', 0.5); cue(56, 'cheer', 0.9); cue(58, 'blink', 0.7);
-  const ball = new Face(root), name = words(root, 'blooby', { x: 0, y: 330, size: 240, left: true, by: 'letter' }), url = words(root, 'blooby-editor.vercel.app', { x: 960, y: 524, size: 74, color: INK, weight: 400 }), npm = words(root, 'npm i -g @divyanshu-patil/blooby', { x: 960, y: 612, size: 31, mono: true, color: GREY });
+  const ball = new Face(root), name = words(root, 'blooby', { x: 0, y: 330, size: 240, left: true, by: 'letter' }), url = words(root, 'blooby-editor.vercel.app', { x: 960, y: 524, size: 74, color: INK, weight: 400 }), line = words(root, 'Characters that live *in your app.*', { x: 960, y: 566, size: 116 }), npm = words(root, 'npm i -g @divyanshu-patil/blooby', { x: 960, y: 612, size: 31, mono: true, color: GREY });
   // everybody, along the bottom: who, where, how tall, and what they do when it is time
   const crowd: [string, number, number, Does[]][] = [['hoot', 120, 300, [[56, 'joy']]], ['otis', 318, 330, [[56, 'poke']]], ['volt', 500, 380, [[55.4, 'progress', 100]]], ['juno', 690, 340, [[56, 'cheer']]], ['dex', 905, 330, []], ['lotl', 1105, 300, [[56, 'poke']]], ['mika', 1290, 390, [[56, 'wink']]], ['bram', 1480, 340, [[56, 'poke']]], ['suki', 1662, 310, []], ['pip', 1838, 250, [[56, 'poke']]]];
   const people = crowd.map(([id, x, tall, does], i) => { const b = BOX[id], wide = (tall * b[2]) / b[3], a = new Actor(id, 52, does, (T, me) => me.eye(960, T < 58.6 ? 330 : 1400, x, 1080 - tall * 0.6, wide), id === 'dex' ? { volume: 8 } : id === 'volt' ? { progress: 30 } : id === 'otis' ? { mood: 8 } : undefined); cue(54.95 + Math.abs(i - 4.5) * 0.07, 'pop', 0.35, -0.9 + i * 0.2); return { v: actorView(root, id, a, `left:${x - wide / 2}px;top:${1082 - tall}px;width:${wide}px;height:${tall}px;z-index:${id === 'dex' ? 0 : 1 + (i % 2)}`), i }; });
@@ -423,7 +424,7 @@ scene(49.9, 60.1, 6, (root) => {
     wide ||= (name.el.style.display = '', name.el.offsetWidth);
     const total = 212 + 42 + wide, cx = mix(960, 960 - total / 2 + 106, part); show(ball.e, t > 53.93);
     if (t > 53.93) ball.draw([cx - s / 2, 330 - s / 2, s, s], s / 2, BRAND, { mark: 1, open: clamp(sp(t, 54.15, 3, 0.6)) * blinkAt(t, 55.4), wink: 1 - (sp(t, 58, 5, 0.9) - sp(t, 58.32, 5, 0.9)) });
-    name.el.style.left = px(cx + 106 + 42); say(name, t, 54.28, 1e9, 'side', 0.035); say(url, t, 55, 1e9, 'blur', 0.05); say(npm, t, 55.5, 1e9, 'blur', 0.05);
+    name.el.style.left = px(cx + 106 + 42); say(name, t, 54.28, 1e9, 'side', 0.035); say(url, t, card ? 1e9 : 55, 1e9, 'blur', 0.05); say(npm, t, card ? 1e9 : 55.5, 1e9, 'blur', 0.05); say(line, t, card ? 55 : 1e9, 1e9, 'blur', 0.01);
     for (const { v, i } of people) { const a = 54.9 + Math.abs(i - 4.5) * 0.07, k = sp(t, a, 1.7, 0.6); show(v.e, k > 0); if (k > 0) { v.draw(t); tf(v.e, `translateY(${((1 - k) * 108).toFixed(2)}%)`); } }
   };
 }, 6);
@@ -437,7 +438,7 @@ const ready = (async () => {
   await Promise.all(CHARACTERS.flatMap((c) => puppetFonts(c.text)).map(loadFont)); for (const make of later) make();
 })();
 let rects: number[][] = [];
-Object.assign(window, {
+Object.assign(window, { asCard: () => { card = true; },
   /** how many pictures this frame is made of: more, the further anything went since the last */
   speed() {
     const now: number[][] = [];

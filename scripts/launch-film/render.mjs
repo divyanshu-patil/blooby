@@ -1,9 +1,11 @@
 // render.mjs sheet <out.png> t t t…      moments side by side
 // render.mjs clip <out.mp4> from to      frames, each the average of several within half a frame: motion blur
+// render.mjs card <out.png>               1200 × 630, what a link to the site shows (apps/web/public/og.png)
 import { spawn, execFileSync } from 'node:child_process'; import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { open } from './cdp.mjs';
 const [how, out, ...rest] = process.argv.slice(2), p = await open(new URL('./out/index.html', import.meta.url).href, 1920, 1080);
 for (let i = 0; i < 100 && !(await p.run('!!window.seek')); i++) await new Promise((ok) => setTimeout(ok, 50));
 if (how === 'cues') { writeFileSync(out, JSON.stringify(await p.run('cues()'))); }
+if (how === 'card') { await p.run('asCard(), seek(62.42)'); writeFileSync(out, await p.shot({ format: 'png', clip: { x: 0, y: 72, width: 1920, height: 1008, scale: 0.625 } })); }
 if (how === 'sheet') {
   const dir = mkdtempSync(join(tmpdir(), 'sheet-')), cols = Number(process.env.COLS ?? 4), t0 = Date.now();
   for (const [i, t] of rest.entries()) { await p.run(`seek(${t})`); writeFileSync(join(dir, `${String(i).padStart(3, '0')}.jpg`), await p.shot({ format: 'jpeg', quality: 92 })); }
