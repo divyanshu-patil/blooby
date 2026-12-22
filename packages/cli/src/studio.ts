@@ -44,7 +44,7 @@ export async function openProject(file: string): Promise<OpenFile> {
   try { doc = JSON.parse(disk); } catch { throw fail('NOT_A_PROJECT', `${path} is not JSON.`, { field: 'file' }); }
   if (!doc || typeof doc !== 'object' || !('rig' in doc)) throw fail('NOT_A_PROJECT', `${path} is not a Blooby project.`, { field: 'file', suggestion: 'A project comes from blooby new, or from the editor: More → Download project file.' });
   if ((doc.schemaVersion ?? 0) > SCHEMA_VERSION) {
-    throw fail('NEWER_FILE', `${path} was saved by a newer Blooby; saving it here could lose parts of it.`, { field: 'file', suggestion: 'npm install @blooby/cli@latest' });
+    throw fail('NEWER_FILE', `${path} was saved by a newer Blooby; saving it here could lose parts of it.`, { field: 'file', suggestion: 'npm install @divyanshu-patil/blooby@latest' });
   }
   const session = await EditorSession.open(doc);
   return { path, session, disk, savedRevision: session.revision };

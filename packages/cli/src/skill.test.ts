@@ -15,7 +15,7 @@ it('every command block in the skill runs as it is written, on the built package
     const blocks = [...(await readFile(join(skill, 'references', file), 'utf8')).matchAll(/```bash\n([\s\S]*?)```/g)].map((m) => m[1]);
     if (!blocks.length) return;
     const cwd = await mkdtemp(join(tmpdir(), 'blooby-skill-'));
-    // `npx @blooby/cli` is this build, and nothing else is on offer
+    // `npx @divyanshu-patil/blooby` is this build, and nothing else is on offer
     const npx = `npx() { shift; "${process.execPath}" "${join(import.meta.dirname, '../dist/blooby.mjs')}" "$@"; }\n`;
     await expect(sh('sh', ['-e', '-c', npx + blocks.join('\n')], { cwd }), file).resolves.toBeTruthy();
   }));
@@ -30,6 +30,6 @@ it('the capability reference is what the engine has', async () => {
     const about = (c.description.split('\n').find((l) => l.trim()) ?? '').trim();
     groups.set(c.category, [...(groups.get(c.category) ?? []), `- \`${c.id}\`${args ? ` { ${args} }` : ''} — ${about.length > 120 ? `${about.slice(0, 119)}…` : about}`]);
   }
-  const text = `# Every capability\n\nWritten from the engine; do not edit. Run one with \`npx @blooby/cli call <file> <name> '<json>'\`; \`npx @blooby/cli help <name>\` prints its arguments in full. Names starting with \`editor_\` are the editor's own buttons: prefer the others.\n${[...groups].map(([k, rows]) => `\n## ${k}\n\n${rows.join('\n')}\n`).join('')}`;
+  const text = `# Every capability\n\nWritten from the engine; do not edit. Run one with \`npx @divyanshu-patil/blooby call <file> <name> '<json>'\`; \`npx @divyanshu-patil/blooby help <name>\` prints its arguments in full. Names starting with \`editor_\` are the editor's own buttons: prefer the others.\n${[...groups].map(([k, rows]) => `\n## ${k}\n\n${rows.join('\n')}\n`).join('')}`;
   await expect(text).toMatchFileSnapshot(join(skill, 'references/capabilities.md'));
 });

@@ -75,8 +75,8 @@ on jump -> jumps
 on walking -> walks
 on !walking in walks -> idle
 END
-npx @blooby/cli critique bo.bloobypuppet
-npx @blooby/cli look bo.bloobypuppet 0..1.8s/200ms --do "wave@10ms" -o wave.png
+npx @divyanshu-patil/blooby critique bo.bloobypuppet
+npx @divyanshu-patil/blooby look bo.bloobypuppet 0..1.8s/200ms --do "wave@10ms" -o wave.png
 ```
 
 ## 2. Joints
@@ -116,8 +116,8 @@ cat group at=120,60 move=x,14,.4
     s3 rect 130x50 at=-160,-110 rot=12 fill=tip mask=^
 state idle
 END
-npx @blooby/cli critique tail.bloobypuppet
-npx @blooby/cli look tail.bloobypuppet 0..1.5s/300ms -o tail.png
+npx @divyanshu-patil/blooby critique tail.bloobypuppet
+npx @divyanshu-patil/blooby look tail.bloobypuppet 0..1.5s/300ms -o tail.png
 ```
 
 ## 3. Fur, cheeks and faces

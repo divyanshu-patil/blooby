@@ -31,11 +31,11 @@ gives it eyes: `look` puts any moments in one small picture, and `critique` says
 that answers to your app: props, the pointer, taps.
 
 ```bash
-npx @blooby/cli init                                        # a skill for Claude Code, Codex, Cursor and others
-npx @blooby/cli new hoot.bloobypuppet --from hoot           # start from one that works, or from nothing
-npx @blooby/cli look hoot.bloobypuppet 0..1s/200ms --do "cover@100ms" -o look.png
-npx @blooby/cli critique hoot.bloobypuppet
-npx @blooby/cli export hoot.bloobypuppet --format react -o src/
+npx @divyanshu-patil/blooby init                                        # a skill for Claude Code, Codex, Cursor and others
+npx @divyanshu-patil/blooby new hoot.bloobypuppet --from hoot           # start from one that works, or from nothing
+npx @divyanshu-patil/blooby look hoot.bloobypuppet 0..1s/200ms --do "cover@100ms" -o look.png
+npx @divyanshu-patil/blooby critique hoot.bloobypuppet
+npx @divyanshu-patil/blooby export hoot.bloobypuppet --format react -o src/
 ```
 
 ```tsx
@@ -45,12 +45,7 @@ npx @blooby/cli export hoot.bloobypuppet --format react -o src/
 It works offline and needs no account. The skill holds what we know about motion: joints, timings, a figure with a wave, a jump and a
 walk to start from. An agent that gets stuck can tell us with `blooby report`.
 
-It is not on npm yet, so build it from here first:
-
-```bash
-pnpm install && pnpm --filter @blooby/cli build
-node packages/cli/dist/blooby.mjs --help
-```
+It is [on npm](https://www.npmjs.com/package/@divyanshu-patil/blooby) and needs Node 22. After `npm install -g @divyanshu-patil/blooby` it is just `blooby`.
 
 ### The same character, by two agents
 
@@ -83,7 +78,7 @@ Three rounds are an example, not a benchmark. The brief, the raw numbers and bot
 
 Blooby is an MCP server too. Copy your link from the editor's **AI → Connect AI apps** tab, add it to your AI app as a connector,
 approve it on the Blooby page it opens, and ask it to animate. Each edit is saved as it lands and shows up in your open editor.
-See [docs/mcp](docs/mcp/README.md). `npx @blooby/cli mcp` is the same on your own computer.
+See [docs/mcp](docs/mcp/README.md). `npx @divyanshu-patil/blooby mcp` is the same on your own computer.
 
 ## How one is made
 
@@ -139,7 +134,7 @@ his lights follow `volume`; Suki's bowl steams as much as `hot` says. Each is on
 </table>
 
 ```bash
-npx @blooby/cli new mine.bloobypuppet --from volt
+npx @divyanshu-patil/blooby new mine.bloobypuppet --from volt
 ```
 
 ## Blooby Classic

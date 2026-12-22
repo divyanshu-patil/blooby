@@ -3,17 +3,17 @@
 A project has several states, each with its own animation. The app never names an animation: it sets an **input**, and a rule decides which state plays. The change between two states is a blend, not a cut.
 
 ```bash
-npx @blooby/cli new buddy.blooby.json
-npx @blooby/cli batch buddy.blooby.json '[
+npx @divyanshu-patil/blooby new buddy.blooby.json
+npx @divyanshu-patil/blooby batch buddy.blooby.json '[
   { "capability": "add_timeline", "args": { "name": "Happy" } },
   { "capability": "add_preset_to_timeline", "args": { "preset": "Hello Wave" } },
   { "capability": "add_input", "args": { "name": "mood", "type": "Numeric", "default": "0" } },
   { "capability": "add_rule", "args": { "input": "mood", "operator": "==", "value": 0, "state": "Idle" } },
   { "capability": "add_rule", "args": { "input": "mood", "operator": "==", "value": 1, "state": "Happy" } }
 ]'
-npx @blooby/cli state buddy.blooby.json
-npx @blooby/cli sheet buddy.blooby.json --state Happy -o happy.png
-npx @blooby/cli export buddy.blooby.json --format dotlottie -o buddy.lottie
+npx @divyanshu-patil/blooby state buddy.blooby.json
+npx @divyanshu-patil/blooby sheet buddy.blooby.json --state Happy -o happy.png
+npx @divyanshu-patil/blooby export buddy.blooby.json --format dotlottie -o buddy.lottie
 ```
 
 - `add_timeline` makes a state and opens the file on it. The state you want first when the app starts should be the first one, and is the default.

@@ -5,16 +5,16 @@ Design, animate and export mascots and whole characters from the command line or
 <img src="https://raw.githubusercontent.com/divyanshu-patil/blooby/main/docs/readme/thanks.gif" width="320" alt="A round green mascot pops up and six bright shapes float round it above the word Thanks!" />
 
 ```bash
-npm install -D @blooby/cli
-npx @blooby/cli init                                          # teaches your coding agent, prints the MCP setup
-npx @blooby/cli new mascot.blooby.json --preset "Thanks"      # the one above; blooby find lists the rest
-npx @blooby/cli preview mascot.blooby.json                    # plays it in your browser and follows the file
-npx @blooby/cli export mascot.blooby.json --format lottie -o mascot.json
+npm install -D @divyanshu-patil/blooby
+npx @divyanshu-patil/blooby init                                          # teaches your coding agent, prints the MCP setup
+npx @divyanshu-patil/blooby new mascot.blooby.json --preset "Thanks"      # the one above; blooby find lists the rest
+npx @divyanshu-patil/blooby preview mascot.blooby.json                    # plays it in your browser and follows the file
+npx @divyanshu-patil/blooby export mascot.blooby.json --format lottie -o mascot.json
 ```
 
 A project is one `.blooby.json` file, the same one the [Blooby editor](https://blooby.app) opens and saves. Keep it in your repo: git is its undo between commands.
 
-`npx @blooby/cli --help` lists every command. After `npm install -g @blooby/cli` it is just `blooby`. `npx @blooby/cli help <capability>` explains one of the 200 and more things it can do to a project.
+`npx @divyanshu-patil/blooby --help` lists every command. After `npm install -g @divyanshu-patil/blooby` it is just `blooby`. `npx @divyanshu-patil/blooby help <capability>` explains one of the 200 and more things it can do to a project.
 
 ## Characters
 
@@ -23,12 +23,12 @@ A project is one `.blooby.json` file, the same one the [Blooby editor](https://b
 A mascot is Blooby's round one with an animation on it. A **character** is anything you can draw: layers, each with a rule of its own for how it follows the gaze, trails, swings, stretches or answers your app. It is one small text file.
 
 ```bash
-npx @blooby/cli new cat.bloobypuppet --from bram                       # copy a finished one, or start from drawing.svg
-npx @blooby/cli preview cat.bloobypuppet                               # alive in your browser, following the file
-npx @blooby/cli look cat.bloobypuppet 0s 1.2s 2s --do "poke@1s"        # those moments as one picture
-npx @blooby/cli look cat.bloobypuppet 0s..1s/100ms                     # a range, at that interval
-npx @blooby/cli critique cat.bloobypuppet                              # what a person would notice, in words
-npx @blooby/cli export cat.bloobypuppet --format react -o src/
+npx @divyanshu-patil/blooby new cat.bloobypuppet --from bram                       # copy a finished one, or start from drawing.svg
+npx @divyanshu-patil/blooby preview cat.bloobypuppet                               # alive in your browser, following the file
+npx @divyanshu-patil/blooby look cat.bloobypuppet 0s 1.2s 2s --do "poke@1s"        # those moments as one picture
+npx @divyanshu-patil/blooby look cat.bloobypuppet 0s..1s/100ms                     # a range, at that interval
+npx @divyanshu-patil/blooby critique cat.bloobypuppet                              # what a person would notice, in words
+npx @divyanshu-patil/blooby export cat.bloobypuppet --format react -o src/
 ```
 
 | `--format` | What you get |
@@ -38,7 +38,7 @@ npx @blooby/cli export cat.bloobypuppet --format react -o src/
 | `dotlottie` | Its states, for a dotLottie player |
 | `lottie`, `mp4`, `webm`, `gif`, `png`, `svg` | One state or clip, with whatever `--do` does to it |
 
-`npx @blooby/cli help puppet` is the whole format on one page.
+`npx @divyanshu-patil/blooby help puppet` is the whole format on one page.
 
 ## Formats
 
@@ -61,24 +61,24 @@ An export says what it had to leave out. `--strict` makes that a failure.
 Optional. These commands are the only ones that talk to Blooby.
 
 ```bash
-npx @blooby/cli login                                   # you approve it in your browser
-npx @blooby/cli cloud                                   # your projects there
-npx @blooby/cli pull "My mascot" -o mascot.blooby.json  # a copy here
-npx @blooby/cli push mascot.blooby.json                 # and back to the same project
-npx @blooby/cli cloud find "bouncy entrance"            # community presets and your own library
-npx @blooby/cli cloud add mascot.blooby.json "<preset>" # put one on the file's timeline
-npx @blooby/cli cloud save mascot.blooby.json "My wave" # keep the file's animation in your library
+npx @divyanshu-patil/blooby login                                   # you approve it in your browser
+npx @divyanshu-patil/blooby cloud                                   # your projects there
+npx @divyanshu-patil/blooby pull "My mascot" -o mascot.blooby.json  # a copy here
+npx @divyanshu-patil/blooby push mascot.blooby.json                 # and back to the same project
+npx @divyanshu-patil/blooby cloud find "bouncy entrance"            # community presets and your own library
+npx @divyanshu-patil/blooby cloud add mascot.blooby.json "<preset>" # put one on the file's timeline
+npx @divyanshu-patil/blooby cloud save mascot.blooby.json "My wave" # keep the file's animation in your library
 ```
 
 - **Nothing is overwritten by surprise.** If the file and the project have both changed, `pull` and `push` stop and say so. `--force` picks a side. `push` never guesses by name; `--new` makes a second project.
-- **The login** is kept in `~/.blooby/account.json`, readable only by you. End it with `npx @blooby/cli logout`, or in Blooby under *AI apps*.
+- **The login** is kept in `~/.blooby/account.json`, readable only by you. End it with `npx @divyanshu-patil/blooby logout`, or in Blooby under *AI apps*.
 - **On a machine with no browser**, make a token in the editor's MCP tab and set it as `BLOOBY_TOKEN`.
-- **Your own server:** `npx @blooby/cli login --server http://localhost:3000`.
+- **Your own server:** `npx @divyanshu-patil/blooby login --server http://localhost:3000`.
 
 ## When something does not work
 
 ```bash
-npx @blooby/cli report "swing= has no effect on a mirrored part" \
+npx @divyanshu-patil/blooby report "swing= has no effect on a mirrored part" \
   --goal "A cat whose two ears swing when its head turns" \
   --description "What was run, what happened, what was expected, and the way round it."
 ```
@@ -87,10 +87,10 @@ It goes to the people who make Blooby, with no account. The skill asks agents to
 
 ## MCP
 
-`npx @blooby/cli mcp` is a local MCP server over stdio, with the same tools as Blooby's cloud one. It works on files, and only inside the folder it was started in (`--root` picks another).
+`npx @divyanshu-patil/blooby mcp` is a local MCP server over stdio, with the same tools as Blooby's cloud one. It works on files, and only inside the folder it was started in (`--root` picks another).
 
 ```bash
-claude mcp add blooby -- npx @blooby/cli mcp
+claude mcp add blooby -- npx @divyanshu-patil/blooby mcp
 ```
 
 ## Privacy
@@ -99,4 +99,4 @@ No analytics. The network is used for fonts, once each, when a project has text,
 
 ## Working on it
 
-The engine is `packages/studio/src/engine.ts`; this package is only the way in. `pnpm --filter @blooby/cli build` writes `dist/`, `pnpm --filter @blooby/cli test` runs every command block in the skill on that build. After a capability changes, `npx vitest run src/skill.test.ts -u` rewrites `skill/blooby/references/capabilities.md`.
+The engine is `packages/studio/src/engine.ts`; this package is only the way in. `pnpm --filter @divyanshu-patil/blooby build` writes `dist/`, `pnpm --filter @divyanshu-patil/blooby test` runs every command block in the skill on that build. After a capability changes, `npx vitest run src/skill.test.ts -u` rewrites `skill/blooby/references/capabilities.md`.

@@ -16,8 +16,8 @@ If it has to look at something, use `live`. If it has to wave, dance or hold som
 With `live`, each state is one pose, so set the pose itself. No keyframes are needed.
 
 ```bash
-npx @blooby/cli new buddy.blooby.json
-npx @blooby/cli batch buddy.blooby.json '[
+npx @divyanshu-patil/blooby new buddy.blooby.json
+npx @divyanshu-patil/blooby batch buddy.blooby.json '[
   { "capability": "set_svg_fill", "args": { "nodeId": "body", "color": "#ff8a5c" } },
   { "capability": "set_svg_fill", "args": { "nodeId": "eyeL", "color": "#2b1700" } },
   { "capability": "set_svg_fill", "args": { "nodeId": "eyeR", "color": "#2b1700" } },
@@ -40,9 +40,9 @@ npx @blooby/cli batch buddy.blooby.json '[
   { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.scale.x", "value": 1.2 } },
   { "capability": "set_property", "args": { "nodeId": "face", "property": "surface.pitch", "value": -12 } }
 ]'
-npx @blooby/cli render buddy.blooby.json --state Happy -o happy.png
-npx @blooby/cli render buddy.blooby.json --state Surprised -o surprised.png
-npx @blooby/cli export buddy.blooby.json --format live -o components/Mascot.tsx
+npx @divyanshu-patil/blooby render buddy.blooby.json --state Happy -o happy.png
+npx @divyanshu-patil/blooby render buddy.blooby.json --state Surprised -o surprised.png
+npx @divyanshu-patil/blooby export buddy.blooby.json --format live -o components/Mascot.tsx
 ```
 
 A new state starts as a copy of the one the file is on. So set the colours and the body in `Idle` first, and go back to `Idle` before adding the next mood. A mood is the eyes, the tilt of the head and a little squash: no mouth. Sleepy is `eye.openness` 0.4 with the face pitched down. Look at every mood before you export. For an eye of another shape, `set_shape` with `heart` or `star` blends too. The eye at rest has a `transform.length` of 1.55 and everything else at 1 or 0.
