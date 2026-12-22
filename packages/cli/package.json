@@ -1,6 +1,6 @@
 {
   "name": "@divyanshu-patil/blooby",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Design, animate and export mascots from the command line or a coding agent. Runs locally, no account needed.",
   "keywords": ["mascot", "animation", "lottie", "dotlottie", "react-native", "mcp", "agent", "svg"],
   "license": "MIT",
