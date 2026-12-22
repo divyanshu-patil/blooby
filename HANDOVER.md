@@ -5,9 +5,10 @@ Branch `feat/agent-cli`, PR #25. `CLAUDE.md` and `AGENT_MAP.md` say where things
 ## Waiting on the owner
 1. **Database and API.** `supabase/migrations/20261222120000_agent_reports.sql` has run on a local database only. Until it and the API are
    live, `blooby report` keeps reports on the computer they came from and sends them later. Order: migration, API, website, merge.
-2. **npm.** The package is `@blooby/cli`, the command stays `blooby`: npm refuses `blooby` (too close to `globby`), and `blooby-cli` is someone else's.
-   It needs an npm organization called `blooby`, which only the owner can create. Pack with `cd packages/cli && npm pack`, then the owner runs `npm publish <that .tgz>` (it asks for their code). Afterwards take
-   "It is not on npm yet" and the build lines out of the root README.
+2. **npm.** The package is `@divyanshu-patil/blooby`, under the owner's own account; the command stays `blooby`. (npm refuses `blooby` as too close to
+   `globby`, `blooby-cli` is someone else's, and `@blooby/…` would need an npm organization.) Pack with `cd packages/cli && npm pack`, then the owner
+   runs `npm publish <full path of that .tgz> --access public`: it asks for a code from their authenticator. Afterwards take "It is not on npm yet"
+   and the build lines out of the root README.
 3. Pushing and merging.
 
 ## Good to know

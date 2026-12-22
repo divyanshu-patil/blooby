@@ -4,7 +4,7 @@ Install only what the export's `next:` line asks for.
 
 ## Expo and React Native
 
-**An animation that plays:** `npx @blooby/cli export mascot.blooby.json --format lottie -o assets/mascot.json`, then `npx expo install lottie-react-native`.
+**An animation that plays:** `npx @divyanshu-patil/blooby export mascot.blooby.json --format lottie -o assets/mascot.json`, then `npx expo install lottie-react-native`.
 
 ```tsx
 import LottieView from 'lottie-react-native';
