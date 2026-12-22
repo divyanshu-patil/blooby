@@ -1,0 +1,67 @@
+// A bearded head in a knitted hat. mood changes how it feels; a tap makes it laugh; the hat can be lifted off its head by dragging.
+puppet Bram 480
+colors skin=#f7b98b shade=#e58f63 hair=#7a3b1d hairD=#5d2a13 hat=#e8483a hatD=#c4342a cream=#fff2dc shirt=#2f6fdb ink=#2a130b
+
+bob group at=0,46 look=5,3 pivot=0,120 sticker=12,#fff,#3a1c102e
+  shirt rect 280x150 r=88,88,30,30 at=0,196 fill=shirt z=-3
+    collar ellipse 150x86 at=0,-66 fill=#2358b4 mask=^
+  neck rect 90x100 r=30 at=0,112 fill=shade z=-2
+  hairBack flower 262x230 n=11 depth=.07 at=0,2 fill=hairD z=-1 look=-5,-2
+  earL ellipse 54x64 at=-114,22 fill=skin look=-4,0 z=-1 twin=earR
+    earIn ellipse 26x34 at=4,2 fill=shade
+  head rect 226x240 r=104,104,96,96 smooth=.6 fill=skin tap=poke
+    temple ellipse 260x90 at=0,-96 fill=shade mask=^ o=.6 look=0,-4
+    beard pen -116,-20~0,36 -92,18~16,8 -50,40~20,-14 0,30~22,0 50,40~16,8 92,18~10,-12 116,-20~0,-36 124,74~-4,52 0,150~-80,0 -124,74~-4,-52 at=0,30 fill=hair look=3,2 lag=260,20,8
+      curl flower 200x60 n=9 depth=.3 at=0,142 fill=hairD mask=^ o=.55
+    use grin y=88 w=74 h=40
+    stache pen 0,-12~-16,-6 -64,6~-8,16 -40,26~20,6 0,12~14,-6 40,26~18,0 64,6~-4,-14 at=0,66 fill=hairD look=7,5 lag=280,18,7
+    cheekL ellipse 42x28 at=-76,42 fill=#ff7a5c o=.55 look=6,4 twin=cheekR
+    use eyes y=-14 size=46 gap=64
+    shutL arc 48x-22 at=-32,-10 line=ink,8 o=0 look=5,3 twin=shutR
+    nose rect 46x36 r=18 at=0,34 fill=shade look=11,8
+    browL rect 48x15 r=7 bend=6 at=-38,-62 rot=-6 fill=hairD look=6,9 twin=browR
+  hat group at=0,-128 pivot=0,34 look=4,2 lag=190,13,22 grab=70
+    pom flower 70 n=9 depth=.1 at=0,-96 fill=cream z=-1 lag=150,9,16
+    dome rect 214x120 r=96,96,14,14 at=0,-28 fill=hat
+      ribL rect 10x140 at=-46,0 r=5 fill=hatD mask=^ o=.6
+      rib rect 10x140 r=5 fill=hatD mask=^ o=.6
+      ribR rect 10x140 at=46,0 r=5 fill=hatD mask=^ o=.6
+    brim rect 240x52 r=24 at=0,26 bend=8 fill=cream
+
+input poke trigger
+input mood calm|happy|cross|sleepy
+blink every=2..4.2
+
+pose glad brow*.y=-9 brow*.rot=-6 mouth.shape=wide mouth.y=2 cheek*.o=1
+pose laugh eye*.o=0 shut*.o=1 brow*.y=-12 mouth.shape=wide mouth.y=4 cheek*.o=1
+pose cross brow*.y=11 brow*.x=8 brow*.rot=30 mouth.shape=small eye*.sy=.82 hat.y=6
+pose drowsy eye*.o=0 shut*.o=1 shut*.sy=-1 shut*.y=8 brow*.y=3 brow*.rot=-12 mouth.shape=small hat.y=8 hat.rot=5
+clip breathe 2600 loop
+  bob.q=1@0,1.015@1300,1@2600
+  hat.rot=0@0,1.5@1300,0@2600
+clip sway 1800 loop
+  bob.rot=0@0,-4@450,0@900,4@1350,0@1800
+  bob.y=0@0,-8@450,0@900,-8@1350,0@1800
+clip haha 1120
+  bob.y=0@0,6@80/out,-22@230/out,4@390/in,-18@540/out,3@690/in,-9@840/out,0@1000/in
+  bob.rot=0@0,-5@230,2@390,-4@540,1@690,-2@840,0@1000
+  bob.q=1@0,.94@80,1.04@230,.95@390,1.03@540,.97@690,1@840
+  mouth.sy=1@0,1.2@230,.85@390,1.18@540,.88@690,1.1@840,1@1000
+clip huff 1500 loop
+  bob.q=1@0,1.035@620,.985@820/out,1@1500
+  bob.rot=0@0,-1.5@400,1.5@820,0@1500
+clip snooze 3600 loop
+  bob.rot=0@0,7@1500,8@2100,0@2400/back,0@3600
+  bob.y=0@0,8@1500,9@2100,0@2400/back,0@3600
+  mouth.s=1@0,1.35@1500,1@2300,1@3600
+
+state calm play=breathe
+state happy pose=glad play=sway
+state cross pose=cross play=huff mix=260,back
+state sleepy pose=drowsy play=snooze mix=500
+state laugh pose=laugh play=haha then=calm mix=110
+on poke -> laugh
+on mood=happy -> happy
+on mood=cross -> cross
+on mood=sleepy -> sleepy
+on mood=calm in happy|cross|sleepy -> calm

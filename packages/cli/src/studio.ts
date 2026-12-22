@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import {
   activeTimeline, CapabilityError, defaultProject, downloadFont, EditorSession, ensureFonts, exportFile, missingFonts, packProject,
@@ -123,15 +123,12 @@ export const png: Raster = (svg, width) => {
   return raster(svg, width);
 };
 
-export const cacheDir = () => join(
-  process.env.XDG_CACHE_HOME
-    ?? (process.platform === 'darwin' ? join(homedir(), 'Library', 'Caches') : process.platform === 'win32' ? process.env.LOCALAPPDATA ?? tmpdir() : join(homedir(), '.cache')),
-  'blooby',
-);
+/** Blooby's own folder on this computer: fonts, kept characters, the linked account. Safe to delete; it is made again. */
+export const homeDir = () => process.env.BLOOBY_HOME ?? join(homedir(), '.blooby');
 
 // a font file is fetched once per computer, then read from the cache
 setFontSource(async (url, name) => {
-  const file = join(cacheDir(), 'fonts', url.split('/').slice(-2).join('-').replace(/[^\w.-]/g, ''));
+  const file = join(homeDir(), 'fonts', url.split('/').slice(-2).join('-').replace(/[^\w.-]/g, ''));
   const hit = await readFile(file).catch(() => null);
   if (hit) return new Uint8Array(hit).buffer;
   const got = await downloadFont(url, name);

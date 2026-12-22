@@ -180,7 +180,7 @@ interface Paint { fill?: SvgPaint; stroke?: SvgPaint; strokeWidth: number; opaci
 
 export interface SvgGeometry {
   /** in the SVG's own coordinates, transforms applied */
-  paths: (VectorPath & { closed: boolean })[];
+  paths: (VectorPath & { closed: boolean; /** its id, and the ids of the groups it is in, outermost first */ name?: string; groups?: string[] })[];
   /** human-readable list of what could not be carried over */
   unsupported: string[];
 }
@@ -221,6 +221,7 @@ export function parseSvgGeometry(text: string): SvgGeometry | null {
   const rootAt = attrsOf(open[1]);
   const stack: Paint[] = [inherit({ strokeWidth: 1, opacity: 1, fillOpacity: 1, strokeOpacity: 1, evenOdd: false, m: IDENTITY }, { ...rootAt, transform: '' })];
   let hidden = 0;
+  const ids: string[] = [];
   const paths: SvgGeometry['paths'] = [];
   const body = inner.replace(/<!--[\s\S]*?-->/g, '').replace(/<script[\s\S]*?<\/script\s*>/gi, '');
 
@@ -228,14 +229,14 @@ export function parseSvgGeometry(text: string): SvgGeometry | null {
     const tag = rawTag.toLowerCase();
     if (close) {
       if (HIDDEN.has(tag)) hidden = Math.max(0, hidden - 1);
-      else if ((tag === 'g' || tag === 'a' || tag === 'svg' || tag === 'switch') && stack.length > 1) stack.pop();
+      else if ((tag === 'g' || tag === 'a' || tag === 'svg' || tag === 'switch') && stack.length > 1) { stack.pop(); ids.pop(); }
       continue;
     }
     if (HIDDEN.has(tag)) { if (!self) hidden++; continue; }
     if (hidden) continue;
     const at = attrsOf(rest);
     if (tag === 'g' || tag === 'a' || tag === 'svg' || tag === 'switch') {
-      if (!self) stack.push(inherit(stack[stack.length - 1], at));
+      if (!self) { stack.push(inherit(stack[stack.length - 1], at)); ids.push(at.id ?? ''); }
       continue;
     }
     if (CANNOT[tag]) { unsupported.add(CANNOT[tag]); continue; }
@@ -259,6 +260,8 @@ export function parseSvgGeometry(text: string): SvgGeometry | null {
       stroke,
       ...(stroke !== null ? { strokeWidth: paint.strokeWidth * scale } : {}),
       ...(paint.evenOdd ? { evenOdd: true } : {}),
+      ...(at.id ? { name: at.id } : {}),
+      ...(ids.some(Boolean) ? { groups: ids.filter(Boolean) } : {}),
     });
   }
   return { paths, unsupported: [...unsupported] };

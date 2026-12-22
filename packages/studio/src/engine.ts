@@ -34,3 +34,13 @@ export { mascotKitPresets } from './core/mascotKit';
 export { activeTimeline, CAMERA_ID, type Project, type Preset, type Expression } from './core/types';
 /** core/types.ts as text — the whole data model with the reasoning in its comments */
 export { default as PROJECT_TYPES_SOURCE } from './core/types.ts?raw';
+/** rule-based characters: the text format, the engine that moves them, and what they export to */
+export { parse as parsePuppet, print as printPuppet, type Puppet, type Problem } from './puppet/doc';
+export { film, watch, cast, readCues, lengthOf, type Shot, type Cue } from './puppet/frames';
+export { markup, type Doc as PuppetDoc, type InputValue } from './puppet/runtime';
+export { PLAYER, toWeb, toPage, toReact, toReactNative, type PuppetFile } from './puppet/export';
+export { review as reviewPuppet, values as puppetValues, groupBox } from './puppet/review';
+export { fromSvg as puppetFromSvg } from './puppet/import';
+export { PUPPET_GUIDE } from './puppet/guide';
+export { CHARACTERS } from './puppet/characters';
+export { sheetSvg } from './export/frame';

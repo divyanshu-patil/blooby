@@ -17,8 +17,20 @@ const ENCODE: Record<string, string[]> = {
   gif: ['-filter_complex', 'split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a', '-loop', '0'],
 };
 
+/** Something to film: its canvas, how long it is, and its frames at some moments in order. */
+export interface Film { name: string; width: number; height: number; ms: number; background?: string; frames(times: number[], background: string | null): string[] | Promise<string[]> }
+
 export async function exportVideo(o: OpenFile, format: string, out: string | undefined, a: Record<string, unknown>): Promise<Made> {
-  const { session } = o, p = session.project, comp = compOf(p);
+  const { session } = o;
+  await loadFonts(session.project);
+  return encode({
+    name: basename(o.path).replace(/(\.blooby)?\.json$/, ''), ...compOf(session.project), ms: activeTimeline(session.project).timelineDurationMs,
+    frames: async (times, background) => { const all: string[] = []; for (const t of times) all.push(await session.frameSvg(t, { background })); return all; },
+  }, format, out, a);
+}
+
+export async function encode(film: Film, format: string, out: string | undefined, a: Record<string, unknown>): Promise<Made> {
+  const comp = film;
   const bad = (field: string, message: string, suggestion: string) => new CapabilityError('INVALID_VALUE', message, { field, suggestion });
   const fps = (a.fps as number | undefined) ?? (format === 'gif' ? 25 : 60), scale = (a.scale as number | undefined) ?? (a.width as number | undefined ?? comp.width) / comp.width;
   const most = format === 'gif' ? 50 : 120, width = Math.round(comp.width * scale);
@@ -26,18 +38,18 @@ export async function exportVideo(o: OpenFile, format: string, out: string | und
   if (!(width >= 64 && width <= 2400)) throw bad('scale', `That is ${width}px wide; 64 to 2400 can be drawn.`, `--width 2400 at most, or --scale ${(2400 / comp.width).toFixed(2)}`);
   const clear = a.background === 'transparent' || a.background === 'none';
   if (clear && format !== 'webm') throw bad('background', `${format} cannot be transparent.`, 'Use --format webm, or give a colour: --background "#ffffff"');
-  const from = (a.fromMs as number | undefined) ?? 0, to = (a.toMs as number | undefined) ?? activeTimeline(p).timelineDurationMs;
+  const from = (a.fromMs as number | undefined) ?? 0, to = (a.toMs as number | undefined) ?? film.ms;
   const count = Math.round(((to - from) / 1000) * fps);
   if (count < 1) throw bad('to', `There is nothing between ${from}ms and ${to}ms.`, '--to must be later than --from');
 
-  await loadFonts(p);
-  const draw = async (i: number) => png(await session.frameSvg(from + (i * 1000) / fps, { background: clear ? null : (a.background as string | undefined) ?? '#ffffff' }), width);
+  const frames = await film.frames(Array.from({ length: count }, (_, i) => from + (i * 1000) / fps), clear ? null : (a.background as string | undefined) ?? film.background ?? '#ffffff');
+  const draw = (i: number) => png(frames[i], width);
 
   let path = resolve(out ?? '.');
-  if (/[\\/]$/.test(out ?? './') || !extname(path)) path = join(path, `${basename(o.path).replace(/(\.blooby)?\.json$/, '')}.${format}`);
+  if (/[\\/]$/.test(out ?? './') || !extname(path)) path = join(path, `${film.name}.${format}`);
   if (!ffmpegVersion()) {
     const folder = path.slice(0, -extname(path).length) + '-frames', name = (i: number) => join(folder, `frame-${String(i).padStart(4, '0')}.png`);
-    for (let i = 0; i < count; i++) await writeWhole(name(i), await draw(i));
+    for (let i = 0; i < count; i++) await writeWhole(name(i), draw(i));
     throw new CapabilityError('NO_FFMPEG', `There is no ffmpeg on this computer, so the ${count} frames were written as PNG files instead of ${basename(path)}.`, { suggestion: `${FFMPEG_HINT}, then run this again`, files: [name(0), ...(count > 1 ? [name(count - 1)] : [])] });
   }
 
@@ -50,7 +62,7 @@ export async function exportVideo(o: OpenFile, format: string, out: string | und
   ff.stdin.on('error', () => { gone = true; });   // it stopped reading; its exit code says why
   const closed = once(ff, 'close') as Promise<[number]>;
   try {
-    for (let i = 0; i < count && !gone; i++) if (!ff.stdin.write(await draw(i))) await Promise.race([once(ff.stdin, 'drain'), closed]);
+    for (let i = 0; i < count && !gone; i++) if (!ff.stdin.write(draw(i))) await Promise.race([once(ff.stdin, 'drain'), closed]);
     ff.stdin.end();
     const [code] = await closed;
     if (code !== 0) throw new CapabilityError('FFMPEG_FAILED', `ffmpeg could not write ${format}: ${said.trim().split('\n').slice(-3).join(' ')}`, { suggestion: 'Try another format, or a full build of ffmpeg.' });

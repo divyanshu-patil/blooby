@@ -5,7 +5,7 @@ import { basename, join, resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 import type { Capability, EntityRef } from '@blooby/studio/engine';
-import { FORMATS } from './names';
+import { FORMATS, PUPPET_FORMATS } from './names';
 import type { OpenFile } from './studio';
 
 /** What a command did. Printed as one JSON object with --json, else as short text. */
@@ -29,12 +29,24 @@ const OPTIONS = {
   width: { type: 'string' }, background: { type: 'string' }, root: { type: 'string' }, 'agents-md': { type: 'boolean' },
   fps: { type: 'string' }, scale: { type: 'string' }, target: { type: 'string' }, pose: { type: 'string', multiple: true }, port: { type: 'string' },
   server: { type: 'string' }, new: { type: 'boolean' },
+  do: { type: 'string' }, clip: { type: 'string' }, part: { type: 'string' }, crop: { type: 'string' }, onion: { type: 'boolean' }, values: { type: 'string' },
 } as const;
 type Flags = ReturnType<typeof parse>['values'];
 const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allowPositionals: true });
 
 const USAGE = `blooby — design, animate and export mascots on this computer. No account needed.
 
+Characters made of layers that follow rules (.puppet, a text file you write):
+  blooby new <name>.puppet [--from <x>]         a small one, a ready character, or an .svg drawing
+  blooby help puppet                            the whole format on one page
+  blooby look <file> [frames…]                  chosen frames in one small picture (below)
+  blooby sheet <file>                           every state, a row each
+  blooby critique <file>                        what is wrong with it, in words
+  blooby export <file> --format <f> -o <path>   ${PUPPET_FORMATS.join(' ')}
+  blooby preview <file>                         a page to play with it: inputs, states, frame by frame
+  blooby keep <file> [name]                     in ~/.blooby/library, to start others from
+
+A face on one body, with ready-made animations (.blooby.json):
   blooby new <file> [--preset <name>]           create a project
   blooby find <words>                           search capabilities, presets, properties, effects
   blooby help <capability>                      its arguments and an example
@@ -43,6 +55,7 @@ const USAGE = `blooby — design, animate and export mascots on this computer. N
   blooby batch <file> <calls.json>              run many as one step ("-" reads stdin)
   blooby state <file>                           the project as short text
   blooby render <file> --at 420 -o frame.png    one frame
+  blooby look <file> [frames…]                  chosen frames in one small picture
   blooby sheet <file> -o sheet.png              several moments in one picture
   blooby critique <file> "<how it should feel>" review notes
   blooby export <file> --format <f> -o <path>   ${FORMATS.join(' ')}
@@ -62,13 +75,17 @@ With a Blooby account (optional; apart from fonts, only these use the network):
   blooby cloud call <capability> '<json>'       anything else the account's Blooby can do
 
 Any command: --json for one JSON object, --state <name> to work on another state.
+look: 12 is a frame, 420ms and 1.2s are times, 30..90/5 is every 5th frame from 30 to 90. --onion lays them
+  over each other, --part hat or --crop x,y,w,h goes close, --columns, --width.
+  .puppet: --state happy or --clip wave, --do "poke@300 look=1,0@800 mood=sad@1500" plays with it on the way
+  (also for export), --values hat,eyeL prints numbers instead of a picture.
 call, batch: --dry-run.  sheet: --frames --from --to --times 0,200,400 --columns --width.
 pull, push: --force replaces the other side when both changed.  push: --new makes a second project.
 export: --strict fails if anything is dropped; --at, --from, --to, --background.
   mp4, webm, gif: --fps 60 --width 1080 or --scale 2; --background transparent is webm only. Needs ffmpeg.
-  live (a component you own: head, eyes and mood move at runtime): --target react-native|react,
+  live (a component you own: head, eyes and mood move at runtime; of a .puppet, everything does): --target react-native|react,
   --pose Happy=1200 picks the moment of a state that is its mood.
-A project is a .blooby.json file, the same one the editor opens. Undo is git.
+Both kinds of file open in the editor. Undo is git.
 `;
 
 class Usage extends Error { constructor(message: string, readonly field: string, readonly suggestion: string) { super(message); } }
@@ -119,6 +136,11 @@ type Command = (args: string[], f: Flags) => Promise<Result>;
 
 const COMMANDS: Record<string, Command> = {
   async new([file], f) {
+    const p = await import('./puppet');
+    if (file?.endsWith('.puppet') || (file && f.from !== undefined)) {
+      const { path, warnings } = await p.newPuppet(resolve(file.endsWith('.puppet') ? file : `${file}.puppet`), f.from, f.force);
+      return { summary: `Created ${path}`, files: [path], warnings, next: [`blooby look ${file}`, 'blooby help puppet'] };
+    }
     const { createProject } = await import('./studio');
     const o = await createProject(need(file, 'file', 'blooby new mascot.blooby.json'), defined({ preset: f.preset, name: f.name, force: f.force }));
     return { summary: `Created ${o.path}`, files: [o.path], next: [`blooby state ${file}`, `blooby sheet ${file}`] };
@@ -133,7 +155,10 @@ const COMMANDS: Record<string, Command> = {
       properties: { property: string; help: string }[]; effects: { effect?: string; modifier?: string; help?: string; via: string }[]; easings: string[];
     };
     const block = (title: string, rows: string[]) => (rows.length ? `${title}\n${rows.map((x) => `  ${x}`).join('\n')}\n` : '');
+    const { characters } = await import('./puppet'), wanted = q.toLowerCase().split(/\s+/);
+    const people = (await characters()).filter((c) => wanted.some((w) => [c.id, c.tagline, ...c.tags].join(' ').toLowerCase().includes(w)));
     const body = [
+      block('Characters (blooby new <name>.puppet --from <id>)', people.slice(0, 8).map((c) => `${c.id} — ${c.tagline}`)),
       block('Presets (blooby new <file> --preset "<name>", or call add_preset_to_timeline)', r.presets.map((p) => `${p.name} — ${line(p.tagline ?? p.tags.slice(0, 6).join(', '), 80)} (${(p.durationMs / 1000).toFixed(1)}s)`)),
       block('Capabilities (blooby help <name>)', r.capabilities.slice(0, 10).map((c) => `${c.id} — ${line(c.summary)}`)),
       block('Properties', r.properties.slice(0, 10).map((p) => `${p.property} — ${line(p.help, 90)}`)),
@@ -145,7 +170,8 @@ const COMMANDS: Record<string, Command> = {
 
   async help([id], _f) {
     if (!id) return { summary: USAGE.trimEnd() };
-    const { capability, findCapabilities, guide } = await import('@blooby/studio/engine');
+    const { capability, findCapabilities, guide, PUPPET_GUIDE } = await import('@blooby/studio/engine');
+    if (id === 'puppet') return { summary: PUPPET_GUIDE, result: PUPPET_GUIDE };
     // the workflow guide is written for the MCP tools; here the skill and the usage say it
     const topic = id === 'workflow' ? undefined : guide(id);
     if (topic) return { summary: topic, result: topic };
@@ -179,7 +205,38 @@ const COMMANDS: Record<string, Command> = {
     return edit(file, f, 'batch_execute', { ...(Array.isArray(given) ? { calls: given } : given as object), ...(f['dry-run'] ? { dryRun: true } : {}) });
   },
 
+  async keep([file, name]) {
+    const { keepPuppet, puppetPath } = await import('./puppet');
+    const path = puppetPath(need(file, 'file', 'blooby keep pip.puppet'));
+    if (!path) throw new Usage('Only .puppet files are kept.', 'file', 'blooby keep pip.puppet');
+    const r = await keepPuppet(path, name);
+    return { summary: `Kept ${r.name}`, files: [r.path], next: [`blooby new other.puppet --from ${r.name}`] };
+  },
+
+  async look([file, ...frames], f) {
+    need(file, 'file', 'blooby look mascot.puppet 0 12 30..90/10');
+    const p = await import('./puppet'), path = p.puppetPath(file), studio = await import('./studio');
+    if (f.fps && !path) throw new Usage('A project has its own frame rate.', 'fps', 'Give times instead: 420ms');
+    let source, problems: string[] = [], name: string;
+    if (path) {
+      const o = await p.openPuppet(path); problems = p.problemLines(o.problems); name = basename(path, '.puppet');
+      if (f.values) return { summary: `${name}: box is left top right bottom`, text: p.valuesAt(o.puppet, shot(f), frames, f.values.split(',')), warnings: problems };
+      source = p.puppetSource(o.puppet, shot(f));
+      if (f.fps) source.fps = number(f, 'fps')!;
+    } else {
+      const { o } = await open(file, f, ''); name = basename(o.path).replace(/(\.blooby)?\.json$/, '');
+      source = await p.projectSource(o, f.background);
+    }
+    const r = await p.lookSheet(source, frames, defined({ part: f.part, crop: f.crop, onion: f.onion, columns: number(f, 'columns'), width: number(f, 'width') }));
+    const out = resolve(f.output ?? await lookPath(path ?? resolve(file), `${name}-look`)), same = await readFile(out).then((b) => b.equals(r.png), () => false);
+    if (!same) await studio.writeWhole(out, r.png);
+    const at = r.times.map((t) => Math.round(t)), shown = at.length > 12 ? `${at.slice(0, 3).join(', ')} … ${at.at(-1)}` : at.join(', ');
+    return { summary: same ? `The same picture as the last look, ${shown} ms: no need to open it again` : `${at.length} frame(s): ${shown} ms`, files: [out], warnings: problems, result: { times: r.times } };
+  },
+
   async state([file], f) {
+    const p = await import('./puppet'), path = p.puppetPath(file);
+    if (path) { const o = await p.openPuppet(path); return { ...p.describePuppet(o), warnings: p.problemLines(o.problems), result: o.puppet }; }
     const { o } = await open(file, f, 'blooby state mascot.blooby.json');
     const { describeProject } = await import('./describe');
     const d = describeProject(o.session.project);
@@ -187,6 +244,11 @@ const COMMANDS: Record<string, Command> = {
   },
 
   async render([file], f) {
+    const p = await import('./puppet'), path = p.puppetPath(file);
+    if (path) {
+      const at = number(f, 'at') ?? 0, made = await p.exportPuppet(path, 'png', f.output ?? await lookPath(path, `${basename(path, '.puppet')}-${at}ms`), { ...shot(f), atMs: at, width: number(f, 'width') ?? 720 });
+      return { summary: `Frame at ${(at / 1000).toFixed(2)}s`, files: made.files };
+    }
     const { o, studio } = await open(file, f, 'blooby render mascot.blooby.json --at 420 -o frame.png');
     const at = number(f, 'at') ?? 0;
     const made = await studio.exportTo(o, 'png', f.output ?? await lookAt(o, `${at}ms`), { atMs: at, width: number(f, 'width') ?? 720, background: clear(f.background ?? '#ffffff') });
@@ -194,6 +256,17 @@ const COMMANDS: Record<string, Command> = {
   },
 
   async sheet([file], f) {
+    const p = await import('./puppet'), path = p.puppetPath(file);
+    if (path && (f.state || f.clip || f.times || f.from || f.to || f.frames)) {
+      const from = number(f, 'from') ?? 0, to = number(f, 'to'), n = number(f, 'frames') ?? 8;
+      return COMMANDS.look([file, ...(f.times ? f.times.split(',').map((t) => `${t}ms`) : to !== undefined ? Array.from({ length: n }, (_, i) => `${from + ((to - from) * i) / (n - 1)}ms`) : [])], f);
+    }
+    if (path) {
+      const o = await p.openPuppet(path), r = await p.statesSheet(o.puppet, defined({ ...shot(f), columns: number(f, 'columns'), width: number(f, 'width') }));
+      const out = resolve(f.output ?? await lookPath(path, `${basename(path, '.puppet')}-sheet`));
+      await (await import('./studio')).writeWhole(out, r.png);
+      return { summary: `${r.rows.length} state(s), a row each: ${r.rows.join(', ')}`, files: [out], warnings: p.problemLines(o.problems), result: { rows: r.rows, columns: r.columns } };
+    }
     const { o, studio } = await open(file, f, 'blooby sheet mascot.blooby.json -o sheet.png');
     await studio.loadFonts(o.session.project);
     const { renderSequence } = await import('@blooby/studio/engine');
@@ -201,12 +274,14 @@ const COMMANDS: Record<string, Command> = {
       fromMs: number(f, 'from'), toMs: number(f, 'to'), frames: number(f, 'frames'), columns: number(f, 'columns'),
       times: f.times?.split(',').map(Number).filter(Number.isFinite), quality: 'medium',
     }), studio.png);
-    const path = resolve(f.output ?? await lookAt(o, 'sheet'));
-    await studio.writeWhole(path, r.png);
-    return { summary: `${r.times.length} moments: ${r.times.join(', ')} ms`, files: [path], result: { times: r.times, columns: r.columns, durationMs: r.durationMs } };
+    const out = resolve(f.output ?? await lookAt(o, 'sheet'));
+    await studio.writeWhole(out, r.png);
+    return { summary: `${r.times.length} moments: ${r.times.join(', ')} ms`, files: [out], result: { times: r.times, columns: r.columns, durationMs: r.durationMs } };
   },
 
   async critique([file, ...feel], f) {
+    const p = await import('./puppet'), path = p.puppetPath(file);
+    if (path) { const notes = p.notesOn(await p.openPuppet(path)); return { summary: notes.length ? `${notes.length} thing(s) to look at` : 'Nothing to fix. Look at it too: blooby sheet.', text: notes.map((n) => `- ${n}`).join('\n'), result: { notes } }; }
     const usage = 'blooby critique mascot.blooby.json "a happy bounce that settles softly"';
     const { o } = await open(file, f, usage);
     const { notes } = (await o.session.invoke('critique', { request: need(feel.join(' '), 'request', usage) })).result as { notes: string[] };
@@ -215,7 +290,14 @@ const COMMANDS: Record<string, Command> = {
 
   async export([file], f) {
     const usage = `blooby export mascot.blooby.json --format lottie -o assets/mascot.json   (${FORMATS.join(', ')})`;
+    const p = await import('./puppet'), path = p.puppetPath(file);
+    if (path) {
+      const format = need(f.format, 'format', `blooby export ${file} --format live -o src/   (${PUPPET_FORMATS.join(', ')})`), { nextSteps } = await import('./describe');
+      const made = await p.exportPuppet(path, format, f.output, defined({ ...shot(f), atMs: number(f, 'at'), fromMs: number(f, 'from'), toMs: number(f, 'to'), width: number(f, 'width'), fps: number(f, 'fps'), scale: number(f, 'scale'), target: f.target, background: f.background }), f.strict);
+      return { summary: `Exported ${made.format}`, files: made.files, warnings: made.warnings, result: made.info, next: nextSteps(`puppet:${made.format}`, made.files[0], made.info) };
+    }
     const format = need(f.format, 'format', usage);
+    if (PUPPET_FORMATS.includes(format) && !FORMATS.includes(format)) throw new Usage(`${format} is for .puppet files.`, 'format', 'A .blooby.json has --format live and --format dotlottie for something interactive.');
     if (!FORMATS.includes(format)) throw new Usage(`There is no format "${format}".`, 'format', usage);
     const { o } = await open(file, f, usage);
     const { makeFile } = await import('./formats');
@@ -310,6 +392,9 @@ const COMMANDS: Record<string, Command> = {
     return { summary: 'Ready', text, result: { checks } };
   },
 };
+/** which part of a puppet's life to show, and what is done to it on the way */
+const shot = (f: Flags) => defined({ state: f.state, clip: f.clip, cues: f.do, background: f.background }) as { state?: string; clip?: string; cues?: string; background?: string };
+
 /** "transparent" is how a person says no background */
 /** --pose Happy=1200 --pose Sad=400 */
 const posesOf = (list?: string[]) => list && Object.fromEntries(list.map((x) => {

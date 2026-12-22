@@ -4,7 +4,7 @@ import { appendFile, readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cacheDir, writeWhole } from './studio';
+import { homeDir, writeWhole } from './studio';
 
 /** `blooby init` puts the skill where coding agents look; `blooby doctor` says what is missing. */
 
@@ -63,13 +63,13 @@ export async function doctor(repo: string): Promise<Check[]> {
   let drawing = 'ready', draws = true;
   try { const { Resvg } = createRequire(import.meta.url)('@resvg/resvg-js'); new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>').render(); } catch (e) { draws = false; drawing = `@resvg/resvg-js does not load: ${(e as Error).message}. Reinstall blooby on this computer.`; }
   const ffmpeg = ffmpegVersion();
-  const fonts = await readdir(join(cacheDir(), 'fonts')).catch(() => []);
+  const fonts = await readdir(join(homeDir(), 'fonts')).catch(() => []);
   const skill = HOMES.filter((h) => existsSync(join(repo, h, 'SKILL.md')));
   return [
     { name: 'node', ok: major >= 22, required: true, detail: `${process.versions.node}${major >= 22 ? '' : ' — 22 or later is needed'}` },
     { name: 'images', ok: draws, required: true, detail: drawing },
     { name: 'video', ok: !!ffmpeg, required: false, detail: ffmpeg ? `ffmpeg ${ffmpeg}` : `no ffmpeg — mp4, webm and gif need it: ${FFMPEG_HINT}` },
-    { name: 'fonts', ok: true, required: false, detail: `${fonts.length} cached in ${dirname(join(cacheDir(), 'fonts', 'x'))}; others are fetched the first time a text layer uses them` },
+    { name: 'fonts', ok: true, required: false, detail: `${fonts.length} cached in ${dirname(join(homeDir(), 'fonts', 'x'))}; others are fetched the first time a text layer uses them` },
     { name: 'skill', ok: skill.length > 0, required: false, detail: skill.length ? skill.join(', ') : 'not in this folder — blooby init' },
   ];
 }

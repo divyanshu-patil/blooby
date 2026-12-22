@@ -1,0 +1,78 @@
+// Curly hair, a headband and hoops that swing. wink and wow are triggers; hat and glasses can be switched while it runs.
+puppet Juno 480
+colors skin=#8d5533 shade=#6f3f24 hair=#2a1a3d curl=#3b2656 band=#ffcf3f gold=#ffd86b top=#ff6f91 ink=#1c0e1c lips=#c93d5b
+
+bob group at=0,40 pivot=0,130 look=5,3 sticker=12,#fff,#1c0e1c2e
+  hairBack flower 330x318 n=13 depth=.1 at=0,-24 fill=hair z=-3 lag=180,13,18 look=-6,-3
+    curl1 ellipse 40x30 at=-118,-20 line=curl,8 from=200 to=420
+    curl2 ellipse 40x30 at=116,14 line=curl,8 from=20 to=250
+    curl3 ellipse 44x34 at=-102,72 line=curl,8 from=160 to=380
+    curl4 ellipse 40x30 at=106,-66 line=curl,8 from=-40 to=190
+  topp rect 250x150 r=84,84,30,30 at=0,196 fill=top z=-2
+    dots flower 26 n=5 depth=.3 at=-60,0 fill=#ffb3c4 mask=^
+    dots2 flower 26 n=5 depth=.3 at=50,22 fill=#ffb3c4 mask=^
+  neck rect 70x110 r=26 at=0,106 fill=shade z=-2
+  hoopL ellipse 46x54 at=-104,82 pivot=0,-26 line=gold,8 z=-1 swing=95,5,40 look=-3,0 twin=hoopR
+  earL ellipse 44x52 at=-103,34 fill=skin z=-1 look=-3,0 twin=earR
+  head rect 212x226 r=98,98,104,104 smooth=.5 at=0,8 fill=skin tap=wink
+    jaw ellipse 230x80 at=0,116 fill=shade mask=^ o=.5
+    freckL ellipse 7 at=-58,46 fill=shade look=6,4 twin=freckR
+    freckL2 ellipse 7 at=-72,38 fill=shade look=6,4 twin=freckR2
+    cheekL ellipse 44x28 at=-68,40 fill=#d9604f o=.45 look=6,4 z=-1 twin=cheekR
+    use eyes y=-2 size=46 gap=70
+    shutL arc 46x20 at=-35,2 line=ink,8 o=0 look=5,3 twin=shutR
+      lash1 pen 0,0 -9,8 open at=-20,0 line=ink,6
+      lash2 pen 0,0 -5,11 open at=-9,8 line=ink,6
+    lashL pen 0,0~-8,-1 -13,-9 open at=-56,-22 line=ink,7 look=5,3 twin=lashR
+    browL rect 44x12 r=6 bend=7 at=-38,-52 rot=-5 fill=hair look=6,9 twin=browR
+    nose arc 26x12 at=2,34 line=shade,8 look=10,7
+    mouth pen -30,-6~-4,14 0,16~22,0 30,-6~-4,-14 0,1~-16,0 at=0,66 fill=#6d1226 look=8,5
+    mouth/wow ellipse 34x46
+    mouth/kiss ellipse 18x16
+    mouth/laugh pen -38,-16:10 38,-16:10 33,6~-4,16 0,34~-22,0 -33,6~-4,-16
+      teeth rect 90x20 at=0,-14 fill=#fff mask=^
+      tongue ellipse 38x24 at=0,22 fill=#ef5b7e mask=^ look=2,2
+    glasses group at=0,0 look=8,5 lag=300,20,6 show=glasses
+      lensL ellipse 82x76 at=-37,0 fill=#ffffff22 line=#ff5470,8 twin=lensR
+      bridge arc 14x-6 line=#ff5470,8
+  fringe pen -108,20~0,-70 -40,-68~36,-14 52,-62~40,14 108,24~0,-60 74,-10~-16,-12 38,8~-10,10 6,-14~-14,-10 -30,10~-12,12 -66,-12~-18,4 at=0,-58 fill=hair lag=240,16,8 look=2,1
+  headband pen -114,18~0,0,14,-62 0,-58~58,0 114,18~-14,-62,0,0 108,44~0,0,-16,-58 0,-26~-54,0 -108,44~16,-58,0,0 at=0,-66 fill=band look=3,2 show=hat=band
+    tieL pen 0,0~0,0,-10,-26 -38,-34~-18,2 -44,-4~8,16 0,10 at=-44,-52 pivot=20,10 fill=band swing=140,7,40
+    tieR pen 0,0~0,0,6,-28 26,-46~16,-4 40,-20~-4,18 0,10 at=-44,-54 pivot=-16,14 fill=#f2b92a swing=120,6,40
+    knot ellipse 24x20 at=-42,-48 fill=#f2b92a
+  beret group at=6,-140 pivot=-6,34 rot=-7 lag=180,13,20 look=3,2 show=hat=beret
+    puff ellipse 240x106 at=10,-2 fill=#3f7bff
+      puffS ellipse 250x70 at=-16,54 fill=#2c5fd6 mask=^
+    stalk rect 12x26 r=6 at=16,-62 fill=#2c5fd6 z=-1
+
+input wink trigger
+input wow trigger
+input cheer trigger
+input glasses off
+input hat band|beret|none
+blink every=2.4..4.8
+
+pose wink eyeR.o=0 lashR.o=0 shutR.o=1 browL.y=-12 browR.y=6 mouth.shape=laugh cheek*.o=.8 head.rot=-3
+pose wow mouth.shape=wow brow*.y=-20 eye*.s=1.14 lash*.y=-5
+pose yay eye*.o=0 lash*.o=0 shut*.o=1 shut*.sy=-1 brow*.y=-10 mouth.shape=laugh cheek*.o=.8
+clip breathe 2800 loop
+  bob.q=1@0,1.015@1400,1@2800
+  bob.rot=0@0,1.2@1400,0@2800
+clip nudge 1000
+  bob.rot=0@0,-8@200/back,-8@680,0@960
+  bob.y=0@0,-8@200/back,-8@680,0@960
+clip pop 1100
+  bob.q=1@0,.92@110,1.09@260/out,1.02@420,1.02@800,1@1040
+  bob.y=0@0,6@110,-26@260/out,-14@420,-14@800,0@1040
+clip bounce 1400
+  bob.y=0@0,8@90,-40@300/out,0@500/in,-32@720/out,0@920/in,-10@1060/out,0@1200/in
+  bob.q=1@0,.91@90,1.07@230,1@420,.92@540/out,1.05@680,.94@960/out,1@1200
+  bob.rot=0@0,-6@300,0@500,6@720,0@920
+
+state idle play=breathe
+state wink pose=wink play=nudge then=idle mix=100
+state wow pose=wow play=pop then=idle mix=90
+state cheer pose=yay play=bounce then=idle mix=90
+on wink -> wink
+on wow -> wow
+on cheer -> cheer

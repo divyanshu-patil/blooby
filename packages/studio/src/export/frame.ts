@@ -4,6 +4,7 @@ import { compOf } from '../core/comp';
 import { sceneAt, type SceneItem, type Viewport } from '../core/scene';
 import { Shapes } from '../ui/Mascot';
 import type { Project } from '../core/types';
+import { film } from '../puppet/frames';
 
 /**
  * Frames as SVG, with no browser in sight — the raster exporter, the smoke test and the
@@ -23,7 +24,9 @@ export function sceneToSvg(scene: SceneItem[], background: string | null, view: 
 
 /** One frame of the project as an SVG at its own composition size (or a window onto it). */
 export const frameSvg = (project: Project, ms: number, background: string | null, window?: FrameWindow) =>
-  sceneToSvg(sceneAt(project, ms, compOf(project)), background, compOf(project), window);
+  project.puppet
+    ? film(project.puppet).at(ms, { bg: background, ...(window ? { box: [window.x, window.y, window.width, window.height] } : {}) })
+    : sceneToSvg(sceneAt(project, ms, compOf(project)), background, compOf(project), window);
 
 /**
  * A time label as strokes on seven segments. Live text would need the machine's fonts: seconds
@@ -40,17 +43,22 @@ const stamp = (text: string) => [...text].map((ch, i) => {
  * Several moments on one sheet, left to right then down, each labelled with its time — how
  * an agent sees motion in a single image instead of a dozen round trips.
  */
-export function contactSheetSvg(project: Project, times: number[], background: string | null, columns = 4): string {
-  const comp = compOf(project);
-  const cols = Math.max(1, Math.min(columns, times.length));
-  const rows = Math.ceil(times.length / cols);
-  const label = 28;
-  const cells = times.map((t, i) => {
-    const x = (i % cols) * comp.width, y = Math.floor(i / cols) * (comp.height + label);
-    const inner = frameSvg(project, t, background).replace(/^<svg /, `<svg x="${x}" y="${y + label}" `);
-    return `<g transform="translate(${x + 10} ${y + 7})" fill="none" stroke="#6b6b76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${stamp(`${(Math.max(0, t) / 1000).toFixed(2)}s`)}</g>${inner}`
-      + `<rect x="${x + 0.5}" y="${y + label + 0.5}" width="${comp.width - 1}" height="${comp.height - 1}" fill="none" stroke="#d4d4da"/>`;
+export const contactSheetSvg = (project: Project, times: number[], background: string | null, columns = 4): string =>
+  sheetSvg(times.map((t) => ({ svg: frameSvg(project, t, background), at: t })), compOf(project), columns);
+
+/** Drawn frames in a grid, each under its time. A frame may be several drawn over each other, the last one solid. */
+export function sheetSvg(frames: { svg: string | string[]; at: number }[], size: { width: number; height: number }, columns = 4, cell = 240): string {
+  // `cell` is how wide one will be seen: the times stay readable whatever the canvas is
+  const cols = Math.max(1, Math.min(columns, frames.length)), rows = Math.ceil(frames.length / cols), u = (size.width / cell) * 0.62, label = 28 * u;
+  let n = 0;
+  // each frame names its own clips and gradients: on one page they need names of their own
+  const place = (svg: string, x: number, y: number) => { const p = `s${n++}-`; return svg.replace(/^<svg /, `<svg x="${x}" y="${y}" `).replace(/\bid="/g, `id="${p}`).replace(/url\(#/g, `url(#${p}`).replace(/href="#/g, `href="#${p}`); };
+  const cells = frames.map(({ svg, at }, i) => {
+    const x = (i % cols) * size.width, y = Math.floor(i / cols) * (size.height + label), all = [svg].flat();
+    const inner = all.map((s, k) => (k < all.length - 1 ? `<g opacity="${(0.12 + (0.3 * k) / all.length).toFixed(2)}">${place(s, x, y + label)}</g>` : place(s, x, y + label))).join('');
+    return `<g transform="translate(${x + 10 * u} ${y + 7 * u}) scale(${u})" fill="none" stroke="#6b6b76" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${stamp(`${(Math.max(0, at) / 1000).toFixed(2)}s`)}</g>${inner}`
+      + `<rect x="${x + u / 2}" y="${y + label + u / 2}" width="${size.width - u}" height="${size.height - u}" fill="none" stroke="#d4d4da" stroke-width="${u}"/>`;
   });
-  const width = cols * comp.width, height = rows * (comp.height + label);
+  const width = cols * size.width, height = rows * (size.height + label);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="${width}" height="${height}" fill="#fafafa"/>${cells.join('')}</svg>`;
 }

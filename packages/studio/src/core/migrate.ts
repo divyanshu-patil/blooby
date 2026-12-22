@@ -33,7 +33,7 @@ import type { Block, Modifier, Project, Track } from './types';
  */
 
 /** Bump this with every new entry in MIGRATIONS. `defaultProject()` stamps it. */
-export const SCHEMA_VERSION = 17;
+export const SCHEMA_VERSION = 18;
 
 interface Migration {
   /** the version this step produces */
@@ -363,6 +363,12 @@ const MIGRATIONS: Migration[] = [
       const first = p.presets.findIndex((x) => x?.id === 'p_cartoon');
       p.presets.splice(first < 0 ? p.presets.length : first, 0, ...fresh);
     },
+  },
+  {
+    to: 18,
+    label: 'rule-based characters',
+    /** `puppet` is optional text; anything else under that name was never ours. */
+    run(p) { if ('puppet' in p && typeof p.puppet !== 'string') delete p.puppet; },
   },
 ];
 

@@ -59,7 +59,12 @@ export function nextSteps(format: string, file: string, info: Record<string, unk
     return lacks.length ? [`install in the app: ${app?.deps.expo ? 'npx expo install' : 'npm install'} ${lacks.join(' ')}`] : [];
   };
   const src = (app ? `./${relative(app.dir, file)}` : file).replaceAll('\\', '/');
+  const name = src.split('/').at(-1)!.replace(/\.\w+$/, '');
   switch (format) {
+    case 'puppet:react-native': return [...install('react-native-svg', 'react-native-reanimated'), `import { ${name} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${name} size={240} /> — its props are its inputs, ref.fire('<trigger>') fires one`];
+    case 'puppet:react': return [`import { ${name} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${name} style={{ width: 240 }} /> — its props are its inputs, ref.fire('<trigger>') fires one`];
+    case 'puppet:web': return [`import mascot from '${src}'; const m = mascot(element); m.set('<input>', value)   (the top of the file lists them)`];
+    case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native
       ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]
       : [...install('lottie-web'), "lottie.loadAnimation({ container, path: '<url of the file>', loop: true, autoplay: true })"];

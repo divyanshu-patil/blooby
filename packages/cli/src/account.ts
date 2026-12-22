@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rm, rmdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { auth, discoverOAuthServerInfo, refreshAuthorization, type OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -11,7 +10,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import type { OAuthClientInformationMixed, OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { CapabilityError } from '@blooby/studio/engine';
 import { VERSION } from './commands';
-import { writeWhole } from './studio';
+import { homeDir, writeWhole } from './studio';
 
 /**
  * The person's Blooby account, for the commands that ask for it. Signing in is the same OAuth
@@ -25,8 +24,7 @@ const SERVER = 'https://blooby-opal.vercel.app/mcp';
 
 interface Account { server: string; client: OAuthClientInformationMixed; tokens: OAuthTokens; expiresAt: number }
 
-export const configDir = () => join(process.env.XDG_CONFIG_HOME ?? (process.platform === 'win32' ? process.env.APPDATA ?? homedir() : join(homedir(), '.config')), 'blooby');
-const accountFile = () => join(configDir(), 'account.json');
+const accountFile = () => join(homeDir(), 'account.json');
 const read = async (): Promise<Account | null> => readFile(accountFile(), 'utf8').then((t) => JSON.parse(t) as Account).catch(() => null);
 /** a login is a secret: readable by this person only */
 const write = (a: Account) => writeWhole(accountFile(), JSON.stringify(a, null, 2), 0o600);
@@ -105,7 +103,7 @@ export async function logout(): Promise<boolean> {
  * comes back twice — which is what two commands refreshing together would look like.
  */
 async function alone<T>(f: () => Promise<T>): Promise<T> {
-  const lock = join(configDir(), 'refresh.lock');
+  const lock = join(homeDir(), 'refresh.lock');
   for (let i = 0; ; i++) {
     try { await mkdir(lock); break; } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;

@@ -3,8 +3,8 @@ import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { activeTimeline, CapabilityError, EditorSession, packProject, SCHEMA_VERSION, type Preset, type Project } from '@blooby/studio/engine';
-import { cloud, configDir } from './account';
-import { openProject, projectPath, saveProject, writeWhole, type OpenFile } from './studio';
+import { cloud } from './account';
+import { homeDir, openProject, projectPath, saveProject, writeWhole, type OpenFile } from './studio';
 
 /**
  * A project file and its copy in the account. What was last seen of each is remembered on this
@@ -13,7 +13,7 @@ import { openProject, projectPath, saveProject, writeWhole, type OpenFile } from
  */
 interface Link { projectId: string; version: number; hash: string; url: string }
 
-const linksFile = () => join(configDir(), 'links.json');
+const linksFile = () => join(homeDir(), 'links.json');
 const links = async (): Promise<Record<string, Link>> => readFile(linksFile(), 'utf8').then((t) => JSON.parse(t), () => ({}));
 const hash = (text: string) => createHash('sha256').update(text).digest('hex');
 const real = (path: string) => { try { return realpathSync(path); } catch { return resolve(path); } };
