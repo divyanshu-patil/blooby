@@ -12,7 +12,7 @@ npx @divyanshu-patil/blooby preview mascot.blooby.json                    # play
 npx @divyanshu-patil/blooby export mascot.blooby.json --format lottie -o mascot.json
 ```
 
-A project is one `.blooby.json` file, the same one the [Blooby editor](https://blooby.app) opens and saves. Keep it in your repo: git is its undo between commands.
+A project is one `.blooby.json` file, the same one the [Blooby editor](https://blooby-editor.vercel.app) opens and saves. Keep it in your repo: git is its undo between commands.
 
 `npx @divyanshu-patil/blooby --help` lists every command. After `npm install -g @divyanshu-patil/blooby` it is just `blooby`. `npx @divyanshu-patil/blooby help <capability>` explains one of the 200 and more things it can do to a project.
 

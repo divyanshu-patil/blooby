@@ -5,7 +5,7 @@ description: Design, animate and export any character or animated illustration l
 
 # Blooby
 
-Runs on this computer, through `npx @divyanshu-patil/blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby.app. Keep the file you make in the repo: git is its undo.
+Runs on this computer, through `npx @divyanshu-patil/blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby-editor.vercel.app. Keep the file you make in the repo: git is its undo.
 
 ## Pick one, then read its page
 
