@@ -45,12 +45,7 @@ npx @divyanshu-patil/blooby export hoot.bloobypuppet --format react -o src/
 It works offline and needs no account. The skill holds what we know about motion: joints, timings, a figure with a wave, a jump and a
 walk to start from. An agent that gets stuck can tell us with `blooby report`.
 
-It is not on npm yet, so build it from here first:
-
-```bash
-pnpm install && pnpm --filter @divyanshu-patil/blooby build
-node packages/cli/dist/blooby.mjs --help
-```
+It is [on npm](https://www.npmjs.com/package/@divyanshu-patil/blooby) and needs Node 22. After `npm install -g @divyanshu-patil/blooby` it is just `blooby`.
 
 ### The same character, by two agents
 
