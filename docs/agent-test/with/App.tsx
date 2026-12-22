@@ -1,46 +1,34 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useRef, useState } from 'react';
 import { Panda, type PandaRef } from './panda/Panda';
-import './App.css';
-
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const onCalm = (tell: () => void) => { calm.addEventListener('change', tell); return () => calm.removeEventListener('change', tell); };
+import './app.css';
 
 export default function App() {
   const panda = useRef<PandaRef>(null);
-  const held = useRef(0);
   const [asleep, setAsleep] = useState(false);
-  const still = useSyncExternalStore(onCalm, () => calm.matches);
 
-  useEffect(() => () => clearTimeout(held.current), []);
-
-  const wave = () => {
-    if (asleep) return;
-    if (!still) return panda.current?.fire('poke');
-    // Reduced motion: he holds the wave for a moment, nothing travels.
-    clearTimeout(held.current);
-    panda.current?.go('greet');
-    held.current = window.setTimeout(() => panda.current?.go('rest'), 2000);
-  };
-  const toggleSleep = () => {
-    clearTimeout(held.current);
-    if (still) panda.current?.go(asleep ? 'rest' : 'sleep');
-    setAsleep(!asleep);
-  };
+  // A click wakes him if he sleeps; otherwise he hops and waves.
+  const greet = () => (asleep ? setAsleep(false) : panda.current?.fire('poke'));
 
   return (
-    <main>
+    <main className="stage">
       <div
         id="panda"
+        className="panda"
         role="button"
         tabIndex={0}
-        aria-label={asleep ? 'Red panda, asleep' : 'Red panda. Press to make him wave'}
-        aria-disabled={asleep}
-        onClick={wave}
-        onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); wave(); } }}
+        aria-label={asleep ? 'Red panda, asleep. Wake him' : 'Red panda. Say hello'}
+        onClick={greet}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) greet();
+        }}
       >
-        <Panda key={String(still)} ref={panda} className="figure" label="Red panda" asleep={asleep} pointer={{ follow: !asleep && !still }} />
+        <Panda ref={panda} mood={asleep ? 'asleep' : 'awake'} pointer={!asleep} className="panda-art" />
       </div>
-      <button id="sleep" type="button" onClick={toggleSleep}>{asleep ? 'Wake him up' : 'Put him to sleep'}</button>
+      <button id="sleep" type="button" onClick={() => setAsleep(!asleep)}>
+        {asleep ? 'Wake him up' : 'Put him to sleep'}
+      </button>
     </main>
   );
 }

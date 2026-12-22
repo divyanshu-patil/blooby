@@ -5,34 +5,43 @@ empty Vite + React app with the same [camera](shot.mjs) to look at the running p
 [picture](reference.png) of how he should look. One also had
 Blooby installed (from a build of this repo, then `npx blooby init`), and one more line: *"Use the Blooby CLI to make him: npx blooby."*
 
+This is the third round, the one in the recording and in the folders here:
+
 | | Without Blooby | With Blooby |
 |---|--:|--:|
-| Tokens written | 55,668 | 46,855 |
-| of those, thinking | 22,449 | 19,715 |
-| Tokens read from cache | 1,091,337 | 1,686,680 |
-| Tokens put in the cache | 93,945 | 136,950 |
-| Tokens read fresh | 38 | 42 |
-| Cost at list price | $2.08 | $2.37 |
-| Time from start to finish | 9 min 59 s | 9 min 19 s |
-| Turns | 97 | 138 |
-| What it wrote | 679 lines of TypeScript, 72 of CSS | a 196-line character file, 46 lines of TypeScript, 47 of CSS |
-| The page, gzipped | 77.2 KB | 88.3 KB |
+| Tokens written | 44,562 | 48,126 |
+| of those, thinking | 17,245 | 19,164 |
+| Tokens read from cache | 717,651 | 2,082,104 |
+| Tokens put in the cache | 79,605 | 136,387 |
+| Tokens read fresh | 28 | 52 |
+| Cost at list price | $1.67 | $2.47 |
+| Time from start to finish | 8 min 31 s | 9 min 14 s |
+| Turns | 92 | 92 |
+| What it wrote | 607 lines of TypeScript, 73 of CSS | a 157-line character file, 34 lines of TypeScript, 58 of CSS |
+| The page, gzipped | 76.2 KB | 86.2 KB |
 
 These are the numbers Claude Code printed at the end of each session (`claude -p --output-format stream-json`).
 
 - Both finished without help, pass `npm run build`, and look like the picture. We did not touch up either one.
-- With Blooby the agent wrote 16% less, but read more (the skill, the help, and more looks at its own work), so it cost 14% more.
-- One run each is an example, not a benchmark: run it again and every number moves. The two ran at the same time on one computer.
+- With Blooby the agent wrote 8% more, read almost three times as much (the skill, the help, and its own pictures again and again) and cost 48% more.
+- One run each is an example, not a benchmark: run it again and every number moves. The two ran at the same time on one computer, which was
+  also busy with something else for about the first minute.
 - We wrote the brief and drew the picture, as plain SVG and not with Blooby, and we make Blooby. Blooby ships no panda.
-- The agent with Blooby filed three reports. Two were faults and are fixed since: a mirrored part was stacked in front of parts drawn later, and
-  a state with a loop under its one-shot clip waited for the loop. The third, how a clip adds to a pose, is now in the help.
+- The agent with Blooby filed one report, not fixed yet: a pin that is no longer on the outline pinches the shape, and `critique` does not say so.
 
-## An earlier run
+## All three rounds
 
-The first time there was no picture, only the brief. Without Blooby: 73,959 tokens written, $2.93, 13 min 14 s. With Blooby: 42,849, $2.32,
-8 min 31 s. The Blooby panda was the cheaper one but not the better one: his arms were two stiff bars that met at a hard angle, and his cheeks
-were jagged patches outside his head. So Blooby has soft limbs now, rounds corners beside curves, says when a
-handle makes a spike, and the skill explains cheeks and limbs. The run above is the first one after that.
+| | Without Blooby | With Blooby | What was different |
+|---|--:|--:|---|
+| 1 | 73,959 tokens, $2.93, 13 min 14 s | 42,849 tokens, $2.32, 8 min 31 s | no picture, only the brief |
+| 2 | 55,668 tokens, $2.08, 9 min 59 s | 46,855 tokens, $2.37, 9 min 19 s | the picture |
+| 3 | 44,562 tokens, $1.67, 8 min 31 s | 48,126 tokens, $2.47, 9 min 14 s | in the picture, the waving arm is about as long as the resting one |
+| Together | 174,189 tokens, $6.68 | 137,830 tokens, $7.16 | |
+
+Each round had a newer Blooby, because each showed us what was wrong with it. After the first, whose panda had stiff arms and jagged cheeks,
+Blooby got soft limbs and rounder corners. After the second, whose panda squashed his eyes flat, waved with an arm too long and hardly turned his head,
+eyes curve shut as one shape, `critique` says when an arm is too long, and the head follows the eyes to the pointer. So these are not three
+measurements of one thing. [tokens.json](tokens.json) is what the film in the README is drawn from.
 
 What they made: [without](without), [with](with) (the `.bloobypuppet` is all of him; `Panda.tsx` is exported from it).
 

@@ -55,24 +55,29 @@ node packages/cli/dist/blooby.mjs --help
 ### The same character, by two agents
 
 <p align="center">
-  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, nearly the same, made from the same picture and brief. Both follow the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 55,668 tokens written, 2.08 dollars, 10 minutes; with Blooby 46,855 tokens written, 2.37 dollars, 9 minutes." />
+  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, almost the same, made from the same picture and brief. Both turn their heads to the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 44,562 tokens written, 1.67 dollars, 9 minutes; with Blooby 48,126 tokens written, 2.47 dollars, 9 minutes." />
 </p>
-<p align="center"><sub>Recorded in the browser, as the agents left them.</sub></p>
+<p align="center"><sub>The third round, recorded in the browser as the agents left them.</sub></p>
 
 We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app, the same
-[picture](docs/agent-test/reference.png) and the same brief: a red panda that follows the pointer, hops and waves when clicked, and falls asleep. One of them was also told to use Blooby.
+[picture](docs/agent-test/reference.png) and the same brief: a red panda that follows the pointer, hops and waves when clicked, and falls asleep.
+One of them was also told to use Blooby. We have done that three times, and this is all three:
 
-| | Without Blooby | With Blooby | |
+<p align="center">
+  <img src="docs/readme/film-tokens.webp" width="100%" alt="Two bars race through three rounds of the same task: how many tokens an agent writes to make the same animated character. After three rounds it is 174,189 without Blooby and 137,830 with it. The gap is marked: 36,359 fewer, 21% less to write. Below, the whole bill: 6.68 dollars without, 7.16 with. A red panda rides the end of the Blooby bar, and hops and waves when it is over." />
+</p>
+
+| Tokens written, and cost at list price | Without Blooby | With Blooby | |
 |---|--:|--:|--:|
-| Tokens written | 55,668 | **46,855** | 16% fewer |
-| Tokens read, nearly all from cache | **1.19 M** | 1.82 M | 54% more |
-| Cost at list price | **$2.08** | $2.37 | 14% more |
-| Time | 9 min 59 s | **9 min 19 s** | 7% less |
-| What you maintain | 679 lines of TypeScript | a 196-line character file, 46 lines of TypeScript | |
+| Round 1, from words alone | 73,959 · $2.93 | **42,849 · $2.32** | 42% fewer, 21% cheaper |
+| Round 2, with the picture | 55,668 · **$2.08** | **46,855** · $2.37 | 16% fewer, 14% dearer |
+| Round 3, with a better picture | **44,562 · $1.67** | 48,126 · $2.47 | 8% more, 48% dearer |
+| All three | 174,189 · **$6.68** | **137,830** · $7.16 | 21% fewer, 7% dearer |
 
-You get nearly the same panda for about the same money. The difference is what you have afterwards: a file you can open in the Studio,
-give new moods, and export again for React Native or as a video. This is one run each, so an example and not a benchmark.
-The brief, the raw numbers and both results are in [docs/agent-test](docs/agent-test/README.md).
+With Blooby an agent writes about the same amount every time, and reads more: the skill, the help, and its own pictures. Without it, it depends
+on the day. So do not pick Blooby to save tokens on one character. Pick it for what you have afterwards: one text file of 157 lines instead of
+607 lines of TypeScript, that you can open in the Studio, give new moods, and export again for React Native or as a video.
+Three rounds are an example, not a benchmark. The brief, the raw numbers and both results are in [docs/agent-test](docs/agent-test/README.md).
 
 ### From Claude, ChatGPT or Cursor
 

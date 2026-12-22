@@ -75,7 +75,8 @@ const wide = (s: string, size: number, face: Face = 'ui') => { const b = word(s,
 
 /** What of each character is worth framing, on its own canvas. */
 const FRAME: Record<string, number[]> = { bram: [30, 30, 420, 450], juno: [30, 30, 420, 450], otis: [30, 30, 420, 450], pip: [10, 10, 460, 460], lotl: [10, 20, 460, 490], volt: [30, 165, 420, 540], hoot: [40, 110, 480, 480], streak: [125, 135, 390, 390] };
-const text = (id: string) => CHARACTERS.find((c) => c.id === id)!.text;
+/** one of Blooby's own, or a file */
+const text = (id: string) => CHARACTERS.find((c) => c.id === id)?.text ?? readFileSync(id, 'utf8');
 const read = (id: string, colors: Record<string, string> = {}, more = '') => { const { puppet, problems } = parsePuppet(`${text(id)}\n${more}`); if (problems.length) throw new Error(`${id}: ${problems[0].message}`); Object.assign(puppet.colors, colors); return puppet; };
 
 /** Every loop a whole number of turns in five seconds, and a blink on a beat, so the last frame meets the first. */
@@ -376,6 +377,42 @@ FILMS.classic = {
 };
 
 // one each, for a table
+
+// the two agents of docs/agent-test: what each wrote in every round, one round after another
+
+FILMS.tokens = {
+  alt: 'Two bars race through three rounds of the same task: how many tokens an agent writes to make the same animated character. After three rounds it is 174,189 without Blooby and 137,830 with it. The gap is marked: 36,359 fewer, 21% less to write. Below, the whole bill: 6.68 dollars without, 7.16 with. A red panda rides the end of the Blooby bar, and hops and waves when it is over.',
+  make: () => {
+    const at0 = join(import.meta.dirname, '../../../docs/agent-test'), log = JSON.parse(readFileSync(join(at0, 'tokens.json'), 'utf8')) as Record<'without' | 'with', { tokens: number; cost: number }>[], sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
+    const rows = ([['Without Blooby', '#3565c4', 'without', 118], ['With Blooby', '#c2620e', 'with', 398]] as const).map(([name, color, who, y]) => { const each = log.map((q) => q[who].tokens); return { name, color, y, each, all: sum(each), cost: sum(log.map((q) => q[who].cost)) }; });
+    const page = '#d8e7ef', ink = '#1d1c21', soft = '#4a5660', line = '#b9cdd8', X = 60, TALL = 36, RUN = 2900, END = 4680, most = Math.max(...rows.map((r) => r.all)), px = (W - 2 * X) / most;
+    const less = rows[0].all < rows[1].all ? 0 : 1, few = rows[less], many = rows[1 - less], gap = many.all - few.all, dear = rows[1].cost - rows[0].cost;
+    const figure = (v: number) => Math.round(v).toLocaleString('en-US'), money = (v: number) => `$${v.toFixed(2)}`;
+    /** how much of each round is written by now: they take turns, a third of the time each */
+    const step = RUN / log.length, part = (i: number, ms: number) => ramp(ms, i * step + (i ? 90 : 0), (i + 1) * step - 60), soFar = (r: (typeof rows)[number], ms: number) => sum(r.each.map((v, i) => v * part(i, ms)));
+    const panda = puppet(join(at0, 'with/panda.bloobypuppet'), 'look=.8,.1 poke@2950ms look=0,0@3300ms', { warm: MS, even: true, box: [70, 80, 400, 455] });
+    const hatch = Array.from({ length: 60 }, (_, i) => `M${X + few.all * px - 40 + i * 14} ${few.y + TALL}l${TALL} ${-TALL}`).join('');
+    return (ms) => {
+      const back = 1 - into(ms, END, MS - 30), here = (a: number) => out(ms, a, a + 260) * (1 - ramp(ms, END - 60, END + 160));
+      const ends = rows.map((r) => soFar(r, ms) * back * px), k = here(RUN + 150), open = out(ms, RUN + 150, RUN + 620);
+      const bars = rows.map((r, i) => rect(X, r.y, W - 2 * X, TALL, '#c3d6e0', 6) + clip(rect(X - 6, r.y, ends[i] + 6, TALL, r.color, 6) + r.each.slice(1).map((_, j) => sum(r.each.slice(0, j + 1)) * px).filter((x) => x < ends[i]).map((x) => rect(X + x - 1.5, r.y, 3, TALL, page)).join(''), rect(X, r.y, W, TALL, '#000'))
+        + dot(X + 9, r.y + 78, 9, r.color) + say(r.name, X + 30, r.y + 86, { size: 26, fill: soft }) + say(figure(soFar(r, ms) * back), X + 232, r.y + 92, { size: 46, face: 'bold', fill: ink }) + say('tokens written', X + 232 + wide('000,000', 46, 'bold') + 14, r.y + 86, { size: 22, fill: soft }));
+      // what is between them
+      const x0 = X + few.all * px, x1 = X + many.all * px, room = rect(x0 + 2, few.y, (x1 - x0 - 2) * open, TALL, '#000', 4);
+      const margin = fade(clip(rect(x0, few.y, x1 - x0, TALL, '#f0d9c2') + `<path d="${hatch}" stroke="${few.color}" stroke-width="3" opacity=".75"/>`, room)
+        + `<path d="M${n(x0 + 1)} ${rows[0].y + TALL + 6}V${rows[1].y - 6}M${n(x1 - 1)} ${rows[0].y + TALL + 6}V${rows[1].y - 6}" stroke="${few.color}" stroke-width="2" stroke-dasharray="3 7" stroke-linecap="round"/>`, k);
+      const said = about(say(`${figure(gap)} fewer`, W - X, few.y + 92, { size: 46, face: 'bold', fill: few.color, align: 'right' }) + say(`${Math.round((gap / many.all) * 100)}% less to write`, W - X, few.y + 130, { size: 22, fill: soft, align: 'right' }), W - X, few.y + 80, spring(ms, RUN + 300, 200, 0.3) * k);
+      const bill = fade(rect(X, 590, W - 2 * X, 2, line) + say('The whole bill, with all they read', X, 638, { size: 22, fill: soft })
+        + rows.map((r, i) => dot(X + 530 + i * 150, 630, 8, r.color) + say(money(r.cost), X + 548 + i * 150, 638, { size: 26, face: 'bold', fill: ink })).join('')
+        + say(Math.abs(dear) < 0.005 ? 'the same' : `${money(Math.abs(dear))} ${dear > 0 ? 'more' : 'less'} with Blooby`, W - X, 638, { size: 22, fill: soft, align: 'right' }), here(RUN + 700));
+      const round = `Round ${Math.min(log.length, 1 + Math.floor(ms / step))} of ${log.length}`;
+      const PW = 140, PH = 158, px0 = clamp(X + ends[1] - PW * 0.7, X - 20, W - PW);
+      return rect(0, 0, W, H, page) + say('The same character, by two agents', X, 74, { size: 34, face: 'bold', fill: ink }) + fade(say(round, W - X, 74, { size: 26, fill: soft, align: 'right' }), back)
+        + bars.join('') + margin + put(panda, ms, [px0, rows[1].y - PH + 4, PW, PH], { fill: 1, stand: 1 }) + said + bill;
+    };
+  },
+};
+
 
 const SOLO: [string, string, string, string][] = [
   ['bram', '#4FC3D9', 'look=-.8,.2@200ms look=.8,-.2@800ms look=0,0@1300ms poke@1500ms mood=cross@2900ms look=-.6,.3@3300ms mood=calm@4300ms look=0,0@4400ms', 'Bram looks round, laughs, and gets cross'],
