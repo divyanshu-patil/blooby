@@ -34,17 +34,19 @@ Written from the engine; do not edit. Run one with `npx blooby call <file> <name
 
 ## animation
 
-- `set_property` { nodeId, property, value, atMs? } — atMs writes a keyframe, otherwise the base pose
+- `set_property` { nodeId, property, value, atMs? } — atMs writes a keyframe, otherwise the base pose.
 - `clear_animation` { nodeId?, property? } — drop tracks; omit both to clear the whole timeline
+- `add_floaters` { shapes?, mascot?, distance?, size?, lapSeconds?, spin?, pulse?, sway?, staggerMs?, stiffness?, damping?, mass?, startMs?, endMs?, follow?, loop?, name?, x?, y? } — stiffness?, damping?, mass?, startMs?, endMs?, follow?: true|false, loop?: true|false, name?, x?, y? }
 - `editor_set_value` { nodeId, property, value, label? } — The Studio's setValue action.
 - `editor_toggle_track` { nodeId, property } — The Studio's toggleTrack action.
+- `editor_add_floaters` { opts? } — Shapes that spring out from behind a mascot and float round it, as a group you can tune together or one by one. Returns…
 - `editor_apply_scale_as_base` { mascotId } — bake a mascot's current scale into its size, so scale is 1 again and nothing moves
 - `get_values` { nodeId, properties, atMs } — what those properties evaluate to at that time
 - `evaluate` { times, nodeIds? } — Where every layer is drawn at each time: x, y, w, h, rotation, alpha in composition px. The exact-numbers counterpart o…
 
 ## keyframe
 
-- `add_keyframe` { nodeId, property, atMs, value, easing? } — The editor's add keyframe.
+- `add_keyframe` { nodeId, property, atMs, value, easing? } — easing anywhere: a name, or a spring { stiffness, damping, mass? } that runs in real time to the next key
 - `remove_keyframe` { nodeId, property, atMs } — atMs must match a keyframe listed under "Keyframes"
 - `move_keyframe` { nodeId, property, fromMs, toMs } — retime one keyframe; fromMs must match an existing one
 - `editor_toggle_keyframe` { nodeId, property } — The Studio's toggleKeyframe action.
@@ -96,7 +98,7 @@ Written from the engine; do not edit. Run one with `npx blooby call <file> <name
 ## shape
 
 - `morph_between` { from, to, atMs, durationMs, easing? } — from/to = expression id or name
-- `set_shape` { nodeId, shape, points?, innerRatio?, cornerRadius?, vertexRadius?, rotation?, atMs? } — shape is any id from the shape library: circle, pill, rect, polygon, star, pebble, capsule, roundedRect, blob, octopus,
+- `set_shape` { nodeId, shape, points?, innerRatio?, cornerRadius?, vertexRadius?, rotation?, atMs? } — shape is any id from the shape library: circle, pill, rect, polygon, star, pebble, capsule, roundedRect, blob, octopus,…
 - `set_shape_morph` { nodeId, atMs, mode, durationMs? } — how the shape keyframe at atMs becomes the next one; durationMs moves the next
 - `editor_set_shape_morph` { nodeId, mode, durationMs? } — how the shape keyframe under the playhead becomes the next one
 - `editor_morph_between` { fromId, toId, atMs, durationMs, easing } — The Studio's morphBetween action.

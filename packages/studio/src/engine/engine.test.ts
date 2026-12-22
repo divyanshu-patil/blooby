@@ -31,9 +31,9 @@ const caught = async (p: Promise<unknown>) => { try { await p; return null; } ca
   it('ids are unique', check(ids.size === capabilities().length));
   it('every capability has a description and an object schema', check(capabilities().every((c) => c.description.length > 10 && (c.inputSchema as { type: string }).type === 'object')));
 
-  const kf = capability('add_keyframe')!.inputSchema as { properties: Record<string, { type?: string; enum?: string[] }>; required: string[] };
+  const kf = capability('add_keyframe')!.inputSchema as { properties: Record<string, { type?: string; enum?: string[]; anyOf?: { type: string; enum?: string[] }[] }>; required: string[] };
   it('schemas come from the tool docs: add_keyframe requires its four', check(['nodeId', 'property', 'atMs', 'value'].every((k) => kf.required.includes(k)) && !kf.required.includes('easing')));
-  it('…types atMs as a number and easing as the real easing names', check(kf.properties.atMs.type === 'number' && !!kf.properties.easing.enum?.includes('easeInOut')));
+  it('…types atMs as a number and easing as the real easing names, or a spring', check(kf.properties.atMs.type === 'number' && !!kf.properties.easing.anyOf?.[0].enum?.includes('easeInOut') && kf.properties.easing.anyOf[1].type === 'object'));
   const addLayer = capability('add_layer')!.inputSchema as { properties: Record<string, { enum?: string[] }> };
   it('quoted alternatives become an enum', check(addLayer.properties.type.enum?.join() === 'shape,hand,leg,group'));
   const placed = capability('add_preset_to_timeline')!.inputSchema as { properties: Record<string, unknown> };

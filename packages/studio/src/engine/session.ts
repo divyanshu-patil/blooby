@@ -13,7 +13,7 @@ import { blockStarts } from '../core/timeline';
 import { activeTimeline, MODIFIERS, MODIFIER_KINDS, type Preset, type Expression, type Project } from '../core/types';
 import { parseHex } from '../core/color';
 import { frameSvg, contactSheetSvg, type FrameWindow } from '../export/frame';
-import { actionOf, capabilities, capability, findCapabilities, registerCapabilities, summaryOf, CAPABILITY_VERSION, type Capability, type JsonSchema } from './registry';
+import { actionOf, capabilities, capability, findCapabilities, registerCapabilities, summaryOf, wordsOf, CAPABILITY_VERSION, type Capability, type JsonSchema } from './registry';
 import { changedPaths, diffProjects, isEmptyDiff, type EntityRef, type ProjectDiff } from './diff';
 
 /**
@@ -326,15 +326,16 @@ function checkArgs(cap: Capability, args: Record<string, unknown>) {
     }
   }
   for (const [k, v] of Object.entries(args)) {
-    const t = props[k] as { type?: string | string[]; enum?: string[] } | undefined;
+    const t = props[k] as { type?: string | string[]; enum?: string[]; anyOf?: unknown[] } | undefined;
     if (!t || v === undefined || v === null) continue;
     const types = Array.isArray(t.type) ? t.type : t.type ? [t.type] : [];
     const actual = Array.isArray(v) ? 'array' : typeof v === 'object' ? 'object' : typeof v;
     if (types.length && !types.includes(actual) && !(types.includes('number') && actual === 'number')) {
       throw new CapabilityError('INVALID_TYPE', `"${k}" must be ${types.join(' or ')}, not ${actual}.`, { field: k, value: v });
     }
-    if (t.enum && !t.enum.includes(String(v))) {
-      throw new CapabilityError('INVALID_VALUE', `"${k}" must be one of: ${t.enum.join(', ')}.`, { field: k, value: v, allowed: t.enum });
+    const words = wordsOf(t);
+    if (words && !words.includes(String(v)) && (t.enum || typeof v !== 'object')) {
+      throw new CapabilityError('INVALID_VALUE', `"${k}" must be one of: ${words.join(', ')}${t.enum ? '' : ', or an object'}.`, { field: k, value: v, allowed: words });
     }
   }
 }

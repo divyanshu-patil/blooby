@@ -20,10 +20,10 @@ const ENCODE: Record<string, string[]> = {
 export async function exportVideo(o: OpenFile, format: string, out: string | undefined, a: Record<string, unknown>): Promise<Made> {
   const { session } = o, p = session.project, comp = compOf(p);
   const bad = (field: string, message: string, suggestion: string) => new CapabilityError('INVALID_VALUE', message, { field, suggestion });
-  const fps = (a.fps as number | undefined) ?? (format === 'gif' ? 25 : 60), scale = (a.scale as number | undefined) ?? 1;
+  const fps = (a.fps as number | undefined) ?? (format === 'gif' ? 25 : 60), scale = (a.scale as number | undefined) ?? (a.width as number | undefined ?? comp.width) / comp.width;
   const most = format === 'gif' ? 50 : 120, width = Math.round(comp.width * scale);
   if (!(fps >= 1 && fps <= most)) throw bad('fps', `${format} takes 1 to ${most} frames a second, not ${fps}.`, `--fps ${most / 2}`);
-  if (!(width >= 64 && width <= 2400)) throw bad('scale', `--scale ${scale} makes it ${width}px wide; 64 to 2400 can be drawn.`, `--scale ${(2400 / comp.width).toFixed(2)} at most`);
+  if (!(width >= 64 && width <= 2400)) throw bad('scale', `That is ${width}px wide; 64 to 2400 can be drawn.`, `--width 2400 at most, or --scale ${(2400 / comp.width).toFixed(2)}`);
   const clear = a.background === 'transparent' || a.background === 'none';
   if (clear && format !== 'webm') throw bad('background', `${format} cannot be transparent.`, 'Use --format webm, or give a colour: --background "#ffffff"');
   const from = (a.fromMs as number | undefined) ?? 0, to = (a.toMs as number | undefined) ?? activeTimeline(p).timelineDurationMs;

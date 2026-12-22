@@ -42,7 +42,7 @@ the built-in presets.
 | **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
 | **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |
 | **States** | Each timeline is a state. Rules like *"when `mood == 2`, play Dance"* from any state, in a node graph, exported as a **real dotLottie state machine** |
-| **Presets** | 126 built-ins: moods and idles, text, app screens, the app mascot kit, and cinematic ones (Portal Entrance, Full Body Morph, Glitch Materialize, 3D Card Flip, a 20-second showreel). Every part of one is an ordinary layer, key or effect |
+| **Presets** | 128 built-ins: moods and idles, text, app screens, the app mascot kit, and cinematic ones (Portal Entrance, Full Body Morph, Glitch Materialize, 3D Card Flip, a 20-second showreel). Every part of one is an ordinary layer, key or effect |
 | **Copilot** | An agent that inspects, searches presets, edits in small batches, previews and verifies. Every run can be reverted or reapplied |
 | **Admin** | Moderation, users, projects, official presets and a splashscreen builder on the editor's own renderer |
 
@@ -57,12 +57,17 @@ the built-in presets.
 
 ## Showcase
 
-Twelve of the built-in presets, played straight off the renderer. Under each: the systems it is built
+Fifteen of the built-in presets, played straight off the renderer. Under each: the systems it is built
 from and every property it keys. Open one in the editor and each of these is an ordinary layer, effect,
 modifier or keyframe track you can select and change. Nothing in the engine is special-cased for them.
 
 <!-- showcase:start (written by pnpm --filter @blooby/api readme:hero) -->
 <table>
+<tr>
+<td width="33%" valign="top"><img src="docs/readme/preset-thanks.gif" width="100%" alt="Thanks" /><br /><b>Thanks</b> <sub>3.5 s</sub><br /><sub>text · float · floating shapes on springs</sub><br /><sub><code>transform.scale</code> <code>opacity</code> <code>flatOffset</code> <code>squish</code> <code>transform.length</code> <code>shape.path</code> <code>surface.yaw</code> <code>surface.pitch</code> <code>transform.rotation</code></sub></td>
+<td width="33%" valign="top"><img src="docs/readme/preset-love.gif" width="100%" alt="Love Struck" /><br /><b>Love Struck</b> <sub>3.2 s</sub><br /><sub>particles · heartbeat · follow-through</sub><br /><sub><code>anchor</code> <code>eye.openness</code> <code>transform.scale</code> <code>transform.rotation</code> <code>surface.pitch</code></sub></td>
+<td width="33%" valign="top"><img src="docs/readme/preset-dizzy.gif" width="100%" alt="Dizzy" /><br /><b>Dizzy</b> <sub>3.4 s</sub><br /><sub>particles · follow-through</sub><br /><sub><code>anchor</code> <code>surface.yaw</code> <code>surface.pitch</code> <code>transform.rotation</code> <code>eye.openness</code> <code>squish</code></sub></td>
+</tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/readme/preset-portal.gif" width="100%" alt="Portal Entrance" /><br /><b>Portal Entrance</b> <sub>4.0 s</sub><br /><sub>blur · glow · screen blend · gradient · particle burst · camera shake · follow-through</sub><br /><sub><code>transform.scale</code> <code>gradient.angle</code> <code>effect.glow.strength</code> <code>flatOffset</code> <code>transform.rotation</code> <code>squish</code> <code>eye.openness</code> <code>camera.zoom</code></sub></td>
 <td width="33%" valign="top"><img src="docs/readme/preset-walk.gif" width="100%" alt="Walk Cycle + Parallax" /><br /><b>Walk Cycle + Parallax</b> <sub>5.0 s</sub><br /><sub>2.5D depth · blur · rubber-hose limbs · walk cycle · follow-through</sub><br /><sub><code>camera.offset</code> <code>camera.zoom</code> <code>eye.openness</code> <code>transform.rotation</code></sub></td>
@@ -87,6 +92,11 @@ modifier or keyframe track you can select and change. Nothing in the engine is s
 <!-- showcase:end -->
 
 ## Use it from your coding agent
+
+<p align="center">
+  <img src="docs/readme/thanks.gif" width="320" alt="A round green mascot pops up, looks from side to side, and six bright shapes spring out and float round it above the word Thanks!" />
+</p>
+<p align="center"><sub>One line and a colour: <code>npx blooby new thanks.blooby.json --preset "Thanks"</code>. The shapes, their springs and the word are ordinary layers.</sub></p>
 
 [`packages/cli`](packages/cli/README.md) is a command line and a local MCP server over the same engine: an agent designs,
 checks and exports a mascot in your repo, with no account. `blooby login` links yours, to move projects and presets both ways.

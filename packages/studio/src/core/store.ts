@@ -6,7 +6,7 @@ import { makeCurveLayer, makeTextLayer, nextName, writeValue } from './layers';
 import { bakeHandles, curveFromPath, curveToPath, type Curve, type CurvePoint } from './curve';
 import { onFonts } from './fonts';
 import {
-  startLayers, addMascot as addMascotIn, copyLayers as copyLayersIn, pasteLayers as pasteLayersIn, LAYERS_MARK, type LayerClip, duplicateLayer as duplicateLayerIn, groupLayers as groupLayersIn, removeLayer, reorderLayer as reorderLayerIn,
+  startLayers, addFloaters as addFloatersIn, type FloaterOptions, addMascot as addMascotIn, copyLayers as copyLayersIn, pasteLayers as pasteLayersIn, LAYERS_MARK, type LayerClip, duplicateLayer as duplicateLayerIn, groupLayers as groupLayersIn, removeLayer, reorderLayer as reorderLayerIn,
   saveMascotTemplate as saveMascotTemplateIn, applyScaleAsBase as applyScaleAsBaseIn, setRole as setRoleIn, moveInto as moveIntoIn, showLayerIn as showLayerInIn, ownLayer, pinLimb as pinLimbIn, curveToHose as curveToHoseIn, pinLimbPoint as pinLimbPointIn, setFaceRole as setFaceRoleIn,
   setAppearance as setAppearanceIn, setAttachment as setAttachmentIn, setMorph, topZ, ungroupLayer as ungroupLayerIn,
   type AppearanceRange, type AttachMode, type ReorderTo,
@@ -148,6 +148,8 @@ export interface Editor {
 
   /** A new mascot — a look, or a saved one by template id — selected. Returns its body id. */
   addMascot: (kind: MascotKind | { templateId: string }, opts?: { name?: string; x?: number; y?: number }) => string;
+  /** Shapes that spring out from behind a mascot and float round it, as a group you can tune together or one by one. Returns the group's id. */
+  addFloaters: (opts?: FloaterOptions) => string;
   /** make a layer its mascot's face (any shape or group), or an ordinary layer again */
   setFaceRole: (nodeId: string, on: boolean) => void;
   /** where a node sits in the state editor's graph (a state id, or ANY_STATE) */
@@ -813,6 +815,13 @@ export const useEditor = create<Editor>((set, get) => ({
       if (tpl) id = addMascotIn(p, tpl, opts);
     });
     if (id) set({ selection: [id], selectedBlockId: null });
+    return id;
+  },
+
+  addFloaters(opts) {
+    let id = '';
+    get().commit((p) => { id = addFloatersIn(p, opts); });
+    set({ selection: [id] });
     return id;
   },
 

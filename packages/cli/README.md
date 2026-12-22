@@ -2,10 +2,12 @@
 
 Design, animate and export mascots from the command line or a coding agent. It runs on your computer and needs no account.
 
+<img src="https://raw.githubusercontent.com/divyanshu-patil/blooby/main/docs/readme/thanks.gif" width="320" alt="A round green mascot pops up and six bright shapes float round it above the word Thanks!" />
+
 ```bash
 npm install -D blooby
 npx blooby init                                          # teaches your coding agent, prints the MCP setup
-npx blooby new mascot.blooby.json --preset "Hello Wave"
+npx blooby new mascot.blooby.json --preset "Thanks"      # the one above; blooby find lists the rest
 npx blooby preview mascot.blooby.json                    # plays it in your browser and follows the file
 npx blooby export mascot.blooby.json --format lottie -o mascot.json
 ```

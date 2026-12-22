@@ -83,6 +83,10 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
 - Visibility per timeline: `appearanceAt(tl,node,t)` — no entry → visible unless `node.ranged`.
   A range touching its scope's start/end is stored WITHOUT that number (`layers.openEnded`) so it follows the clip/timeline
   length; `setAppearance(null)` = Reset → a ranged layer gets one open whole-timeline range (never zero, which hides it).
+- Floating shapes = `addFloaters` → a world `group` + a `ring` modifier on it. `scene.ts floatRing` moves the group's children
+  (index = place and arrival order), times each child's `node.ring`; it writes flatOffset/scale/rotation, so a child's own keys add on top.
+  A timeline-scoped ring is left out of clip-seam blends. Spring = `EasingCurve {type:'spring'}` / `easing.ts springAt`, in real ms.
+- Badge shapes (flower, softStar, clover, burst, sunburst) = `BADGES` in path.ts; also `MASCOT_KINDS`.
 - `core/layers.ts` = every layer op (store + copilot both call it). `removeLayer` cleans
   tracks/appearances/links in the active timeline (the others have their own layers).
 - NEW layers are owned by the active state: `ownLayer()` (store.addLayer + copilot add_*)

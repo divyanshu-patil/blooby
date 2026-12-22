@@ -11,6 +11,8 @@ npx blooby batch mascot.blooby.json '[
 ]'
 ```
 
+The body can be another shape: `set_shape` on `body` with `flower`, `softStar`, `clover`, `burst`, `sunburst`, `pebble`, `capsule` or `blob`. The same shapes go in `add_layer` and `add_floaters`, and two keys holding different shapes morph.
+
 The layers of every mascot: `body`, `face`, `eyeL`, `eyeR`. A preset can bring more, such as `armL` and `armR`. Those have colours of their own, so recolour them with the body. `npx blooby state <file>` lists every layer and its colour.
 
 ## Timing
@@ -48,5 +50,50 @@ npx blooby batch mascot.blooby.json '[
 npx blooby sheet mascot.blooby.json --frames 8 -o hop.png
 npx blooby critique mascot.blooby.json "a light hop with a soft landing"
 ```
+
+## Thanks: shapes that spring out and float round it
+
+The whole moment is one preset. `Thanks` arrives, celebrates and leaves in 3.5 seconds. `Thanks Loop` arrives and stays: its first 2 seconds are the arrival, and the 10 after that repeat without a seam. In lottie-web that is `anim.playSegments([[0, 60], [60, 360]], true)` with `loop: true`.
+
+Recolour it and change the word:
+
+```bash
+npx blooby new thanks.blooby.json --preset "Thanks"
+npx blooby batch thanks.blooby.json '[
+  { "capability": "set_svg_fill", "args": { "nodeId": "body", "color": "#3edd9b" } },
+  { "capability": "set_svg_fill", "args": { "nodeId": "eyeL", "color": "#02241a" } },
+  { "capability": "set_svg_fill", "args": { "nodeId": "eyeR", "color": "#02241a" } },
+  { "capability": "set_text_color", "args": { "nodeId": "Thanks!", "color": "#12332a" } },
+  { "capability": "set_text", "args": { "nodeId": "Thanks!", "content": "Saved!" } }
+]'
+npx blooby sheet thanks.blooby.json -o thanks.png
+```
+
+Or float shapes round a mascot you already have, and tune them:
+
+```bash
+npx blooby new reward.blooby.json
+npx blooby batch reward.blooby.json '[
+  { "capability": "set_timeline", "args": { "durationMs": 4000 } },
+  { "capability": "set_shape", "args": { "nodeId": "body", "shape": "flower" } },
+  { "capability": "add_floaters", "args": { "name": "Ring", "distance": 250, "size": 64, "lapSeconds": 10, "stiffness": 210, "damping": 14, "shapes": [
+    { "shape": "clover", "color": "#a48af8", "name": "Clover" },
+    { "shape": "star", "color": "#fe786c", "name": "Star" },
+    { "shape": "sunburst", "color": "#23b8d2", "name": "Sun", "delay": 200, "damping": 0.6 }
+  ] } },
+  { "capability": "set_property", "args": { "nodeId": "Ring", "property": "fx.pulse", "value": 20 } },
+  { "capability": "set_property", "args": { "nodeId": "Star", "property": "ring.distance", "value": 1.2 } },
+  { "capability": "set_property", "args": { "nodeId": "Star", "property": "ring.spin", "value": -2 } }
+]'
+npx blooby sheet reward.blooby.json -o reward.png
+```
+
+| To move | Set on | Properties |
+|---|---|---|
+| All of them | the group | `fx.amplitude` px out, `fx.frequency` laps a second, `fx.spin` degrees a second, `fx.pulse` % of size, `fx.sway` px, `fx.staggerMs` between arrivals, or any transform |
+| The spring they arrive on | the group | `fx.stiffness` (faster), `fx.damping` (lower bounces more), `fx.mass` (heavier) |
+| One of them | that shape | `ring.distance`, `ring.spin`, `ring.pulse`, `ring.stiffness`, `ring.damping` times the group's; `ring.angle` degrees and `ring.delay` ms added to it; or its own keys |
+
+Each can be keyed too, with `add_keyframe`. For a loop, set the duration first and pass `"loop": true`: there is no arrival, and the end meets the start.
 
 `help properties` lists everything that can be keyed, and `help effects` the procedural motion (`add_modifier`: float, shake, pendulum, follow) that needs no keys at all.

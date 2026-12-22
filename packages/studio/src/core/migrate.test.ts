@@ -50,7 +50,7 @@ const v1Timelines = () => JSON.parse(JSON.stringify({
 {
   const { project, from, applied } = migrateProject(v0Flat());
   it('an unversioned document is recognised as v0', check(from === 0, String(from)));
-  it('and every step runs on it', check(applied.length === 16, applied.join(', ')));
+  it('and every step runs on it', check(applied.length === 17, applied.join(', ')));
   it('it comes out stamped at the current version', check(project.schemaVersion === SCHEMA_VERSION));
 
   it('the flat animation became exactly one timeline', check(project.timelines.length === 1));
@@ -115,7 +115,7 @@ const v2Sticker = () => JSON.parse(JSON.stringify({
 })) as unknown as Project;
 {
   const { project, from, applied } = migrateProject(v2Sticker());
-  it('a v2 document runs only the steps after it', check(from === 2 && applied.join() === 'freeform layers,showcase presets,several mascots,mascot and text presets,faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole', applied.join()));
+  it('a v2 document runs only the steps after it', check(from === 2 && applied.join() === 'freeform layers,showcase presets,several mascots,mascot and text presets,faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole,thanks preset and floating shapes', applied.join()));
   it('its composition is pinned at the size it always rendered at', check(project.composition?.width === 720 && project.composition?.height === 720));
   it('a never-drawn offset on a mapped layer is dropped', check(project.rig.nodes.dot.surface.flatOffset === undefined));
   it('and so is its track', check(!project.timelines[0].tracks.some((t) => t.nodeId === 'dot')));
@@ -136,7 +136,7 @@ const v3Library = () => JSON.parse(JSON.stringify({
 {
   const { project, applied } = migrateProject(v3Library());
   const ids = project.presets.map((x) => x.id);
-  it('a v3 document runs only the steps after it', check(applied.join() === 'showcase presets,several mascots,mascot and text presets,faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole', applied.join()));
+  it('a v3 document runs only the steps after it', check(applied.join() === 'showcase presets,several mascots,mascot and text presets,faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole,thanks preset and floating shapes', applied.join()));
   it('the showcase presets it lacked are added, first in the library', check(
     ids.slice(0, 6).join() === 'p_shapeshift,p_sticker,p_peek,p_newshape,p_dance,p_reveal', ids.join()));
   it('one it already had is kept as it was, not doubled', check(
@@ -171,7 +171,7 @@ const v4Hidden = (visible: boolean) => JSON.parse(JSON.stringify({
 })) as unknown as Project;
 {
   const hidden = migrateProject(v4Hidden(false));
-  it('a v4 document runs only the steps after it', check(hidden.applied.join() === 'several mascots,mascot and text presets,faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole', hidden.applied.join()));
+  it('a v4 document runs only the steps after it', check(hidden.applied.join() === 'several mascots,mascot and text presets,faces,app screen presets,cinematic presets,app mascot kit,each timeline keeps its own layers,cartoon and character presets,built-in presets are stored by reference,the body can be a blob,sailors presets,whole-clip ranges stay whole,thanks preset and floating shapes', hidden.applied.join()));
   const b = hidden.project.rig.nodes.body;
   it('a hidden body becomes an unpainted one, so its eyes still show', check(b.visible === true && b.fill?.enabled === false && b.stroke?.enabled === false));
   const shown = migrateProject(v4Hidden(true)).project.rig.nodes.body;
@@ -345,7 +345,9 @@ const v4Hidden = (visible: boolean) => JSON.parse(JSON.stringify({
     timelines: [{ id: 'a', name: 'a', tracks: [], modifiers: [], blocks: 'none', appearances: [null, { id: 'x', blockId: 'gone', startMs: 0, endMs: 100 }, { id: 'y', startMs: 0, endMs: 100 }, { id: 'z', startMs: 0, endMs: 100 }], timelineDurationMs: 100 }],
   })).project;
   it('a range on a missing clip is left as it is; one on the timeline is opened', check(m16.timelines[0].appearances![1].endMs === 100 && m16.timelines[0].appearances![2].endMs === undefined));
-  it('timelines that are not a list are ignored', check(migrateProject(at(15, { timelines: 'x' })).applied.length === 1));
+  const m17 = (presets: unknown[]) => migrateProject(at(16, { presets } as never)).project.presets.map((x) => x.id);
+  it('step 17 brings the Thanks presets, before Cartoon and only once', check(m17([{ id: 'x' }, { id: 'p_cartoon' }]).join() === 'x,p_cr_thanks,p_cr_thanks_loop,p_cartoon' && m17([{ id: 'p_cr_thanks' }]).length === 2, m17([{ id: 'x' }, { id: 'p_cartoon' }]).join()));
+  it('timelines that are not a list are ignored', check(migrateProject(at(15, { timelines: 'x' })).applied.length === 2));
 }
 {
   const base = (schemaVersion: number, extra: Record<string, unknown> = {}) => JSON.parse(JSON.stringify({ schemaVersion, name: 'old', rig: defaultProject().rig, ...extra })) as unknown as Project;

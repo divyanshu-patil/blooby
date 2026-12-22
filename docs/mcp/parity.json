@@ -1,16 +1,16 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-22T13:06:30.653Z",
+  "generatedAt": "2026-12-22T14:03:24.614Z",
   "summary": {
-    "capabilities": 249,
+    "capabilities": 251,
     "byKind": {
-      "edit": 82,
-      "action": 103,
+      "edit": 83,
+      "action": 104,
       "read": 5,
       "session": 25,
       "server": 34
     },
-    "tested": 249,
+    "tested": 250,
     "excludedStoreActions": 22
   },
   "capabilities": [
@@ -241,6 +241,96 @@
       "docs": "tools.md#run_start"
     },
     {
+      "feature": "add floaters",
+      "id": "add_floaters",
+      "category": "animation",
+      "source": "edit",
+      "core": "copilot/tools.ts applyCalls → case 'add_floaters' (the copilot's own edit path)",
+      "mcpTool": "add_floaters",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "shapes": {
+            "type": "array"
+          },
+          "mascot": {
+            "type": "string"
+          },
+          "distance": {
+            "type": "number"
+          },
+          "size": {
+            "type": "number"
+          },
+          "lapSeconds": {
+            "type": "number"
+          },
+          "spin": {
+            "type": "number"
+          },
+          "pulse": {
+            "type": "number"
+          },
+          "sway": {
+            "type": "number"
+          },
+          "staggerMs": {
+            "type": "number"
+          },
+          "stiffness": {
+            "type": "number"
+          },
+          "damping": {
+            "type": "number"
+          },
+          "mass": {
+            "type": "number"
+          },
+          "startMs": {
+            "type": "number"
+          },
+          "endMs": {
+            "type": "number"
+          },
+          "follow": {
+            "type": "boolean"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key: a retry with the same id returns the first result instead of repeating it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report what would change without changing anything"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse with REVISION_CONFLICT unless the project is still at this revision (from editor_get_state or the last result)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [],
+      "docs": "tools.md#add_floaters"
+    },
+    {
       "feature": "clear animation",
       "id": "clear_animation",
       "category": "animation",
@@ -281,6 +371,44 @@
         "packages/studio/src/copilot/toolsCases.test.ts"
       ],
       "docs": "tools.md#clear_animation"
+    },
+    {
+      "feature": "addFloaters",
+      "id": "editor_add_floaters",
+      "category": "animation",
+      "source": "action",
+      "core": "core/store.ts useEditor().addFloaters",
+      "mcpTool": "editor_add_floaters",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "opts": {
+            "description": "TypeScript: FloaterOptions"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "idempotency key: a retry with the same id returns the first result instead of repeating it"
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "report what would change without changing anything"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "description": "refuse with REVISION_CONFLICT unless the project is still at this revision (from editor_get_state or the last result)"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "scope": "project:write",
+      "mutates": true,
+      "reversible": true,
+      "tests": [
+        "packages/studio/src/core/floaters.test.ts"
+      ],
+      "docs": "tools.md#editor_add_floaters"
     },
     {
       "feature": "applyScaleAsBase",
@@ -554,6 +682,7 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/core/floaters.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/session.test.ts",
@@ -992,7 +1121,8 @@
               "breathe",
               "orbit",
               "heartbeat",
-              "jelly"
+              "jelly",
+              "ring"
             ]
           },
           "amount": {
@@ -1581,19 +1711,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -2267,19 +2406,28 @@
             "description": "a number for numeric properties; a colour, a word or a path for the rest"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -2312,6 +2460,7 @@
         "packages/studio/src/copilot/crossFeature.test.ts",
         "packages/studio/src/copilot/freeform.test.ts",
         "packages/studio/src/copilot/toolsCases.test.ts",
+        "packages/studio/src/core/floaters.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
         "packages/studio/src/engine/output.test.ts",
@@ -4184,7 +4333,12 @@
               "default",
               "cute",
               "blob",
-              "octopus"
+              "octopus",
+              "flower",
+              "star",
+              "clover",
+              "burst",
+              "sunburst"
             ]
           },
           "name": {
@@ -7502,19 +7656,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -7755,19 +7918,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -7831,19 +8003,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "requestId": {
             "type": "string",
@@ -8957,19 +9138,28 @@
             "type": "number"
           },
           "easing": {
-            "type": "string",
-            "enum": [
-              "linear",
-              "easeIn",
-              "easeOut",
-              "easeInOut",
-              "bounce",
-              "elastic",
-              "spring",
-              "anticipate",
-              "overshoot",
-              "hold"
-            ]
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear",
+                  "easeIn",
+                  "easeOut",
+                  "easeInOut",
+                  "bounce",
+                  "elastic",
+                  "spring",
+                  "anticipate",
+                  "overshoot",
+                  "hold"
+                ]
+              },
+              {
+                "type": "object",
+                "description": "a spring: { stiffness, damping, mass? }"
+              }
+            ],
+            "description": "linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }"
           },
           "input": {
             "type": "string"
@@ -10135,6 +10325,7 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/core/appPresets.test.ts",
+        "packages/studio/src/core/floaters.test.ts",
         "packages/studio/src/core/mascot.test.ts",
         "packages/studio/src/core/mascotKit.test.ts",
         "packages/studio/src/core/regressions.test.ts",

@@ -1,6 +1,6 @@
 import { EFFECTS } from './effects';
-import type { ColorStop, Emitter, KeyValue, Modifier, Rig, RigNode, Timeline, Vec2 } from './types';
-import { CAMERA_ID } from './types';
+import type { ColorStop, Emitter, KeyValue, Modifier, Rig, RigNode, RingItemKey, Timeline, Vec2 } from './types';
+import { CAMERA_ID, MODIFIERS } from './types';
 import { limbPoints, pinWeight } from './limb';
 
 /** What a stroke is drawn in before anyone picks a colour — the eyes' own ink. */
@@ -23,6 +23,8 @@ export function getProp(node: RigNode, path: string): KeyValue | undefined {
     return node.effects?.find((e) => e.kind === kind)?.params[param];
   }
   if (path.startsWith('text.')) return getTextProp(node, path);
+  // only a layer that has been told apart from its ring reads as anything: every other layer has no such numbers
+  if (path.startsWith('ring.')) return node.ring && (node.ring[path.slice(5) as RingItemKey] ?? RING_ITEM[path]);
   switch (path) {
     case 'surface.yaw': return node.surface.yaw;
     case 'surface.pitch': return node.surface.pitch;
@@ -137,6 +139,9 @@ function setLimbProp(node: RigNode, path: string, n: number): void {
   }
 }
 
+/** What a layer of a floating ring reads as before it is told apart from the rest. */
+const RING_ITEM: Record<string, number> = { 'ring.distance': 1, 'ring.angle': 0, 'ring.spin': 1, 'ring.pulse': 1, 'ring.delay': 0, 'ring.stiffness': 1, 'ring.damping': 1 };
+
 /** Where a text layer's arc sits before anyone bends it. */
 const ARC = { radius: 180, start: -70, end: 70 };
 const CHAR_KINDS = ['none', 'pop', 'fade', 'drop', 'rise', 'scatter', 'wave'] as const;
@@ -220,6 +225,7 @@ export function setProp(node: RigNode, path: string, v: KeyValue): void {
     return;
   }
   if (path.startsWith('text.')) { setTextProp(node, path, v); return; }
+  if (path.startsWith('ring.')) { if (path in RING_ITEM && Number.isFinite(n)) node.ring = { ...node.ring, [path.slice(5)]: n }; return; }
   switch (path) {
     case 'surface.yaw': node.surface.yaw = n; break;
     case 'surface.pitch': node.surface.pitch = n; break;
@@ -330,6 +336,7 @@ export function readEffectProp(tl: Timeline, id: string, path: string): number |
   if (typeof v === 'number') return v;
   // an orbit that was given a width but no height is a circle, not a default-sized one
   if (path === 'fx.radiusY') return readEffectProp(tl, id, 'fx.radiusX');
+  if ('kind' in fx) return (MODIFIERS[fx.kind].defaults as Record<string, number>)[FX_FIELD(path)] ?? FX_DEFAULT[path];
   return FX_DEFAULT[path];
 }
 
@@ -546,7 +553,7 @@ export const PROPS: Record<string, PropSpec> = {
   'fx.count': { on: 'effect', label: 'At once', range: [1, 40, 1, ''],
     help: 'Emitter only. How many may be alive at a time — on an orbit, how many sit on the ring.' },
   'fx.spin': { on: 'effect', label: 'Spin', range: [-720, 720, 5, '\u00b0'],
-    help: 'Emitter only. Degrees each thing turns over one full life.' },
+    help: 'Emitter: degrees each thing turns over one full life. Floating ring: degrees each shape turns a second.' },
   'fx.velocity': { on: 'effect', label: 'Velocity', range: [0, 3000, 5, 'u/s'],
     help: 'Burst emitters: launch speed of each particle, rig units per second. 300-900 is an explosion.' },
   'fx.velocityJitter': { on: 'effect', label: 'Velocity spread', range: [0, 1, 0.01, ''],
@@ -587,8 +594,38 @@ export const PROPS: Record<string, PropSpec> = {
     help: 'Modifier only. How strong the shake, swing or pulse is. 0 turns it off.' },
   'fx.frequency': { on: 'effect', label: 'Frequency', range: [0, 12, 0.1, 'Hz'],
     help: 'Modifier only. How many times a second it repeats.' },
-  'fx.amplitude': { on: 'effect', label: 'Amplitude', range: [0, 200, 1, ''],
-    help: 'Modifier only. How far it travels at full amount, in the unit that modifier moves.' },
+  'fx.amplitude': { on: 'effect', label: 'Amplitude', range: [0, 400, 1, ''],
+    help: 'Modifier only. How far it travels at full amount, in the unit that modifier moves. On a floating ring, px from the middle.' },
+  'fx.pulse': { on: 'effect', label: 'Pulse', range: [0, 60, 1, '%'],
+    help: 'Floating ring only. How much each shape swells and shrinks.' },
+  'fx.pulseHz': { on: 'effect', label: 'Pulse rate', range: [0, 3, 0.05, 'Hz'],
+    help: 'Floating ring only. Pulses a second.' },
+  'fx.sway': { on: 'effect', label: 'Sway', range: [0, 80, 1, 'px'],
+    help: 'Floating ring only. How far each shape drifts in and out with its pulse.' },
+  'fx.staggerMs': { on: 'effect', label: 'Stagger', range: [0, 600, 5, 'ms'],
+    help: 'Floating ring only. The wait between one shape springing out and the next.' },
+  'fx.stiffness': { on: 'effect', label: 'Stiffness', range: [0, 800, 5, ''],
+    help: 'Floating ring only. The spring the shapes arrive on: higher is faster. 0 is no arrival, they are already out.' },
+  'fx.damping': { on: 'effect', label: 'Damping', range: [0, 80, 0.5, ''],
+    help: 'Floating ring only. Lower overshoots more: with stiffness 210, 20 passes the ring by 5%, 10 by 32%, 29 not at all.' },
+  'fx.mass': { on: 'effect', label: 'Mass', range: [0.1, 10, 0.1, ''],
+    help: 'Floating ring only. Heavier is slower and swings longer.' },
+
+  /* --- one layer of a floating ring, told apart from the rest --- */
+  'ring.distance': { on: 'node', label: 'Distance', range: [0, 3, 0.01, '\u00d7'], group: 'ring',
+    help: 'A layer in a floating ring: how far out it sits, times the ring\u2019s own distance.' },
+  'ring.angle': { on: 'node', label: 'Angle', range: [-360, 360, 1, '\u00b0'], group: 'ring',
+    help: 'A layer in a floating ring: moved this far round it from its even place.' },
+  'ring.spin': { on: 'node', label: 'Spin', range: [-5, 5, 0.1, '\u00d7'], group: 'ring',
+    help: 'A layer in a floating ring: how fast it turns, times the ring\u2019s own spin. Negative turns the other way, 0 not at all.' },
+  'ring.pulse': { on: 'node', label: 'Pulse', range: [0, 5, 0.1, '\u00d7'], group: 'ring',
+    help: 'A layer in a floating ring: how much it pulses and sways, times the ring\u2019s own.' },
+  'ring.delay': { on: 'node', label: 'Delay', range: [-1000, 3000, 10, 'ms'], group: 'ring',
+    help: 'A layer in a floating ring: springs out this much later than its turn.' },
+  'ring.stiffness': { on: 'node', label: 'Stiffness', range: [0.05, 5, 0.05, '\u00d7'], group: 'ring',
+    help: 'A layer in a floating ring: its spring\u2019s stiffness, times the ring\u2019s own.' },
+  'ring.damping': { on: 'node', label: 'Damping', range: [0, 5, 0.05, '\u00d7'], group: 'ring',
+    help: 'A layer in a floating ring: its spring\u2019s damping, times the ring\u2019s own. Below 1 it overshoots more than the rest.' },
 };
 // generated families: every effect param, and each letter's own offsets
 for (const [kind, spec] of Object.entries(EFFECTS)) {

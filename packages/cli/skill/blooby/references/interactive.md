@@ -6,7 +6,7 @@ It looks at the finger, blinks, and changes when it is touched or when the app h
 |---|---|---|
 | Follows a finger, a pointer or live data | yes | no |
 | Reacts to a tap or to app state | blends to another mood | plays another animation |
-| Hands, legs, props, text | no | yes |
+| Hands, legs, floating shapes, text | no | yes |
 | Needs | two libraries every Expo app can have; nothing on the web | the dotLottie player, and a development build on phones |
 
 If it has to look at something, use `live`. If it has to wave, dance or hold something when tapped, use states with an `Event` input: `references/states.md`.
@@ -19,19 +19,18 @@ With `live`, each state is one pose, so set the pose itself. No keyframes are ne
 npx blooby new buddy.blooby.json
 npx blooby batch buddy.blooby.json '[
   { "capability": "set_svg_fill", "args": { "nodeId": "body", "color": "#ff8a5c" } },
-  { "capability": "add_svg", "args": { "name": "Mouth", "x": 0, "y": 46, "attach": "mascot", "markup": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 60 34\" width=\"60\" height=\"34\"><path d=\"M4 2 Q30 12 56 2 Q60 2 59 7 C55 24 44 33 30 33 C16 33 5 24 1 7 Q0 2 4 2 Z\" fill=\"#2b1700\"/></svg>" } },
-  { "capability": "set_layer_attachment", "args": { "nodeId": "Mouth", "mode": "mascot", "anchor": "face" } },
-  { "capability": "set_property", "args": { "nodeId": "Mouth", "property": "transform.scale.x", "value": 0.3 } },
-  { "capability": "set_property", "args": { "nodeId": "Mouth", "property": "transform.scale.y", "value": 0.2 } },
+  { "capability": "set_svg_fill", "args": { "nodeId": "eyeL", "color": "#2b1700" } },
+  { "capability": "set_svg_fill", "args": { "nodeId": "eyeR", "color": "#2b1700" } },
   { "capability": "add_timeline", "args": { "name": "Happy" } },
-  { "capability": "set_property", "args": { "nodeId": "Mouth", "property": "transform.scale.x", "value": 0.55 } },
-  { "capability": "set_property", "args": { "nodeId": "Mouth", "property": "transform.scale.y", "value": 0.6 } },
-  { "capability": "set_property", "args": { "nodeId": "eyeL", "property": "eye.openness", "value": 0.38 } },
-  { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "eye.openness", "value": 0.38 } },
-  { "capability": "set_property", "args": { "nodeId": "eyeL", "property": "transform.scale.x", "value": 1.2 } },
-  { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.scale.x", "value": 1.2 } },
-  { "capability": "set_property", "args": { "nodeId": "face", "property": "transform.rotation", "value": 6 } },
-  { "capability": "set_property", "args": { "nodeId": "body", "property": "squish.y", "value": 1.06 } },
+  { "capability": "set_property", "args": { "nodeId": "eyeL", "property": "transform.length", "value": 1 } },
+  { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.length", "value": 1 } },
+  { "capability": "set_property", "args": { "nodeId": "eyeL", "property": "transform.scale.x", "value": 2 } },
+  { "capability": "set_property", "args": { "nodeId": "eyeL", "property": "transform.scale.y", "value": 2 } },
+  { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.scale.x", "value": 2 } },
+  { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.scale.y", "value": 2 } },
+  { "capability": "set_property", "args": { "nodeId": "face", "property": "transform.rotation", "value": 8 } },
+  { "capability": "set_property", "args": { "nodeId": "face", "property": "surface.pitch", "value": -8 } },
+  { "capability": "set_property", "args": { "nodeId": "body", "property": "squish.y", "value": 1.05 } },
   { "capability": "set_property", "args": { "nodeId": "body", "property": "squish.x", "value": 0.96 } },
   { "capability": "set_state", "args": { "state": "Idle" } },
   { "capability": "add_timeline", "args": { "name": "Surprised" } },
@@ -39,14 +38,14 @@ npx blooby batch buddy.blooby.json '[
   { "capability": "set_property", "args": { "nodeId": "eyeL", "property": "transform.scale.x", "value": 1.2 } },
   { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.length", "value": 2.1 } },
   { "capability": "set_property", "args": { "nodeId": "eyeR", "property": "transform.scale.x", "value": 1.2 } },
-  { "capability": "set_property", "args": { "nodeId": "face", "property": "surface.pitch", "value": -8 } }
+  { "capability": "set_property", "args": { "nodeId": "face", "property": "surface.pitch", "value": -12 } }
 ]'
 npx blooby render buddy.blooby.json --state Happy -o happy.png
 npx blooby render buddy.blooby.json --state Surprised -o surprised.png
 npx blooby export buddy.blooby.json --format live -o components/Mascot.tsx
 ```
 
-A new state starts as a copy of the one the file is on. So draw everything the mascot has in `Idle` first, and go back to `Idle` before adding the next mood. A mouth, cheeks or a nose must be attached to `face`, as here, or `live` leaves them out. Look at every mood before you export. For an eye of another shape, `set_shape` with `heart` or `star` blends too. The eye at rest has a `transform.length` of 1.55 and everything else at 1 or 0.
+A new state starts as a copy of the one the file is on. So set the colours and the body in `Idle` first, and go back to `Idle` before adding the next mood. A mood is the eyes, the tilt of the head and a little squash: no mouth. Sleepy is `eye.openness` 0.4 with the face pitched down. Look at every mood before you export. For an eye of another shape, `set_shape` with `heart` or `star` blends too. The eye at rest has a `transform.length` of 1.55 and everything else at 1 or 0.
 
 ## 2. Expo and React Native
 

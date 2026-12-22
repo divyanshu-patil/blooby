@@ -40,12 +40,34 @@ export const RELEASES: Release[] = [
   {
     version: '2026.12.22',
     date: '22 December 2026',
-    title: 'New states keep what you drew',
+    title: 'Floating shapes, badge faces and springs',
     items: [
+      {
+        id: 'floating-shapes', surface: 'editor',
+        title: 'Shapes that spring out and float round your mascot',
+        body: 'Add a layer → Floating puts six bright shapes round your mascot: they pop out one after another, then circle, spin and pulse. Select the group and its card in Effects moves them all together, from the distance and the lap to the spring they arrive on. Select one shape and give it its own distance, spin, delay or spring. For the whole moment ready-made, place the new Thanks preset and change the word, or Thanks Loop to have it stay.',
+        tour: [
+          step('rail-left', 'Add floating shapes', 'Open Add a layer, then Floating.'),
+          step('tab-fx', 'Move them together', 'With the group selected, its Floating ring card has the distance, lap, pulse and spring.'),
+          step('tab-node', 'Or one at a time', 'Select a single shape and look for In the floating ring.'),
+        ],
+      },
+      {
+        id: 'badge-faces', surface: 'editor',
+        title: 'Five new faces: flower, soft star, clover, burst and sunburst',
+        body: 'Pick one when you add a mascot, or turn the one you have into it under Look in Design. They are in the shape picker for every other layer too, with a dial for how many points and how deep, and they morph into one another between keyframes.',
+        tour: [step('tab-node', 'Change its shape', 'Select the mascot and open Look.')],
+      },
+      {
+        id: 'spring-easing', surface: 'editor',
+        title: 'Springs you can tune',
+        body: 'Any keyframe can now leave on a real spring. Select a key, choose spring in its easing popover and set its stiffness, damping and mass: less damping bounces more, and it runs in real time however far away the next key is.',
+        tour: [step('curve', 'Pick spring', 'Its three numbers appear above the curve.')],
+      },
       {
         id: 'state-copy-keeps-layers', surface: 'editor',
         title: 'A state the AI adds starts with every layer you can see',
-        body: 'Ask the copilot or a connected AI app for a “Happy” state and it now begins as a true copy of the one you are on. Before, a mouth, a hat or a hand you had added was missing from the new state until you switched it back on in Layers.',
+        body: 'Ask the copilot or a connected AI app for a “Happy” state and it now begins as a true copy of the one you are on. Before, a hat, glasses or a hand you had added was missing from the new state until you switched it back on in Layers.',
       },
     ],
   },

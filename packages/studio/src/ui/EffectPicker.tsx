@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { compOf, effectPreviewProject } from '../core/defaults';
+import { addFloaters } from '../core/layers';
 import { sceneAt } from '../core/scene';
 import { MODIFIER_KINDS, MODIFIERS, type Emitter, type Modifier, type ModifierKind, type Project } from '../core/types';
 import { MascotThumb, sceneBounds, unionBounds, type Bounds } from './Mascot';
@@ -97,6 +98,7 @@ function EffectPreview({ project, choice }: { project: Project; choice: EffectCh
 
   const temp = useMemo(() => {
     try {
+      if (choice.key === 'ring') { const p = { ...effectPreviewProject(project, {}), rig: structuredClone(project.rig) }; addFloaters(p); return p; }
       return effectPreviewProject(project, {
         modifier: choice.modifier ? { ...choice.modifier, nodeId: project.rig.rootId } : undefined,
         emitter: choice.emitter?.(project.rig.rootId),

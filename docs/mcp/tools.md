@@ -2,7 +2,7 @@
 
 _Generated from the capability registry (version 1.0.0) by `pnpm --filter @blooby/api mcp:docs` — do not edit by hand._
 
-249 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
+251 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
 
 ## Scopes
 
@@ -17,7 +17,7 @@ _Generated from the capability registry (version 1.0.0) by `pnpm --filter @bloob
 
 - [account](#category-account) (1)
 - [agent](#category-agent) (6)
-- [animation](#category-animation) (7)
+- [animation](#category-animation) (9)
 - [composition](#category-composition) (2)
 - [discovery](#category-discovery) (4)
 - [effect](#category-effect) (11)
@@ -124,6 +124,28 @@ Arguments: `goal` (string)
 
 <a id="category-animation"></a>
 
+### add_floaters
+<a id="add_floaters"></a>
+
+**add floaters** · `project:write` · changes the project, undoable · source: edit
+
+stiffness?, damping?, mass?, startMs?, endMs?, follow?: true|false, loop?: true|false, name?, x?, y? }
+shapes that spring out from behind a mascot one after another and float round it: thanks,
+success, a reward. All optional: with nothing it is six badge shapes in six colours.
+shapes: ids, or { shape, color, size, name } with that shape's own share of the motion:
+distance, spin, pulse, stiffness, damping (times the group's), angle (deg), delay (ms).
+distance and size are px, lapSeconds one trip round (negative: anticlockwise), spin deg/s,
+pulse % of size, sway px in and out. stiffness/damping/mass is the spring they arrive on:
+210/20/1 passes the ring by 5%, damping 10 by 32%, stiffness 0 has them already out.
+They hold still while the mascot moves unless follow. loop: seamless over the timeline
+as long as it is now, so set the duration first.
+Afterwards, together: set_property on the GROUP with fx.amplitude (distance), fx.frequency
+(laps a second), fx.spin, fx.pulse, fx.sway, fx.staggerMs, fx.stiffness, fx.damping, or any
+transform on it. One shape: ring.distance, ring.angle, ring.spin, ring.pulse, ring.delay,
+ring.stiffness, ring.damping on that shape, or its own keyframes, on top of the ring.
+
+Arguments: `shapes`? (array) · `mascot`? (string) · `distance`? (number) · `size`? (number) · `lapSeconds`? (number) · `spin`? (number) · `pulse`? (number) · `sway`? (number) · `staggerMs`? (number) · `stiffness`? (number) · `damping`? (number) · `mass`? (number) · `startMs`? (number) · `endMs`? (number) · `follow`? (boolean) · `loop`? (boolean) · `name`? (string) · `x`? (number) · `y`? (number)
+
 ### clear_animation
 <a id="clear_animation"></a>
 
@@ -132,6 +154,15 @@ Arguments: `goal` (string)
 drop tracks; omit both to clear the whole timeline
 
 Arguments: `nodeId`? (string) · `property`? (string)
+
+### editor_add_floaters
+<a id="editor_add_floaters"></a>
+
+**addFloaters** · `project:write` · changes the project, undoable · source: action
+
+Shapes that spring out from behind a mascot and float round it, as a group you can tune together or one by one. Returns the group's id.
+
+Arguments: `opts`? — TypeScript: FloaterOptions
 
 ### editor_apply_scale_as_base
 <a id="editor_apply_scale_as_base"></a>
@@ -149,7 +180,7 @@ Arguments: `mascotId` (string)
 
 The Studio's setValue action.
 
-Arguments: `nodeId` (string) · `property` (string) · `value` · `label`? (string)
+Arguments: `nodeId` (string) · `property` (string) · `value` — TypeScript: KeyValue · `label`? (string)
 
 ### editor_toggle_track
 <a id="editor_toggle_track"></a>
@@ -185,9 +216,10 @@ Arguments: `nodeId` (string) · `properties` (array) · `atMs` (number)
 
 **set property** · `project:write` · changes the project, undoable · source: edit
 
-atMs writes a keyframe, otherwise the base pose
+atMs writes a keyframe, otherwise the base pose.
+fx.* sets an effect: nodeId is the layer it is on (or an emitter's name)
 
-Arguments: `nodeId` (string) · `property` (string) · `value` · `atMs`? (number)
+Arguments: `nodeId` (string) · `property` (string) · `value` — a number for numeric properties; a colour, a word or a path for the rest · `atMs`? (number)
 
 ## Category: composition
 
@@ -200,7 +232,7 @@ Arguments: `nodeId` (string) · `property` (string) · `value` · `atMs`? (numbe
 
 The Studio's setComposition action.
 
-Arguments: `patch`
+Arguments: `patch` — TypeScript: Partial<{ width: number; height: number }>
 
 ### set_composition
 <a id="set_composition"></a>
@@ -302,8 +334,9 @@ breathe: Breathing: the node grows taller and slightly narrower on a slow sine a
 orbit: Drifts the node around a small ellipse (wider than tall) with a slight tilt that follows it. frequency 0.15-0.8 Hz, amplitude radius px 5-40.
 heartbeat: Pulses the node's size twice per beat (lub-dub) then rests. frequency beats per second 0.8-2, amplitude percent 5-25.
 jelly: Soft body on a MASCOT or shape: its OUTLINE deforms from its own vertical motion — stretched when moving fast, flattened and widened at the bottom when it lands (volume kept), then wobbles. amplitude 20-100 (strength), frequency 3-6 Hz (wobble).
+ring: Floats a GROUP's layers in a ring round it: they spring out from the middle one after another, then circle, spin and pulse. add_floaters makes the shapes, the group and this in one call. frequency laps a second (0.1 = one in 10s, negative runs anticlockwise), amplitude the distance out in px. Tune it with set_property on the group (fx.spin, fx.pulse, fx.sway, fx.staggerMs, fx.stiffness, fx.damping), one shape with ring.* on that shape.
 
-Arguments: `nodeId` (string) · `kind` — one of `shake`, `float`, `stretch`, `pendulum`, `walk`, `follow`, `bounce`, `breathe`, `orbit`, `heartbeat`, `jelly` · `amount` (number) · `frequency` (number) · `amplitude` (number) · `seed`? (number) · `phase`? (number)
+Arguments: `nodeId` (string) · `kind` — one of `shake`, `float`, `stretch`, `pendulum`, `walk`, `follow`, `bounce`, `breathe`, `orbit`, `heartbeat`, `jelly`, `ring` · `amount` (number) · `frequency` (number) · `amplitude` (number) · `seed`? (number) · `phase`? (number)
 
 ### editor_add_emitter
 <a id="editor_add_emitter"></a>
@@ -312,7 +345,7 @@ Arguments: `nodeId` (string) · `kind` — one of `shake`, `float`, `stretch`, `
 
 The Studio's addEmitter action.
 
-Arguments: `e`
+Arguments: `e` — TypeScript: Omit<Emitter, 'id'>
 
 ### editor_add_modifier
 <a id="editor_add_modifier"></a>
@@ -321,7 +354,7 @@ Arguments: `e`
 
 The Studio's addModifier action.
 
-Arguments: `m`
+Arguments: `m` — TypeScript: Omit<Modifier, 'id'>
 
 ### editor_remove_emitter
 <a id="editor_remove_emitter"></a>
@@ -357,7 +390,7 @@ Arguments: `id` (string,null)
 
 perspective is the field-of-view angle
 
-Arguments: `property` — one of `perspective`, `distance` · `value`
+Arguments: `property` — one of `perspective`, `distance` · `value` — a number for numeric properties; a colour, a word or a path for the rest
 
 ### set_effect_range
 <a id="set_effect_range"></a>
@@ -375,7 +408,7 @@ Arguments: `effect` (string) · `startMs`? (number) · `endMs`? (number)
 **set emitter parts** · `project:write` · changes the project, undoable · source: edit
 
 what an emitter throws. shape is one of:
-circle, pill, rect, polygon, star, pebble, capsule, roundedRect, blob, octopus, drop, drop-small, splash, streamer, curl, chip, quaver, beamed, zed, bang, query, spark, heart, bell
+circle, pill, rect, polygon, star, pebble, capsule, roundedRect, blob, octopus, flower, softStar, clover, burst, sunburst, drop, drop-small, splash, streamer, curl, chip, quaver, beamed, zed, bang, query, spark, heart, bell
 Several parts at different speeds, sizes and colours is what makes a
 burst read — one shape repeated does not.
 
@@ -428,7 +461,7 @@ Example: `{"format":"lottie"}`
 
 expression = id or name
 
-Arguments: `expression` (string) · `atMs` (number) · `easing`? — one of `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`, `elastic`, `spring`, `anticipate`, `overshoot`, `hold`
+Arguments: `expression` (string) · `atMs` (number) · `easing`? — linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }
 
 ### create_expression
 <a id="create_expression"></a>
@@ -446,7 +479,7 @@ Arguments: `name` (string) · `snapshot` (object)
 
 The Studio's applyExpression action.
 
-Arguments: `expressionId` (string) · `atMs` (number) · `easing`?
+Arguments: `expressionId` (string) · `atMs` (number) · `easing`? — TypeScript: EasingCurve
 
 ### editor_capture_expression
 <a id="editor_capture_expression"></a>
@@ -624,9 +657,9 @@ Arguments: `jobId` (string)
 
 **add keyframe** · `project:write` · changes the project, undoable · source: edit
 
-The editor's add keyframe.
+easing anywhere: a name, or a spring { stiffness, damping, mass? } that runs in real time to the next key
 
-Arguments: `nodeId` (string) · `property` (string) · `atMs` (number) · `value` · `easing`? — one of `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`, `elastic`, `spring`, `anticipate`, `overshoot`, `hold`
+Arguments: `nodeId` (string) · `property` (string) · `atMs` (number) · `value` — a number for numeric properties; a colour, a word or a path for the rest · `easing`? — linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }
 
 ### editor_add_keyframe_now
 <a id="editor_add_keyframe_now"></a>
@@ -680,7 +713,7 @@ Arguments: `entries` (array)
 
 The Studio's setEasing action.
 
-Arguments: `trackId` (string) · `kfId` (string) · `easing`
+Arguments: `trackId` (string) · `kfId` (string) · `easing` — TypeScript: EasingCurve
 
 ### editor_toggle_keyframe
 <a id="editor_toggle_keyframe"></a>
@@ -698,7 +731,7 @@ Arguments: `nodeId` (string) · `property` (string)
 
 CURRENT → TARGET for one property: a keyframe holding whatever it reads right now at the playhead, and one at `target` after `durationMs`. What "Apply transition" does.
 
-Arguments: `nodeId` (string) · `property` (string) · `target` · `durationMs` (number) · `easing`
+Arguments: `nodeId` (string) · `property` (string) · `target` — TypeScript: KeyValue · `durationMs` (number) · `easing` — TypeScript: EasingCurve
 
 ### move_keyframe
 <a id="move_keyframe"></a>
@@ -758,7 +791,7 @@ Arguments: `nodeId` (string)
 
 Layer operations. Each is one commit — one undo step — over the pure function of the same name in core/layers.ts, which the copilot's tools call too.  on top of everything (a limb keeps its place behind the body); `appearAt` starts it there on the timeline, which is what pasting at the playhead means
 
-Arguments: `node` (array) · `opts`?
+Arguments: `node` (array) · `opts`? — TypeScript: { appearAt?: number }
 
 ### editor_add_node
 <a id="editor_add_node"></a>
@@ -767,7 +800,7 @@ Arguments: `node` (array) · `opts`?
 
 The Studio's addNode action.
 
-Arguments: `node`
+Arguments: `node` — TypeScript: RigNode
 
 ### editor_add_svg_asset
 <a id="editor_add_svg_asset"></a>
@@ -848,7 +881,7 @@ Arguments: `id` (string)
 
 The Studio's reorderLayer action.
 
-Arguments: `id` (string) · `to`
+Arguments: `id` (string) · `to` — TypeScript: ReorderTo
 
 ### editor_set_appearance
 <a id="editor_set_appearance"></a>
@@ -857,7 +890,7 @@ Arguments: `id` (string) · `to`
 
 in absolute ms; `null` removes every range so the layer is simply always there
 
-Arguments: `nodeId` (string) · `range` · `label`? (string) · `entryId`? (string)
+Arguments: `nodeId` (string) · `range` — TypeScript: AppearanceRange | null · `label`? (string) · `entryId`? (string)
 
 ### editor_set_attachment
 <a id="editor_set_attachment"></a>
@@ -866,7 +899,7 @@ Arguments: `nodeId` (string) · `range` · `label`? (string) · `entryId`? (stri
 
 world ↔ mascot, keeping the layer where it is on screen
 
-Arguments: `id` (string) · `mode` · `anchorId`? (string)
+Arguments: `id` (string) · `mode` — TypeScript: AttachMode · `anchorId`? (string)
 
 ### editor_show_layers_in
 <a id="editor_show_layers_in"></a>
@@ -1001,7 +1034,7 @@ Arguments: `mascot`? (string)
 
 x/y px from the composition centre; left out, it goes in the widest free gap
 
-Arguments: `kind`? — one of `default`, `cute`, `blob`, `octopus` · `name`? (string) · `x`? (number) · `y`? (number)
+Arguments: `kind`? — one of `default`, `cute`, `blob`, `octopus`, `flower`, `star`, `clover`, `burst`, `sunburst` · `name`? (string) · `x`? (number) · `y`? (number)
 
 ### duplicate_mascot
 <a id="duplicate_mascot"></a>
@@ -1028,7 +1061,7 @@ Arguments: `mascotId` (string)
 
 A new mascot — a look, or a saved one by template id — selected. Returns its body id.
 
-Arguments: `kind` · `opts`?
+Arguments: `kind` — TypeScript: MascotKind | { templateId: string } · `opts`? — TypeScript: { name?: string; x?: number; y?: number }
 
 ### editor_apply_eye_action
 <a id="editor_apply_eye_action"></a>
@@ -1281,7 +1314,7 @@ Arguments: `nodeId` (string) · `closed` (boolean)
 
 A drawn curve from composition points — a pen stroke — selected. Null for under two points.
 
-Arguments: `points` (array) · `opts`?
+Arguments: `points` (array) · `opts`? — TypeScript: { closed?: boolean; type?: CurveType; guide?: boolean }
 
 ### editor_curve_to_hose
 <a id="editor_curve_to_hose"></a>
@@ -1299,7 +1332,7 @@ Arguments: `nodeId` (string)
 
 Smooth, polyline or hand-edited Bézier — switching to Bézier keeps the shape it had.
 
-Arguments: `nodeId` (string) · `type`
+Arguments: `nodeId` (string) · `type` — TypeScript: CurveType
 
 ### move_curve_point
 <a id="move_curve_point"></a>
@@ -1428,7 +1461,7 @@ Arguments: `name` (string) · `trackIds` (array) · `durationMs` (number)
 
 The Studio's setPresetColor action.
 
-Arguments: `id` (string) · `color`
+Arguments: `id` (string) · `color` — TypeScript: string | undefined
 
 ### editor_update_preset_from_block
 <a id="editor_update_preset_from_block"></a>
@@ -1741,7 +1774,7 @@ Arguments: `nodeIds` (array)
 
 The Studio's morphBetween action.
 
-Arguments: `fromId` (string) · `toId` (string) · `atMs` (number) · `durationMs` (number) · `easing`
+Arguments: `fromId` (string) · `toId` (string) · `atMs` (number) · `durationMs` (number) · `easing` — TypeScript: EasingCurve
 
 ### editor_set_shape_morph
 <a id="editor_set_shape_morph"></a>
@@ -1750,7 +1783,7 @@ Arguments: `fromId` (string) · `toId` (string) · `atMs` (number) · `durationM
 
 how the shape keyframe under the playhead becomes the next one
 
-Arguments: `nodeId` (string) · `mode` · `durationMs`? (number)
+Arguments: `nodeId` (string) · `mode` — TypeScript: MorphMode · `durationMs`? (number)
 
 ### morph_between
 <a id="morph_between"></a>
@@ -1759,16 +1792,16 @@ Arguments: `nodeId` (string) · `mode` · `durationMs`? (number)
 
 from/to = expression id or name
 
-Arguments: `from` (string) · `to` · `atMs` (number) · `durationMs` (number) · `easing`? — one of `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`, `elastic`, `spring`, `anticipate`, `overshoot`, `hold`
+Arguments: `from` (string) · `to` · `atMs` (number) · `durationMs` (number) · `easing`? — linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }
 
 ### set_shape
 <a id="set_shape"></a>
 
 **set shape** · `project:write` · changes the project, undoable · source: edit
 
-shape is any id from the shape library: circle, pill, rect, polygon, star, pebble, capsule, roundedRect, blob, octopus,
+shape is any id from the shape library: circle, pill, rect, polygon, star, pebble, capsule, roundedRect, blob, octopus, flower, softStar, clover, burst, sunburst,
 or any artwork id listed under set_emitter_parts. On the body this changes
-the MASCOT's shape — pebble, capsule (the pill), roundedRect, blob, octopus.
+the MASCOT's shape — pebble, capsule (the pill), roundedRect, blob, octopus, flower, softStar, clover, burst, sunburst.
 gives a layer an outline. With atMs it is a keyframe, and two keyframes
 holding different shapes MORPH — that is how an eye becomes a star.
 points: sides, or a star's points. innerRatio: a star's waist, 0.05-0.9.
@@ -1799,7 +1832,7 @@ Arguments: `nodeId` (string) · `atMs` (number) · `mode` — one of `morph`, `c
 a STATE MACHINE input the app sets at runtime. A name that already exists
 is REUSED, never duplicated — so always add_input before referring to one.
 
-Arguments: `name` (string) · `type` — one of `Boolean`, `Numeric`, `String`, `Event` · `default`? · `description`? (string)
+Arguments: `name` (string) · `type` — one of `Boolean`, `Numeric`, `String`, `Event` · `default`? — the value it starts with: true or false, a number, or a word · `description`? (string)
 
 ### add_rule
 <a id="add_rule"></a>
@@ -1810,7 +1843,7 @@ Arguments: `name` (string) · `type` — one of `Boolean`, `Numeric`, `String`, 
 one rule, never an edge per state. mood == 2 → Dance is add_rule { input: "mood",
 value: 2, state: "Dance" }. add_input first when the input does not exist.
 
-Arguments: `input` (string) · `operator`? (string) · `value`? · `state` (string) · `durationMs`? (number) · `easing`? — one of `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`, `elastic`, `spring`, `anticipate`, `overshoot`, `hold`
+Arguments: `input` (string) · `operator`? (string) · `value`? — a number for numeric properties; a colour, a word or a path for the rest · `state` (string) · `durationMs`? (number) · `easing`? — linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }
 
 ### add_transition
 <a id="add_transition"></a>
@@ -1827,7 +1860,7 @@ This is how behaviour is authored: "look at me when I'm typing" is an
 isTyping Boolean plus watching -> observing when it is true, NEVER a call
 that plays an animation. The machine decides which state is active.
 
-Arguments: `from` (string) · `to` · `conditions` (array) · `logic`? (string) · `durationMs`? (number) · `easing`? — one of `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`, `elastic`, `spring`, `anticipate`, `overshoot`, `hold`
+Arguments: `from` (string) · `to` · `conditions` (array) · `logic`? (string) · `durationMs`? (number) · `easing`? — linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? }
 
 ### editor_add_input
 <a id="editor_add_input"></a>
@@ -1836,7 +1869,7 @@ Arguments: `from` (string) · `to` · `conditions` (array) · `logic`? (string) 
 
 Reuses an input already declared under that name rather than duplicating it (§4) — returns the name that ended up in the machine either way.
 
-Arguments: `input`
+Arguments: `input` — TypeScript: SmInput
 
 ### editor_add_state_transition
 <a id="editor_add_state_transition"></a>
@@ -1872,7 +1905,7 @@ Arguments: _no arguments_
 
 The Studio's enableState action.
 
-Arguments: `nameOrId` (string) · `opts`?
+Arguments: `nameOrId` (string) · `opts`? — TypeScript: { at?: number; duration?: number; easing?: EasingCurve }
 
 ### editor_fire_input
 <a id="editor_fire_input"></a>
@@ -1890,7 +1923,7 @@ Arguments: `name` (string)
 
 CURRENT → TARGET: a direct transition from the active state (or every state) to the target, on the `state` input, then played straight away in the preview.
 
-Arguments: `targetId` (string) · `opts`
+Arguments: `targetId` (string) · `opts` — TypeScript: DirectOptions
 
 ### editor_remove_input
 <a id="editor_remove_input"></a>
@@ -1953,7 +1986,7 @@ Arguments: `timelineId` (string)
 
 The Studio's returnToPreviousState action.
 
-Arguments: `opts`?
+Arguments: `opts`? — TypeScript: { duration?: number; easing?: EasingCurve }
 
 ### editor_set_initial_state
 <a id="editor_set_initial_state"></a>
@@ -1971,7 +2004,7 @@ Arguments: `timelineId` (string)
 
 The Studio's setInput action.
 
-Arguments: `name` (string) · `value`
+Arguments: `name` (string) · `value` — TypeScript: InputValue
 
 ### editor_set_inputs
 <a id="editor_set_inputs"></a>
@@ -1980,7 +2013,7 @@ Arguments: `name` (string) · `value`
 
 several at once, evaluated once — what <Mascot inputs={{...}} /> does per render
 
-Arguments: `values`
+Arguments: `values` — TypeScript: Record<string, InputValue>
 
 ### editor_set_machine_id
 <a id="editor_set_machine_id"></a>
@@ -1998,7 +2031,7 @@ Arguments: `id` (string)
 
 Programmatic state-machine control (spec §14) — each Timeline is a "state" (matching the dotLottie export, where every timeline already becomes one exported state). The intended public surface: setState for an immediate-or-scheduled switch, enableState as its alias, returnToPreviousState, cancelScheduledState. Matched by name (case- insensitive) or id, so `setState("happy")` reads the way the spec's own examples do. Morphs by default (DEFAULT_STATE_TRANSITION_MS) — pass `{ duration: 0 }` for an instant cut instead; that's the opt-in direction, not the other way around. Also mirrored onto window.blooby for host-app / console use — see main.tsx — so runtime control never requires reaching into editor internals.
 
-Arguments: `nameOrId` (string) · `opts`?
+Arguments: `nameOrId` (string) · `opts`? — TypeScript: { at?: number; duration?: number; easing?: EasingCurve }
 
 ### editor_set_state_node_position
 <a id="editor_set_state_node_position"></a>
@@ -2007,7 +2040,7 @@ Arguments: `nameOrId` (string) · `opts`?
 
 where a node sits in the state editor's graph (a state id, or ANY_STATE)
 
-Arguments: `id` (string) · `at`
+Arguments: `id` (string) · `at` — TypeScript: Vec2
 
 ### editor_set_state_transition
 <a id="editor_set_state_transition"></a>
@@ -2016,7 +2049,7 @@ Arguments: `id` (string) · `at`
 
 the authored blend into a state — what setState uses when given no duration
 
-Arguments: `id` (string) · `durationMs` (number) · `easing`?
+Arguments: `id` (string) · `durationMs` (number) · `easing`? — TypeScript: EasingCurve
 
 ### editor_set_transition
 <a id="editor_set_transition"></a>
@@ -2025,7 +2058,7 @@ Arguments: `id` (string) · `durationMs` (number) · `easing`?
 
 The Studio's setTransition action.
 
-Arguments: `afterBlockId` (string) · `patch`
+Arguments: `afterBlockId` (string) · `patch` — TypeScript: Partial<Pick<Transition, 'durationMs' | 'easing'>>
 
 ### editor_update_input
 <a id="editor_update_input"></a>
@@ -2034,7 +2067,7 @@ Arguments: `afterBlockId` (string) · `patch`
 
 The Studio's updateInput action.
 
-Arguments: `name` (string) · `patch`
+Arguments: `name` (string) · `patch` — TypeScript: Partial<SmInput>
 
 ### editor_update_state_transition
 <a id="editor_update_state_transition"></a>
@@ -2043,7 +2076,7 @@ Arguments: `name` (string) · `patch`
 
 The Studio's updateStateTransition action.
 
-Arguments: `id` (string) · `patch`
+Arguments: `id` (string) · `patch` — TypeScript: Partial<Omit<SmTransition, 'id'>>
 
 ### set_state
 <a id="set_state"></a>
@@ -2064,7 +2097,7 @@ target's name (created if missing). from defaults to "current" — the active
 state. "any" adds one direct edge from every other state. Never chain
 through states in between: Excited -> Angry is one call, not three.
 
-Arguments: `to` · `from`? (string) · `durationMs`? (number) · `easing`? — one of `linear`, `easeIn`, `easeOut`, `easeInOut`, `bounce`, `elastic`, `spring`, `anticipate`, `overshoot`, `hold` · `input`? (string)
+Arguments: `to` · `from`? (string) · `durationMs`? (number) · `easing`? — linear | easeIn | easeOut | easeInOut | bounce | elastic | spring | anticipate | overshoot | hold | { stiffness, damping, mass? } · `input`? (string)
 
 ### show_layer_in_state
 <a id="show_layer_in_state"></a>
@@ -2152,7 +2185,7 @@ Arguments: `nodeId` (string) · `effect` — one of `typewriter`, `pop`, `fade`,
 
 A text layer, selected. `at` is a composition point (where the Text tool was clicked).
 
-Arguments: `content`? (string) · `opts`?
+Arguments: `content`? (string) · `opts`? — TypeScript: { at?: Vec2; parentId?: string | null; style?: Partial<TextStyle> }
 
 ### set_text
 <a id="set_text"></a>
@@ -2278,7 +2311,7 @@ Arguments: `presetId` (string) · `index`? (number) · `mascotId`? (string)
 
 a new timeline — the base mascot only, or with `copyLayers` a copy of this state's layers (not its animation)
 
-Arguments: `name`? (string) · `opts`?
+Arguments: `name`? (string) · `opts`? — TypeScript: { copyLayers?: boolean }
 
 ### editor_adopt_keys_into_block
 <a id="editor_adopt_keys_into_block"></a>
@@ -2386,7 +2419,7 @@ Arguments: `id` (string)
 
 The Studio's setBlockColor action.
 
-Arguments: `id` (string) · `color`
+Arguments: `id` (string) · `color` — TypeScript: string | undefined
 
 ### editor_set_block_duration
 <a id="editor_set_block_duration"></a>
@@ -2458,7 +2491,7 @@ Arguments: `loop` (boolean)
 
 The editor's move block.
 
-Arguments: `block` · `index` (number)
+Arguments: `block` — clip id, name, or 0-based index · `index` (number)
 
 ### remove_block
 <a id="remove_block"></a>
@@ -2467,7 +2500,7 @@ Arguments: `block` · `index` (number)
 
 The editor's remove block.
 
-Arguments: `block`
+Arguments: `block` — clip id, name, or 0-based index
 
 ### set_block_duration
 <a id="set_block_duration"></a>
@@ -2476,7 +2509,7 @@ Arguments: `block`
 
 block = id, name, or 0-based index on the strip
 
-Arguments: `block` · `durationMs` (number)
+Arguments: `block` — clip id, name, or 0-based index · `durationMs` (number)
 
 ### set_timeline
 <a id="set_timeline"></a>

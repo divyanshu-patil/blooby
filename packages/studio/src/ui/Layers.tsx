@@ -27,6 +27,7 @@ export function Layers() {
   const select = useEditor((s) => s.select);
   const addLayer = useEditor((s) => s.addLayer);
   const addMascot = useEditor((s) => s.addMascot);
+  const addFloaters = useEditor((s) => s.addFloaters);
   const addText = useEditor((s) => s.addText);
   const setTool = useEditor((s) => s.setTool);
   const deleteNode = useEditor((s) => s.deleteNode);
@@ -158,6 +159,8 @@ export function Layers() {
               onClick={() => { setTool('pen'); closeTray(); }}><Icon name="pen" />Curve<kbd>P</kbd></button>
             <button role="menuitem" className="add-layer" onClick={() => setTray('shape')}><Icon name="shape" />Shape</button>
             <button role="menuitem" className="add-layer" onClick={() => setTray('svg')}><Icon name="svg" />SVG</button>
+            <button role="menuitem" className="add-layer" title="Six bright shapes that spring out from behind the mascot and float round it"
+              onClick={() => { addFloaters({ mascotId: current?.id }); closeTray(); }}><Icon name="floaters" />Floating</button>
             {current && <>
             <button role="menuitem" className="add-layer" title={`Two rubber-hose arms on ${mascotLabel(rig, current)}`}
               onClick={() => { addLayer(makeLimbPair(rig, current.id, 'arm')); closeTray(); }}><Icon name="hand" />Hands</button>

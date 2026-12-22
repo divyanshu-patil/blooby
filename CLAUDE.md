@@ -49,7 +49,8 @@ Everything else reads a `Project`.
 | draw order | `RigNode.zIndex` | the ONLY ordering — `layerOrder()`, `reorderLayer()` |
 | when it is on screen | `Appearance` | on the timeline, scoped like an effect |
 | keyframes | `Track` / `Keyframe` | |
-| procedural motion | `Modifier` | shake, float, stretch, pendulum, walk, follow, jelly; nodeId `CAMERA_ID` for the camera |
+| procedural motion | `Modifier` | shake, float, stretch, pendulum, walk, follow, jelly, ring; nodeId `CAMERA_ID` for the camera |
+| shapes floating round a mascot | a `group` with a `ring` modifier | together: `fx.*` on the group; one: `ring.*` on that layer (`RigNode.ring`, times the group's) |
 | a layer's look | `RigNode.effects` / `blend` / `mask` / `gradient` / `depth` | drawn in `ui/Mascot.tsx`; inspector `ui/StyleSections.tsx` |
 | particles | `Emitter` / `EmitterPart` | zzz, tears, confetti; `path: 'burst'` physics + `attract` |
 | the state machine | `StateMachineDef` | inputs + transitions; states are the timelines |
@@ -68,7 +69,7 @@ Everything else reads a `Project`.
 | `core/defaults.ts` | the default mascot, builtin presets, `makeTimeline` |
 | `core/showcase.ts` | the showcase presets, several-mascot ones included (they bring their own layers + ranges) |
 | `core/textPresets.ts` | curved-text and letters-arriving presets; `textPresetOnto` plays one on the selected text |
-| `core/layers.ts` | **every layer operation** — order, attach, group, duplicate, appearance, SVG/shape/limb/text/curve makers, curve → rubber hose, `addMascot`. Store and copilot both call it |
+| `core/layers.ts` | **every layer operation** — order, attach, group, duplicate, appearance, SVG/shape/limb/text/curve makers, curve → rubber hose, `addMascot`, `addFloaters` (shapes in a `ring` modifier). Store and copilot both call it |
 | `core/squish.ts` | squish presets and eye actions (blink, squint, close) — keyframe actions written at the playhead (`applySquish`, `applyEyeAction`) |
 | `core/appPresets.ts` | the ten app-screen presets (refresh, search, empty states, tap to start…) |
 | `core/mascotKit.ts` | the app mascot kit: generating/failed/completed, cards, hero, cloud, empty and error states, celebrations, reactions — Lottie-safe, `KIT_ASSETS` maps presets to `.lottie` states. Also builds five of the app presets |

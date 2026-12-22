@@ -283,7 +283,7 @@ for (const preset of SHOWCASE) {
 
 // --- the Cartoon look: an outline and a boil on the mascot, only while its clip plays ------------
 {
-  const { project, start } = placed(creativePresets()[0]);
+  const { project, start } = placed(creativePresets().find((p) => p.name === 'Cartoon')!);
   const body = project.rig.nodes.body;
   it('Cartoon adds its outline and jitter to the mascot, switched off', check(['outline', 'jitter'].every((k) => body.effects?.some((e) => e.kind === k && Object.values(e.params).some((v) => v === 0)))));
   const fxAt = (t: number) => sceneAt(project, t, compOf(project)).find((s) => s.id === 'body')!;
@@ -293,7 +293,7 @@ for (const preset of SHOWCASE) {
   const before = fxAt(Math.max(0, start - 300));
   it('outside it, the mascot looks exactly as it did', check((before.fx?.list.find((e) => e.kind === 'outline')?.params.width ?? 0) === 0));
   it('the eyes get the look too', check(['eyeL', 'eyeR'].every((id) => project.rig.nodes[id].effects?.some((e) => e.kind === 'outline'))));
-  it('ten character presets besides it, each with a tagline', check(creativePresets().length === 11 && creativePresets().every((p) => (p.tagline ?? '').length > 20)));
+  it('twelve character presets besides it, each with a tagline', check(creativePresets().length === 13 && creativePresets().every((p) => (p.tagline ?? '').length > 20)));
 }
 
 {

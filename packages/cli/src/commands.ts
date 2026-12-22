@@ -65,7 +65,7 @@ Any command: --json for one JSON object, --state <name> to work on another state
 call, batch: --dry-run.  sheet: --frames --from --to --times 0,200,400 --columns --width.
 pull, push: --force replaces the other side when both changed.  push: --new makes a second project.
 export: --strict fails if anything is dropped; --at, --from, --to, --background.
-  mp4, webm, gif: --fps 60 --scale 2; --background transparent is webm only. Needs ffmpeg.
+  mp4, webm, gif: --fps 60 --width 1080 or --scale 2; --background transparent is webm only. Needs ffmpeg.
   live (a component you own: head, eyes and mood move at runtime): --target react-native|react,
   --pose Happy=1200 picks the moment of a state that is its mood.
 A project is a .blooby.json file, the same one the editor opens. Undo is git.
