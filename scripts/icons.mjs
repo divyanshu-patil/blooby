@@ -119,7 +119,7 @@ put(new URL('exports/mark-light-256.png', brand), raster('light', 256));
 
 // the app's own mark, imported by packages/studio/src/kit — 64 is ample for a 20px glyph
 // on a 3x screen, and it is committed so nothing has to build it
-put(new URL('../packages/studio/src/kit/blooby-mark.png', import.meta.url), raster('dark', 64));
+put(new URL('../packages/studio/src/kit/blooby-mark.png', import.meta.url), raster('light', 64));
 
 /**
  * The API renders share cards, and it needs the mark without reaching across the repo for

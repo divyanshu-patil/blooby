@@ -118,6 +118,22 @@ discovery. `copilot/tools.ts` is the edit contract: one entry in `TOOL_NAMES`, a
 `describe` case and an `applyCalls` case. `copilot/prompt.ts` builds the system prompt.
 See `COPILOT.md`.
 
+### Blooby Puppet (`packages/studio/src/puppet/`)
+
+A second kind of project: `Project.puppet` holds the text of a `.bloobypuppet` file and `ui/Editor.tsx` hands over to
+`puppet/studio/Studio.tsx`. The text is the document; everything else is derived. A character is layers with rules, not a sphere rig.
+
+| File | Owns |
+|---|---|
+| `doc.ts` | the format: `parse`, `print`, every key and property (`PART_KEYS`, `PROPS`), what is wrong and what to write instead |
+| `shape.ts` / `kits.ts` | the shapes (`SHAPES`: a radius per corner, smoothing, taper, pen, text) and `use eyes`-style kits |
+| `compile.ts` → `runtime.js` | the text → a small `Doc`; `tick` runs it: springs, gaze, states, clips. **Plain JS on purpose: it is copied whole into exports**, so no imports, and every function a worklet |
+| `player.js` | the same on a web page: pointer, taps, drags, resting off screen, reduced motion |
+| `export.ts` / `lottie.ts` | React, React Native, web, html / Lottie and dotLottie (baked) |
+| `edit.ts` | every change the Studio makes. `edit.test.ts` holds each one to "the file still opens" on every example |
+| `review.ts` / `frames.ts` / `guide.ts` | what a person would notice in words; any moment as a picture; the format on one page, for agents |
+| `studio/` | the UI: Draw, Rig, Animate, States, Deliver. `state.ts` is its store and `edit()` |
+
 ### MCP (AI apps driving the Studio)
 
 `docs/mcp/` explains it; the short version: `packages/studio/src/engine/` is the capability
@@ -132,8 +148,9 @@ The API runs studio source under `tsx`; `apps/api/src/loaders/raw.mjs` answers `
 ### Command line (`packages/cli`)
 
 Its README is the user's view. `commands.ts` is every command, `mcp.ts` the local MCP server, `studio.ts` files,
-PNG and fonts, `formats.ts` + `video.ts` exports, `preview.ts` the page that plays a file. `account.ts` (OAuth, tokens)
-and `sync.ts` (pull, push, cloud presets) are the only files that talk to Blooby's server; everything else stays offline.
+PNG and fonts, `formats.ts` + `video.ts` exports, `preview.ts` the page that plays a file, `puppet.ts` the same for `.bloobypuppet`
+files, `report.ts` what an agent could not do (`POST /api/reports`, no account; the admin's Reports page). `account.ts` (OAuth, tokens)
+and `sync.ts` (pull, push, cloud presets) are, with `report.ts`, the only files that talk to Blooby's server; everything else stays offline.
 Drawing and file exports are shared with the API in `packages/studio/src/engine/output.ts`. The skill is
 `packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.

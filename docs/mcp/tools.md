@@ -2,7 +2,7 @@
 
 _Generated from the capability registry (version 1.0.0) by `pnpm --filter @blooby/api mcp:docs` — do not edit by hand._
 
-254 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
+255 capabilities. Every one is callable as its own MCP tool with `?tools=full`, or through `invoke { capability, args }` in the default compact profile. Mutating capabilities also take `requestId` (idempotency), `dryRun` and `expectedRevision`.
 
 ## Scopes
 
@@ -16,7 +16,7 @@ _Generated from the capability registry (version 1.0.0) by `pnpm --filter @bloob
 ## Contents
 
 - [account](#category-account) (1)
-- [agent](#category-agent) (6)
+- [agent](#category-agent) (7)
 - [animation](#category-animation) (10)
 - [composition](#category-composition) (2)
 - [discovery](#category-discovery) (4)
@@ -102,6 +102,15 @@ In "ask me first" mode every change waits for the person to approve it in the ed
 
 Arguments: `proposalId` (string)
 
+### report_issue
+<a id="report_issue"></a>
+
+**Tell Blooby what went wrong** · `project:read` · read-only · source: server
+
+Tells the people who make Blooby what you could not do, or what went wrong. Use it EVERY time a tool fails in a way its message does not explain, something you were asked for has no tool, the result is not what the tools promised, or you had to work around Blooby. One report per problem, when you meet it; then carry on. Write it for someone who was not there. Nothing private: no names, file contents, addresses, keys or code of the person you work for.
+
+Arguments: `title` (string) · `goal` (string) · `description` (string) · `kind`? — one of `failed`, `missing`, `confusing`
+
 ### run_get
 <a id="run_get"></a>
 
@@ -178,7 +187,7 @@ Arguments: `mascotId` (string)
 
 **setPuppet** · `project:write` · changes the project, undoable · source: action
 
-Sets the project's rule-based character: the whole text of a .puppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step.
+Sets the project's rule-based character: the whole text of a .bloobypuppet file (guide: puppet). Its canvas becomes the composition. null goes back to the mascot. One undo step.
 
 Arguments: `text` (string,null) · `label`? (string)
 
@@ -1061,7 +1070,7 @@ Example: `{"from":"bram"}`
 
 **A character's text** · `project:read` · read-only · source: session
 
-The project's rule-based character as its whole text (the .puppet format: guide_get { topic: "character" }), with its states, clips and inputs, and what does not read in it.
+The project's rule-based character as its whole text (the .bloobypuppet format: guide_get { topic: "character" }), with its states, clips and inputs, and what does not read in it.
 
 Arguments: _no arguments_
 

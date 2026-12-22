@@ -148,6 +148,19 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   which project is remembered in the person's config folder (`links.json`), not in the document.
 - Editor: `useMcpLive` polls `/api/mcp/live`; CloudEditor adopts a newer AI save via `useAutosave().adoptRemote`.
 
+## Blooby Puppet (packages/studio/src/puppet/)
+- `Project.puppet` (text) → `parse` (doc.ts) → `compile` → `Doc` → `start`/`tick`/`markup` (runtime.js). Same path in the Studio,
+  the CLI, MCP renders and every export; exports carry `runtime.js` + the `Doc` as they are.
+- One `tick`: inputs (spring) → state machine per layer → pose + clip channels `[part, slot]` (−1 = an input, so clips move
+  `look`/`turn`) → rules (look, swing, lag, limit, aim, drive) → matrices → pins and hoses → `st.d` (outlines) and `st.m`.
+- Twins (`twin=eyeR`) are made in compile, not in the document. `names(p)` lists them, `baseOf` finds the part one mirrors,
+  `targets` resolves `eye*` / `a+b`. Any edit that removes or renames a part goes through `forget` / `renamePart` so nothing
+  is left pointing at a name that is gone.
+- `hover` and `press` exist as inputs only when something asks for them (`compile` → `asks`). dotLottie sets them with PointerEnter/Exit/Down/Up.
+- Reduced motion: `settle` runs it to where it stops and shows that; web and React Native both.
+- Words are outlines (`shape.ts lettering`), so a font must be loaded first: `ensureFonts` / CLI `loadFonts`; `film` forgets its frames when one lands.
+- Agent reports: CLI `report.ts` or MCP `report_issue` → `POST /api/reports` (no account, rate-limited) → `agent_reports` → admin Reports.
+
 ## Latency (why the API is shaped this way)
 - One round trip to the Supabase pooler measures ~580ms from the deployment; an S3 GET ~270ms;
   the median project is 320KB. Request time = the COUNT of serial hops, so the rule is: add a
@@ -183,7 +196,7 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   via `sceneAt` + `MascotThumb` (same renderer as the editor).
 
 ## UI conventions added
-- Design system: DESIGN.md (M3 Expressive, #FBBF79 — a light fill; strokes use --accent). Right rail = Design, Effects, Eyes, States, AI
+- Design system: DESIGN.md (dark, #FBBF79 as the one warm mark). Right rail = Design, Effects, Eyes, States, AI
   (`railTab` 'ai' and 'mcp' both show the AI tab, with a Copilot / Connect AI apps switch). Inspector
   order: Transform → Fill → content (text/curve/rig/limb/shape) → Stroke → Effects → "More options"
   (nested folds). Project-file actions live in Editor.tsx `MoreMenu`. `Panel fold={{storageKey}}`

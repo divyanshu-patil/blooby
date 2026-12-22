@@ -300,7 +300,8 @@ reported broken, and it's now confirmed working end to end.
 **The auto-advance wiring is gone, replaced by real transitions.** The old exporter
 chained each state to the next with an `OnComplete` interaction firing an `Event` guard.
 That was the one part built from a community-docs pattern rather than a spec example, and
-in a live test it never actually advanced. It is now removed: states are connected by the
+in a live test it never actually advanced. (dotlottie-web 0.84 does advance it, with an `Event`
+guard; a character's `then=` is exported that way and was watched doing it.) It is now removed: states are connected by the
 transitions authored in the State Editor, with real `Boolean`/`Numeric`/`String` guards.
 A machine with no authored transitions stays in its initial state, and validation says so
 in the editor rather than shipping a file that quietly does nothing.
@@ -559,3 +560,12 @@ mascot never hands an invisible mascot to the next clip or the next part of a se
 **Keyframe copy goes through the system clipboard** (`blooby-keyframes:` + JSON), from the
 `copy` event. A keydown-only copy left an earlier SVG on the clipboard, which the editor's
 SVG paste then took as a new layer, so the keys never arrived.
+
+**A character's Lottie was checked by playing it, not by a test.** `puppet/lottie.ts` bakes a state per frame, and the results
+were played in lottie-web and dotlottie-web 0.84 and looked at beside `runtime.js`. The suites check its structure only: a new
+kind of paint or matte needs looking at in a player. What a player cannot have (following the pointer, layers after the first in
+a `.lottie`) is listed as a warning by the export.
+
+**A pin moves the outline near it by inverse distance.** Each point of a shape is pulled by every pin on it, weighted 1/d³
+(`pulled` in `runtime.js`). It is cheap enough for a phone and right for soft edges (a beard, a cheek). It is not a mesh: two
+pins pulled hard across each other fold the outline.

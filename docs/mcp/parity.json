@@ -1,14 +1,14 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-22T15:25:16.520Z",
+  "generatedAt": "2026-12-22T16:11:16.725Z",
   "summary": {
-    "capabilities": 254,
+    "capabilities": 255,
     "byKind": {
       "edit": 83,
       "action": 105,
       "read": 5,
       "session": 27,
-      "server": 34
+      "server": 35
     },
     "tested": 252,
     "excludedStoreActions": 22
@@ -189,6 +189,52 @@
         "apps/api/src/services/mcp/mcp.instances.test.ts"
       ],
       "docs": "tools.md#proposal_get"
+    },
+    {
+      "feature": "Tell Blooby what went wrong",
+      "id": "report_issue",
+      "category": "agent",
+      "source": "server",
+      "core": "apps/api/src/services/mcp/host.ts HOST['report_issue']",
+      "mcpTool": "report_issue",
+      "alsoVia": "invoke { capability }",
+      "schema": {
+        "type": "object",
+        "required": [
+          "title",
+          "goal",
+          "description"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The problem in one line: what fails, on what"
+          },
+          "goal": {
+            "type": "string",
+            "description": "What you were trying to make or do, and for what"
+          },
+          "description": {
+            "type": "string",
+            "description": "What you ran, what you expected, what happened (the exact error), and what you did instead"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "missing",
+              "confusing"
+            ],
+            "description": "failed: it should have worked. missing: there is no way to do it. confusing: it worked after too much guessing"
+          }
+        }
+      },
+      "scope": "project:read",
+      "mutates": false,
+      "reversible": false,
+      "tests": [],
+      "docs": "tools.md#report_issue"
     },
     {
       "feature": "This run",
@@ -4501,7 +4547,8 @@
       "mutates": true,
       "reversible": true,
       "tests": [
-        "packages/studio/src/engine/output.test.ts"
+        "packages/studio/src/engine/output.test.ts",
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#character_edit"
     },
