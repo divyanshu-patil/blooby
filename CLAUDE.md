@@ -157,6 +157,11 @@ Drawing and file exports are shared with the API in `packages/studio/src/engine/
 The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
 
+### Landing page (`apps/web/src/features/landing/`)
+
+`Landing.tsx` is the page, `Cast.tsx` the characters on it: the Studio's own examples, alive (`LiveCharacter`), with what each can do in one table
+(`CAST`). A crowd is a list of places on a 1440×560 stage. Off screen and with reduced motion they rest by themselves.
+
 ### API
 
 Standard layering, one file per resource at each level:

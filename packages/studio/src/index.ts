@@ -37,6 +37,7 @@ export { Splashscreen } from './cloud/Splashscreen';
 export { ProjectThumb, AssetThumb } from './cloud/Thumb';
 export { FrontDoor, LiveCharacter } from './puppet/Picture';
 export { CHARACTERS } from './puppet/characters';
+export type { Mounted } from './puppet/player';
 export { AssetPreview } from './cloud/AssetPreview';
 export { ProjectCard, AssetCard } from './cloud/cards';
 export { WhatsNewButton } from './kit/WhatsNew';

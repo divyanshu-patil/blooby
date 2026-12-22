@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { Landing } from './Landing';
 
+// the characters have tests of their own (Cast.test.tsx), and thousands of paths to search through
+vi.mock('@blooby/studio', async (load) => ({ ...await load<typeof import('@blooby/studio')>(), LiveCharacter: () => null }));
+
 const play = vi.fn(() => Promise.reject(new Error('autoplay refused'))), pause = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
@@ -18,6 +21,7 @@ it('walks through the reel by itself, and waits while you look at one', () => {
   expect(on()).toBe(0);
   act(() => void vi.advanceTimersByTime(5000));
   expect(on()).toBe(1);
+  expect(screen.getByText('Give it legs and let it dance')).toBeInTheDocument();
   const scene = screen.getByLabelText('blooby animations').parentElement!;
   fireEvent.mouseEnter(scene);
   act(() => void vi.advanceTimersByTime(20_000));

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { fontData, loadFont, puppetFonts } from '../core/fonts';
 import { BloobyMark } from '../kit';
 import { CHARACTERS } from './characters';
 import { compile } from './compile';
@@ -19,11 +20,18 @@ export function Picture({ text, state, size, ms = 900, crop }: { text: string; s
   return <span className="px-pic" style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
-/** A character alive on a page: it looks at the pointer, wherever that is, and minds what it is told. */
-export function LiveCharacter({ text, label, inputs }: { text: string; label?: string; inputs?: Record<string, InputValue> }) {
-  const host = useRef<HTMLDivElement>(null), player = useRef<Mounted | null>(null), said = JSON.stringify(inputs ?? {});
-  useEffect(() => { const m = player.current = mount(host.current!, compile(parse(text).puppet), { background: null, label }); return () => m.stop(); }, [text, label]);
-  useEffect(() => { for (const [k, v] of Object.entries(JSON.parse(said) as Record<string, InputValue>)) player.current?.set(k, v); }, [said, text, label]);
+/** A character alive on a page: it looks at the pointer, wherever that is, and minds what it is told. `onReady` hands over its player, for triggers. */
+export function LiveCharacter({ text, label, inputs, onReady }: { text: string; label?: string; inputs?: Record<string, InputValue>; onReady?: (m: Mounted) => void }) {
+  const host = useRef<HTMLDivElement>(null), player = useRef<Mounted | null>(null), ready = useRef(onReady), said = JSON.stringify(inputs ?? {}), [lettered, setLettered] = useState(0);
+  // its words are blocks until their typeface is here; then it is drawn again
+  useEffect(() => {
+    let here = true;
+    const wanted = puppetFonts(text).filter((f) => !fontData(f));
+    if (wanted.length) void Promise.all(wanted.map(loadFont)).then((got) => { if (here && got.some(Boolean)) setLettered((n) => n + 1); });
+    return () => { here = false; };
+  }, [text]);
+  useEffect(() => { const m = player.current = mount(host.current!, compile(parse(text).puppet), { background: null, label }); ready.current?.(m); return () => m.stop(); }, [text, label, lettered]);
+  useEffect(() => { for (const [k, v] of Object.entries(JSON.parse(said) as Record<string, InputValue>)) player.current?.set(k, v); }, [said, text, label, lettered]);
   return <div className="live-character" ref={host} />;
 }
 

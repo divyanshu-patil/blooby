@@ -189,12 +189,14 @@ export function loadFont(f: FontRef): Promise<boolean> {
   return job;
 }
 
+/** The faces a character's words ask for, read from its file. */
+export const puppetFonts = (text: string): FontRef[] => [...text.matchAll(/\btext (?:"[^"\n]*"|\S+)(.*)$/gm)].map(([, rest]) => ({ family: /\bfont=(?:"([^"]+)"|(\S+))/.exec(rest)?.slice(1).find(Boolean) ?? 'Fredoka', weight: Number(/\bweight=(\d+)/.exec(rest)?.[1] ?? 600), style: 'normal' }));
+
 /** Every face a project's text asks for, its keyframed families and weights included. */
 export function projectFonts(p: Project): FontRef[] {
   const out = new Map<string, FontRef>();
   const add = (f: FontRef) => out.set(fontKey(f), { ...f, weight: snapWeight(f.weight) });
-  // a character's words say theirs in its text
-  for (const [, rest] of (p.puppet ?? '').matchAll(/\btext (?:"[^"\n]*"|\S+)(.*)$/gm)) add({ family: /\bfont=(?:"([^"]+)"|(\S+))/.exec(rest)?.slice(1).find(Boolean) ?? 'Fredoka', weight: Number(/\bweight=(\d+)/.exec(rest)?.[1] ?? 600), style: 'normal' });
+  puppetFonts(p.puppet ?? '').forEach(add);
   // every state's own layers — an export carries them all
   for (const tl of p.timelines) {
     for (const n of Object.values(rigOf(p, tl).nodes)) {
