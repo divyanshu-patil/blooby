@@ -39,6 +39,15 @@ struct LayerState {
   const Mix* how = nullptr; std::vector<int> own;     ///< by channel: which of the mix's own, or -1
 };
 
+/// How an app wants the first layer played, where that is not how it was made. In ms of a state
+struct Play {
+  double from = 0, to = 0; int in = -1;     ///< only this much of it, in one state or (-1) in any
+  bool back = false, bounce = false;        ///< from the end to the start; there and back again
+  int rounds = 0;                           ///< of what loops, then it stays at the end. 0 for on and on
+  double mix = -1;                          ///< how long it takes to go over to another state, or as made
+  bool plain() const { return to <= from && !back && !bounce && rounds == 0; }
+};
+
 class Instance {
  public:
   explicit Instance(std::shared_ptr<const Doc> doc);
@@ -58,6 +67,11 @@ class Instance {
   bool recolor(const std::string& name, const Color& color);
   /// Looks at a pointer dx, dy from the middle of a picture w wide
   void lookAt(double dx, double dy, double w, double far);
+  /// How long one round of the first layer's state is, and the moment of it that is seen now
+  double lap() const;
+  double moment() const;
+  /// From here on as if it had just come to that moment
+  void moveTo(double ms);
   void drag(int part, double x, double y) { drag_ = {part, x, y}; }
   void drop() { drag_.part = -1; }
   enum class Wants : uint8_t { tap, grab, any };
@@ -72,7 +86,7 @@ class Instance {
   std::vector<Paint> cols;
   std::vector<double> inp, raw; double now[4] = {0, 0, 0, 0};
   std::vector<Event> events;
-  Pointer ptr;
+  Pointer ptr; Play how;
   double t = 0, blink = 0; int64_t seed = 1;
   bool dragging() const { return drag_.part >= 0; }
   /// how much of what a part is turning into shows
@@ -91,6 +105,8 @@ class Instance {
   const double* p(int i) const { return P.data() + at[static_cast<size_t>(i)]; }
   bool put(size_t i, double v, bool now);
   bool holds(const Test* tests, size_t n, double since, bool done) const;
+  void part(double& from, double& to) const;
+  double clock(size_t layer) const;
   void values(const State& s, double t, std::vector<double>& out);
   void enter(size_t layer, int to, const Mix* mix, const double* ms = nullptr);
   void inputs(double dt);
@@ -105,6 +121,8 @@ class Instance {
 };
 
 double ease(const Ease& e, double t);
+/// Its clips go round, or it has none and stays as it is
+bool loops(const Doc& d, const State& s);
 /// A hose with flesh on it, in 2N + 4 pieces
 void limb(const double* c, double a, double b, int n, Outline& out);
 

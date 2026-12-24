@@ -3,7 +3,7 @@ import { Image, type ViewProps } from 'react-native';
 import { Controller, others, setupOf, type BloobyProps as SharedProps, type BloobyRef } from './api';
 import NativeView, { Commands } from './BloobyViewNativeComponent';
 
-export type { BloobyError, BloobyInfo, BloobyRef, InputValue, Pointer } from './api';
+export type { BloobyError, BloobyInfo, BloobyRef, InputValue, Pointer, Progress } from './api';
 
 /** `require('./buddy.blooby')`, or where to get one */
 export type BloobySource = number | { uri: string };

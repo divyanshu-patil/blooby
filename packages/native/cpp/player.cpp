@@ -10,8 +10,6 @@ namespace {
 
 std::string text(double v) { char b[32]; std::snprintf(b, sizeof b, "%.12g", v); return b; }
 double number(const std::string& s) { char* end = nullptr; const double v = std::strtod(s.c_str(), &end); return end == s.c_str() ? 0 : v; }
-/// its clips go round, or it has none and stays as it is
-bool loops(const Doc& d, const State& s) { return std::all_of(s.clips.begin(), s.clips.end(), [&](int c) { return d.clips[static_cast<size_t>(c)].loop; }); }
 
 }  // namespace
 
@@ -39,7 +37,7 @@ void Player::begin(const std::string& state) {
   it_.cols = cols; it_.ptr = ptr;
   for (const Ask& a : asks_) if (a.op == "number" || a.op == "text" || a.op == "point") apply(a, true);
   it_.tick(0);
-  held_ = {}; ended_ = false; last_ = -1; dirty_ = true;
+  held_ = {}; ended_ = again_ = false; rounds_ = 0; in_ = it_.layers.empty() ? 0 : it_.layers[0].s; last_ = -1; dirty_ = true;
 }
 
 void Player::setup(const std::vector<Ask>& asks) {
@@ -47,28 +45,43 @@ void Player::setup(const std::vector<Ask>& asks) {
   asks_ = asks;
   if (!begun_) {
     begun_ = true;
-    for (const Ask& a : asks_) if (a.op == "state") first_ = a.text; else if (a.op != "number" && a.op != "text" && a.op != "point") apply(a, true);
+    for (const Ask& a : asks_) if (a.op == "state") first_ = a.text; else if (a.op != "number" && a.op != "text" && a.op != "point" && a.op != "progress") apply(a, true);
     begin(first_);
+    for (const Ask& a : asks_) if (a.op == "progress") apply(a, true);
     if (still()) poke();
     collect();
     return;
   }
+  for (const Ask& a : was) if (std::none_of(asks_.begin(), asks_.end(), [&](const Ask& b) { return a.op == b.op && a.name == b.name; })) unsay(a);
   for (const Ask& a : asks_) if (std::find(was.begin(), was.end(), a) == was.end()) call(a);
+}
+
+/// Nobody says this any more. What it was told and the state it is in stay: those are its own by now
+void Player::unsay(const Ask& a) {
+  if (a.op == "number" || a.op == "text" || a.op == "point" || a.op == "state") return;
+  if (a.op == "color" || a.op == "pointer") { call({a.op, a.name, "own"}); return; }
+  if (a.op == "playing" || a.op == "progress") { const auto p = std::find_if(asks_.begin(), asks_.end(), [](const Ask& b) { return b.op == "playing"; }); call({"playing", "", "", p == asks_.end() ? 1 : p->x}); return; }
+  call({a.op, a.name, "", a.op == "speed" ? 1.0 : a.op == "loop" || a.op == "mix" ? -1.0 : 0.0});
 }
 
 bool Player::call(const Ask& a) { const bool ok = apply(a, false); collect(); return ok; }
 
 bool Player::apply(const Ask& a, bool first) {
   const auto done = [&](bool ok) { if (!first) turn(); return ok; };
+  // a number JavaScript made of nothing is no number
+  if (!std::isfinite(a.x) || !std::isfinite(a.y)) return false;
   // what is asked for by name has to be there
   if (a.op == "number") return done(it_.set(a.name, a.x, first));
   if (a.op == "text") return done(it_.set(a.name, a.text, first));
   if (a.op == "point") return done(it_.point(a.name, a.x, a.y, first));
   if (a.op == "go") return done(it_.go(a.text, a.x >= 0 ? &a.x : nullptr));
   if (a.op == "state") { first_ = a.text; return a.text.empty() || a.text == state() || done(it_.go(a.text)); }
+  if (a.op == "color" && a.text == "own") { for (const auto& [n, i] : d_->names) if (n == a.name) it_.cols[static_cast<size_t>(i)] = d_->cols[static_cast<size_t>(i)]; it_.tick(0); dirty_ = true; return true; }
   if (a.op == "color") { Color c; const bool ok = readColor(a.text, c) && it_.recolor(a.name, c); if (ok && !first) { it_.tick(0); dirty_ = true; } return ok; }
   if (a.op == "pointer") {
     Pointer& p = it_.ptr;
+    const Pointer& own = d_->ptr;
+    if (a.text == "own") return apply({a.op, a.name, "", a.name == "follow" ? own.follow : a.name == "touch" ? own.touch : a.name == "sensitivity" ? own.sensitivity : a.name == "amount" ? own.amount : a.name == "smooth" ? own.smooth : own.near}, first);
     if (a.name == "follow") { p.follow = a.x != 0; if (!p.follow) it_.point("look", 0, 0); }
     else if (a.name == "touch") { p.touch = a.x != 0; if (!p.touch) it_.drop(); }
     else if (a.name == "sensitivity" && a.x > 0) p.sensitivity = a.x; else if (a.name == "amount") p.amount = a.x; else if (a.name == "smooth") p.smooth = a.x; else if (a.name == "near") p.near = a.x;
@@ -76,18 +89,23 @@ bool Player::apply(const Ask& a, bool first) {
     if (!first) poke();
     return true;
   }
+  if (a.op == "play" && a.y != 0) { if (!segment(a)) return false; begin(a.text.empty() ? state() : a.text); play(true, "play", first); return true; }
   if (a.op == "play" || a.op == "pause" || a.op == "playing") {
-    playing_ = a.op == "play" || (a.op == "playing" && a.x != 0);
-    if (a.op == "play" && ended_) begin(state());   // it had come to its end: once more
-    last_ = -1;
-    if (!first) poke();
+    const bool now = a.op == "play" || (a.op == "playing" && a.x != 0);
+    if (a.op == "play" && ended_) { begin(state()); playing_ = false; }   // it had come to its end: once more
+    play(now, now ? "play" : "pause", first);
     return true;
   }
-  if (a.op == "stop") { playing_ = false; begin(first_); return true; }
+  if (a.op == "stop") { play(false, "stop", first); begin(first_); return true; }
+  if (a.op == "segment") { if (!segment(a)) return false; if (!first) begin(state()); return true; }
+  if (a.op == "mode") { way(speed_, a.text.starts_with("reverse")); const double at = it_.moment(); it_.how.bounce = a.text.ends_with("bounce"); it_.moveTo(at); return a.text.empty() || a.text == "forward" || a.text == "reverse" || a.text == "bounce" || a.text == "reverse-bounce"; }
+  if (a.op == "mix") { it_.how.mix = a.x; return true; }
+  if (a.op == "tell") { progress_ = a.x != 0; return a.name == "progress"; }
   if (a.op == "seek") { seek(a.x, a.text); return true; }
   if (a.op == "progress") { const std::string s = a.text.empty() ? state() : a.text; seek(unit(a.x) * lengthOf(s), s); return true; }
-  if (a.op == "speed") { speed_ = std::max(0.0, a.x); return true; }
-  if (a.op == "loop") { loop_ = static_cast<int>(a.x); return true; }
+  if (a.op == "speed") { way(a.x, back_); return true; }
+  // more of them than it was told before, and it goes on from where it stands
+  if (a.op == "loop") { loop_ = static_cast<int>(std::clamp(a.x, -1.0, 1e6)); it_.how.rounds = std::max(0, loop_); if (ends(in_) && loop_ >= 0) ended_ = false; return true; }
   if (a.op == "fps") { fps_ = std::max(0.0, a.x); return true; }
   if (a.op == "fit") { fit_ = a.text == "cover" ? Fit::cover : a.text == "fill" ? Fit::fill : Fit::contain; redraw(); return true; }
   if (a.op == "overflow") { hides_ = a.text == "hidden"; redraw(); return true; }
@@ -103,11 +121,43 @@ double Player::lengthOf(const std::string& name) const {
 
 /// In the same steps as the web player, so the same moment is the same picture on both
 void Player::seek(double ms, const std::string& state) {
-  playing_ = false;
-  begin(state.empty() ? first_ : state);
-  ms = std::min(ms, 600000.0);
+  play(false, "pause", !begun_);
+  // forwards from its start whichever way it plays: a moment is one picture, however it was come to
+  const Play how = std::exchange(it_.how, {});
+  begin(state.empty() ? this->state() : state);
+  ms = std::clamp(ms, 0.0, 600000.0);
   for (double t = 0; t < ms - 1e-6;) { const double step = std::min(1000.0 / 60, ms - t); it_.tick(step); t += step; }
+  it_.how = how;
+  if (!how.plain() && !it_.layers.empty() && it_.layers[0].s == in_) it_.moveTo(ms);
   it_.events.clear(); it_.tick(0);
+}
+
+void Player::play(bool now, const char* told, bool first) {
+  if (now != playing_ && !first) tell(told, state(), "");
+  playing_ = now; last_ = -1;
+  if (!first) poke();
+}
+
+/// Only this much of a state, in ms of it
+bool Player::segment(const Ask& a) {
+  int in = -1;
+  if (!a.text.empty() && !d_->layers.empty()) { const auto& all = d_->layers[0].states; in = static_cast<int>(std::find_if(all.begin(), all.end(), [&](const State& s) { return s.name == a.text; }) - all.begin()); if (in == static_cast<int>(all.size())) return false; }
+  it_.how.in = in; it_.how.from = a.x; it_.how.to = a.y < 0 ? 1e9 : a.y;
+  return a.y < 0 || a.y > a.x || (a.x == 0 && a.y == 0);
+}
+
+/// Turned round it goes on from where it is
+void Player::way(double speed, bool back) {
+  const double at = it_.moment();
+  speed_ = speed; back_ = back;
+  if (const bool now = back != (speed < 0); now != it_.how.back) { it_.how.back = now; it_.moveTo(at); ended_ = false; }
+}
+
+/// Whether a state comes to an end by itself, the way it is played
+bool Player::ends(int s) const {
+  if (d_->layers.empty()) return false;
+  const State& q = d_->layers[0].states[static_cast<size_t>(s)];
+  return !q.clips.empty() && q.ms > 0 && (loops(*d_, q) ? loop_ > 0 : loop_ != 0);
 }
 
 void Player::setStill(bool less) { if (system_ == less) return; system_ = less; last_ = -1; poke(); collect(); }
@@ -123,20 +173,20 @@ void Player::step(double dt) {
   if (!s || s->clips.empty() || s->ms <= 0) { it_.tick(dt); return; }
   auto& l = it_.layers[0];
   const bool round = loops(*d_, *s);
-  const double since = it_.t - l.at;
-  // it stays at the end of its round, and goes on breathing, blinking and looking about
-  const bool last = loop_ == 0 && round && since + dt >= s->ms;
-  if (last) l.at = it_.t + dt - s->ms;
+  const double lap = it_.lap(), since = it_.t - l.at, all = round && loop_ > 0 ? lap * loop_ : 0;
+  // it stays at the end of the last round, and goes on breathing, blinking and looking about
+  const bool last = all > 0 && since + dt >= all;
+  if (last) l.at = it_.t + dt - all;
   const double at = l.at;
   it_.tick(dt);
   const double far = it_.t - at;
-  if (last) { if (!ended_) tell("complete", s->name, ""); ended_ = true; }
-  else if (round) { if (l.at == at && std::floor(far / s->ms) > std::floor(since / s->ms)) tell("loop", s->name, text(std::floor(far / s->ms))); }
-  else if (since < s->ms && far >= s->ms) {
-    tell("complete", s->name, "");
-    if (l.at != at) return;   // it went on to something else by itself
-    if (loop_ == 1) it_.go(s->name); else ended_ = true;
-  }
+  const bool here = l.at == at;   // and did not go on to something else by itself
+  if (round && !last) { if (here && std::floor(far / lap) > std::floor(since / lap)) tell("loop", s->name, text(std::floor(far / lap))); return; }
+  if (ended_ || (!last && far < lap)) return;
+  // what goes through once is mixed over to its own start: it does not jump there
+  if (!round && here && (loop_ == 0 || rounds_ + 1 < loop_)) { tell("loop", s->name, text(++rounds_)); again_ = true; it_.go(s->name); return; }
+  ended_ = true;
+  tell("complete", s->name, "");
 }
 
 bool Player::frame(double ms) {
@@ -145,9 +195,10 @@ bool Player::frame(double ms) {
     // a little early is on time: screens do not tick evenly
     if (fps_ > 0 && last_ >= 0 && gone < 1000 / fps_ - 2) return false;
     last_ = ms;
-    step(std::min(50.0, std::max(0.0, gone)) * speed_);
+    step(std::min(50.0, std::max(0.0, gone)) * std::fabs(speed_));
     dirty_ = true;
     collect();
+    if (const double ms = it_.layers.empty() ? 0 : d_->layers[0].states[static_cast<size_t>(in_)].ms; progress_ && ms > 0) { const double at = std::round(it_.moment() * 1000) / 1000; tell("progress", state(), text(at) + '\x1f' + text(at / ms)); }
   }
   return refresh();
 }
@@ -207,10 +258,16 @@ void Player::collect() {
   for (const Event& e : it_.events) {
     const Layer& l = d_->layers[static_cast<size_t>(e.layer)];
     const State& s = l.states[static_cast<size_t>(e.state_)];
-    if (e.kind == Event::state && e.layer == 0) ended_ = false;
+    if (e.kind == Event::state && e.layer == 0) {
+      if (std::exchange(again_, false)) continue;   // the same one, once more
+      // with less motion there is no way there to be stopped on
+      if (!ended_ && ends(in_)) tell(still() ? "complete" : "cancel", d_->layers[0].states[static_cast<size_t>(in_)].name, "");
+      in_ = e.state_; ended_ = false; rounds_ = 0;
+    }
     if (e.kind == Event::state) tell("state", s.name, l.name); else tell("event", s.emit, "");
   }
   it_.events.clear();
+  if (begun_ && playing_ && still() && !ended_ && ends(in_)) { ended_ = true; tell("complete", state(), ""); }
 }
 
 void Player::drain(const Told& told) {

@@ -13,13 +13,19 @@
 /// `call(op, name, text, x, y)` is the one door for everything an app can ask, and `setup` is the same asks as lines, for props:
 ///
 ///   play · pause · stop                          stop goes back to how it began and stays there
+///   play      text=state x=ms y=ms               only from there to there, from its start; y=-1 is its end
 ///   seek      text=state x=ms                    exactly that moment, always the same picture
 ///   progress  text=state x=0..1                  the same, as a part of how long the state is
 ///   go        text=state x=ms or -1              mixes over to it: as it was made, or in that many ms
 ///   number    name x · text name text · point name x y       inputs: numbers, booleans and triggers (1), choices, pairs
 ///   color     name text=#rrggbb                  another colour for a name in its palette
 ///   pointer   name=follow|touch|sensitivity|amount|smooth|near x
-///   playing x · speed x · loop x=-1 as made, 0 once, 1 on and on · fps x=most, 0 for all there are
+///   playing x · fps x=most, 0 for all there are
+///   speed x                                      1 as made, less than nothing goes backwards
+///   loop x=-1 as made, 0 on and on, or how many times
+///   mode text=forward|reverse|bounce|reverse-bounce · segment text=state or any x=ms y=ms, 0 0 for all of it
+///   mix x=ms                                     how long it takes to go over to another state, -1 as made
+///   tell name=progress x                         whether it says where it is on every frame
 ///   overflow text=visible|hidden                 whether what goes past its box is seen
 ///   fit text=contain|cover|fill · background text=#rrggbb, none or nothing for its own · motion text=system|always|never
 ///   state     text                               as a line: where it begins, and mixes over to when it changes
@@ -33,7 +39,7 @@ class Player {
  public:
   explicit Player(std::shared_ptr<const Doc> doc);
 
-  /// The declared side: only what is new since the last time is done
+  /// The declared side: only what is new since the last time is done, and what is no longer said is as it was made again
   void setup(const std::vector<Ask>& asks);
   /// False when there is no such state, input, colour or op
   bool call(const Ask& a);
@@ -66,7 +72,8 @@ class Player {
   void move(double x, double y);
   void up();
 
-  /// type, name, detail: "state" its name and layer · "event" its name · "tap" the part · "loop" and "complete" the state
+  /// type, name, detail: "state" its name and layer · "event" its name · "tap" the part · "loop" the state and how many times ·
+  /// "complete" and "cancel" a state that came to its end, or was left before · "play" "pause" "stop" · "progress" the state, ms and 0 to 1
   using Told = std::function<void(const char* type, const std::string& name, const std::string& detail)>;
   void drain(const Told& told);
   /// For "load": name, w, h, then states with ms and whether they loop, inputs and colours, to be read by src/api.ts
@@ -81,7 +88,8 @@ class Player {
   std::vector<Ask> asks_; bool begun_ = false;
   std::string first_;
   double w_ = 0, h_ = 0, last_ = -1, speed_ = 1, fps_ = 0;
-  int loop_ = -1; bool playing_ = true, dirty_ = true, force_ = true, over_ = false, system_ = false, ended_ = false, hides_ = false;
+  int loop_ = -1, rounds_ = 0, in_ = 0;   ///< how often it is to go round, how often it has, and the state the first layer is in
+  bool playing_ = true, dirty_ = true, force_ = true, over_ = false, system_ = false, ended_ = false, hides_ = false, back_ = false, again_ = false, progress_ = false;
   enum class Fit : uint8_t { contain, cover, fill } fit_ = Fit::contain;
   enum class Motion : uint8_t { system, always, never } motion_ = Motion::system;
   bool ownBg_ = true, hasBg_ = false; Color bg_;
@@ -90,6 +98,11 @@ class Player {
 
   bool still() const { return motion_ == Motion::never || (motion_ == Motion::system && system_); }
   bool apply(const Ask& a, bool first);
+  void unsay(const Ask& a);
+  bool segment(const Ask& a);
+  void way(double speed, bool back);
+  void play(bool now, const char* told, bool first);
+  bool ends(int state) const;
   void begin(const std::string& state);
   void seek(double ms, const std::string& state);
   double lengthOf(const std::string& state) const;

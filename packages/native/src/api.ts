@@ -42,10 +42,20 @@ export interface BloobyProps {
   colors?: Readonly<Record<string, string>>;
   /** false holds it still where it is. */
   playing?: boolean;
-  /** 1 as made. */
+  /** false waits for `play()`. After that it is the ref's to say. */
+  autoPlay?: boolean;
+  /** 1 as made, 2 twice as fast, -1 backwards. Springs, blinking and looking about go on forwards. */
   speed?: number;
-  /** true plays a state that ends again and again, false goes once round one that loops. Without it each does as it was made. */
-  loop?: boolean;
+  /** true goes round and round, false goes through once, a number that many times. Without it each state does as it was made. */
+  loop?: boolean | number;
+  /** `bounce` goes there and back again, which is one round. */
+  mode?: 'forward' | 'reverse' | 'bounce' | 'reverse-bounce';
+  /** Only from here to there, in ms. Of `state` if that is given, or of any state. */
+  segment?: readonly [from: number, to: number];
+  /** Exactly this far in its state, 0 to 1, and still: for a scroll or a slider. */
+  progress?: number;
+  /** How long it takes to go over from one state to the next, in ms. Without it each does as it was made. 0 does not mix. */
+  mix?: number;
   /** The most frames a second. Without it as many as the screen shows. */
   maxFps?: number;
   /** false takes no notice of a finger. */
@@ -68,27 +78,40 @@ export interface BloobyProps {
   onEvent?: (name: string) => void;
   /** A part that can be tapped was. */
   onTap?: (part: string) => void;
-  /** A state that loops has gone round this many times. */
+  /** A state has gone round this many times, and does so again. */
   onLoop?: (state: string, round: number) => void;
-  /** A state came to its end. */
+  /** A state came to its end: once, however many rounds it had. With less motion too, at once. */
   onComplete?: (state: string) => void;
+  /** It went over to another state before this one came to its end. */
+  onInterrupt?: (state: string) => void;
+  /** It moves again, or stands still, because somebody asked it to. */
+  onPlay?: () => void;
+  onPause?: () => void;
+  onStop?: () => void;
+  /** Where it is, on every frame it draws. The only thing that runs JavaScript while it plays, so leave it out unless you need it. */
+  onProgress?: (at: Progress) => void;
 }
+
+export interface Progress { state: string; ms: number; progress: number }
 
 export interface BloobyRef {
   /** The state it is in, as last told. */
   readonly state: string;
+  /** Whether it is to move, as last told. */
+  readonly playing: boolean;
   /** null until it is loaded. */
   readonly info: BloobyInfo | null;
   /** Tells it something. False when it has no such input, or it cannot be that. */
   set(name: string, value?: InputValue): boolean;
   /** Mixes over to a state, in `mix` ms or as it was made. */
   go(state: string, mix?: number): boolean;
-  play(): void;
+  /** Goes on, or begins again if it had come to its end. With `from` and `to` only that much of its state, in ms, from there. */
+  play(from?: number, to?: number): void;
   /** Stops where it is. */
   pause(): void;
   /** Back to how it began, and still. */
   stop(): void;
-  /** Exactly that moment of a state, and still: always the same picture. */
+  /** Exactly that moment of a state or of the one it is in, and still: always the same picture. */
   seek(ms: number, state?: string): boolean;
   /** The same, as a part of it from 0 to 1. */
   progress(at: number, state?: string): boolean;
@@ -98,7 +121,7 @@ export interface BloobyRef {
 }
 
 // one of each, so that a new prop cannot be left out
-const OURS: Record<keyof BloobyProps, true> = { state: true, inputs: true, colors: true, playing: true, speed: true, loop: true, maxFps: true, pointer: true, fit: true, overflow: true, background: true, motion: true, label: true, onLoad: true, onError: true, onState: true, onEvent: true, onTap: true, onLoop: true, onComplete: true };
+const OURS: Record<keyof BloobyProps, true> = { state: true, inputs: true, colors: true, playing: true, autoPlay: true, speed: true, loop: true, mode: true, segment: true, progress: true, mix: true, maxFps: true, pointer: true, fit: true, overflow: true, background: true, motion: true, label: true, onLoad: true, onError: true, onState: true, onEvent: true, onTap: true, onLoop: true, onComplete: true, onInterrupt: true, onPlay: true, onPause: true, onStop: true, onProgress: true };
 /** The props that are the view's own */
 export const others = <P extends BloobyProps>(p: P): Omit<P, keyof BloobyProps> => Object.fromEntries(Object.entries(p).filter(([k]) => !(k in OURS))) as Omit<P, keyof BloobyProps>;
 
@@ -122,12 +145,18 @@ export function setupOf(p: BloobyProps): string {
   if (p.background !== undefined) lines.push(ask('background', '', p.background));
   if (p.maxFps !== undefined) lines.push(ask('fps', '', '', p.maxFps));
   if (p.speed !== undefined) lines.push(ask('speed', '', '', p.speed));
-  if (p.loop !== undefined) lines.push(ask('loop', '', '', Number(p.loop)));
+  if (p.loop !== undefined) lines.push(ask('loop', '', '', p.loop === true || p.loop === Infinity ? 0 : Math.max(1, Math.floor(Number(p.loop)))));
+  if (p.mode) lines.push(ask('mode', '', p.mode));
+  if (p.segment) lines.push(ask('segment', '', p.state, p.segment[0], p.segment[1]));
+  if (p.mix !== undefined) lines.push(ask('mix', '', '', p.mix));
+  if (p.onProgress) lines.push(ask('tell', 'progress', '', 1));
   if (p.pointer !== undefined) lines.push(...pointer(p.pointer));
   for (const [k, v] of Object.entries(p.colors ?? {})) lines.push(ask('color', k, v));
   for (const [k, v] of Object.entries(p.inputs ?? {})) if (v !== undefined) lines.push(input(k, v));
   if (p.state) lines.push(ask('state', '', p.state));
-  if (p.playing !== undefined) lines.push(ask('playing', '', '', Number(p.playing)));
+  const plays = p.playing ?? p.autoPlay;
+  if (plays !== undefined) lines.push(ask('playing', '', '', Number(plays)));
+  if (p.progress !== undefined) lines.push(ask('progress', '', '', p.progress));
   // these two part the lines and what is in them, so they cannot be in a name
   return lines.map((l) => l.map((x) => String(x).replaceAll('\u001e', '').replaceAll('\u001f', '')).join('\u001f')).join('\u001e');
 }
@@ -147,6 +176,7 @@ export function readInfo(about: string): BloobyInfo {
 /** What a ref does, over one way to ask the view. What is asked before it is loaded waits until it is */
 export class Controller implements BloobyRef {
   state = '';
+  playing = true;
   info: BloobyInfo | null = null;
   private waiting: Ask[] = [];
   private readonly send: (...ask: Ask) => void;
@@ -161,7 +191,7 @@ export class Controller implements BloobyRef {
     return this.ask(...input(name, value));
   }
   go(state: string, mix = -1): boolean { return this.has(state) && this.ask(...ask('go', '', state, mix)); }
-  play(): void { this.ask(...ask('play')); }
+  play(from?: number, to = -1): void { this.ask(...(from === undefined ? ask('play') : ask('play', '', '', from, to))); }
   pause(): void { this.ask(...ask('pause')); }
   stop(): void { this.ask(...ask('stop')); }
   seek(ms: number, state = ''): boolean { return this.has(state) && this.ask(...ask('seek', '', state, ms)); }
@@ -176,6 +206,7 @@ export class Controller implements BloobyRef {
       case 'load': {
         this.info = readInfo(detail);
         this.state = to.state && this.has(to.state) ? to.state : this.info.states[0]?.name ?? '';
+        this.playing = to.progress === undefined && (to.playing ?? to.autoPlay ?? true);
         for (const a of this.waiting.splice(0)) this.send(...a);
         to.onLoad?.(this.info);
         break;
@@ -186,6 +217,11 @@ export class Controller implements BloobyRef {
       case 'tap': to.onTap?.(name); break;
       case 'loop': to.onLoop?.(name, Number(detail)); break;
       case 'complete': to.onComplete?.(name); break;
+      case 'cancel': to.onInterrupt?.(name); break;
+      case 'play': this.playing = true; to.onPlay?.(); break;
+      case 'pause': this.playing = false; to.onPause?.(); break;
+      case 'stop': this.playing = false; to.onStop?.(); break;
+      case 'progress': { const [ms, progress] = detail.split('\u001f').map(Number); to.onProgress?.({ state: name, ms, progress }); break; }
     }
   }
 }

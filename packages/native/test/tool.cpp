@@ -75,7 +75,7 @@ static int play(const char* path) {
     else if (op == "running") std::cout << (p.running() ? "true\n" : "false\n");
     else if (op == "about") { std::string s = p.about(); for (char& c : s) { if (c == '\x1f') c = '|'; if (c == '\x1e') c = ';'; } std::cout << "\"" << s << "\"\n"; }
     else if (op == "state") std::cout << "\"" << p.state() << "\"\n";
-    else if (op == "told") { std::string s; p.drain([&](const char* t, const std::string& name, const std::string& more) { s += (s.empty() ? "" : ",") + std::string("\"") + t + ":" + name + (more.empty() ? "" : ":" + more) + "\""; }); std::cout << "[" << s << "]\n"; }
+    else if (op == "told") { std::string s; p.drain([&](const char* t, const std::string& name, const std::string& more) { s += (s.empty() ? "" : ",") + std::string("\"") + t + ":" + name + (more.empty() ? "" : ":" + more) + "\""; }); std::replace(s.begin(), s.end(), '\x1f', '|'); std::cout << "[" << s << "]\n"; }
     else { std::cerr << "no such thing: " << op << "\n"; return 1; }
   }
   return 0;

@@ -37,12 +37,16 @@ describe('the api', () => {
   it('has a character that means what it says', () => expect(made.problems).toEqual([]));
 
   it('says the props so that the engine does them', () => {
-    const p: BloobyProps = { state: 'work', speed: 2, loop: false, maxFps: 30, fit: 'cover', overflow: 'hidden', motion: 'always', background: 'none', playing: true, colors: { skin: '#123456' }, inputs: { mood: 'glad', level: 7, busy: false, tilt: [0.5, -1] }, pointer: { follow: false, smooth: 0.2 } };
+    const p: BloobyProps = { state: 'work', speed: 2, loop: false, mode: 'bounce', segment: [100, 300], mix: 250, onProgress: () => {}, maxFps: 30, fit: 'cover', overflow: 'hidden', motion: 'always', background: 'none', playing: true, colors: { skin: '#123456' }, inputs: { mood: 'glad', level: 7, busy: false, tilt: [0.5, -1] }, pointer: { follow: false, smooth: 0.2 } };
     const each = plain(setupOf(p)).split(';');
-    expect(each.length).toBe(16);
+    expect(each.length).toBe(20);
     expect(ask('setup', ...each.map((l) => `call ${l}`))).toEqual(each.map(() => true));
     expect(ask(`setup ${each.join(';')}`, 'state')).toEqual(['work']);
     expect(setupOf({})).toBe('');
+    // round and round, once, or so many times
+    expect(([true, false, 3, 0, Infinity] as const).map((loop) => plain(setupOf({ loop })))).toEqual(['loop|||0|0', 'loop|||1|0', 'loop|||3|0', 'loop|||1|0', 'loop|||0|0']);
+    // `autoPlay` is how it begins, `playing` is what goes
+    expect([setupOf({ autoPlay: false }), setupOf({ autoPlay: false, playing: true }), setupOf({ state: 'jump', progress: 0.5 })].map(plain)).toEqual(['playing|||0|0', 'playing|||1|0', 'state||jump|0|0;progress|||0.5|0']);
     // nothing in a name can start a line of its own
     expect(setupOf({ colors: { 'a\u001eb': 'c\u001fd' } }).split('\u001e').length).toBe(1);
   });
@@ -65,19 +69,20 @@ describe('the api', () => {
     expect(sent).toEqual([['number', 'poke', '', 1, 0], ['go', '', 'jump', 300, 0]]);
     expect([c.set('nope', 1), c.set('mood', 'sad'), c.go('nowhere'), c.seek(10, 'nowhere'), c.color('hair', '#fff')]).toEqual([false, false, false, false, false]);
     expect(sent.length).toBe(2);
+    expect(c.playing).toBe(true);
     expect([c.set('mood', 'glad'), c.set('tilt', [1, 0]), c.go('work'), c.seek(100), c.progress(0.5, 'work'), c.color('skin', '#fff')].every(Boolean)).toBe(true);
-    c.play(); c.pause(); c.stop(); c.speed(2); c.pointer(false);
+    c.play(); c.play(50); c.play(50, 200); c.pause(); c.stop(); c.speed(2); c.pointer(false);
     // every one of them is something the engine knows
     expect(ask('setup', ...sent.map((a) => `call ${a.join('|')}`))).toEqual(sent.map(() => true));
   });
 
   it('passes on what it is told, to whoever listens', () => {
     const heard: unknown[] = [];
-    const c = new Controller(() => {}), to: BloobyProps = { onError: (e) => heard.push(e), onState: (...a) => heard.push(a), onEvent: (...a) => heard.push(a), onTap: (...a) => heard.push(a), onLoop: (...a) => heard.push(a), onComplete: (...a) => heard.push(a) };
+    const c = new Controller(() => {}), to: BloobyProps = { onError: (e) => heard.push(e), onState: (...a) => heard.push(a), onEvent: (...a) => heard.push(a), onTap: (...a) => heard.push(a), onLoop: (...a) => heard.push(a), onComplete: (...a) => heard.push(a), onInterrupt: (...a) => heard.push(a), onPlay: () => heard.push(c.playing), onPause: () => heard.push(c.playing), onStop: () => heard.push(c.playing), onProgress: (at) => heard.push(at) };
     c.told('load', 't', lines(ask('about')[0] as string), to);
     expect(c.state).toBe('idle');
-    for (const t of [['error', 'damaged', 'why'], ['state', 'work', 'main'], ['event', 'landed', ''], ['tap', 'body', ''], ['loop', 'work', '2'], ['complete', 'jump', '']]) c.told(t[0], t[1], t[2], to);
-    expect(heard).toEqual([{ code: 'damaged', message: 'why' }, ['work', 'main'], ['landed'], ['body'], ['work', 2], ['jump']]);
+    for (const t of [['error', 'damaged', 'why'], ['state', 'work', 'main'], ['event', 'landed', ''], ['tap', 'body', ''], ['loop', 'work', '2'], ['complete', 'jump', ''], ['cancel', 'jump', ''], ['pause', 'jump', ''], ['play', 'jump', ''], ['stop', 'jump', ''], ['progress', 'work', '100\u001f0.25']]) c.told(t[0], t[1], t[2], to);
+    expect(heard).toEqual([{ code: 'damaged', message: 'why' }, ['work', 'main'], ['landed'], ['body'], ['work', 2], ['jump'], ['jump'], false, true, false, { state: 'work', ms: 100, progress: 0.25 }]);
     expect(c.state).toBe('work');
     c.told('state', 'work', 'main', {});   // nobody listening is fine
   });

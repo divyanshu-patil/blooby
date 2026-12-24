@@ -222,6 +222,50 @@ bool Instance::holds(const Test* tests, size_t n, double since, bool done) const
   return true;
 }
 
+bool loops(const Doc& d, const State& s) { return std::all_of(s.clips.begin(), s.clips.end(), [&](int c) { return d.clips[u(c)].loop; }); }
+
+/// How much of its state the first layer plays: all of it, unless a part was asked for
+void Instance::part(double& from, double& to) const {
+  const LayerState& l = layers[0];
+  const double ms = d_->layers[0].states[u(l.s)].ms;
+  from = 0; to = ms;
+  if (how.to <= how.from || (how.in >= 0 && how.in != l.s) || how.from >= ms) return;
+  from = std::max(0.0, how.from); to = std::min(ms, how.to);
+}
+double Instance::lap() const { if (layers.empty()) return 0; double a, b; part(a, b); return (b - a) * (how.bounce ? 2 : 1); }
+
+/// The moment of its state a layer is read at. As made that is how long it has been in it, to the last digit
+double Instance::clock(size_t i) const {
+  const LayerState& l = layers[i];
+  const double far = t - l.at;
+  if (i || how.plain()) return far;
+  const State& s = d_->layers[0].states[u(l.s)];
+  if (s.ms <= 0) return far;
+  double a, b;
+  part(a, b);
+  const bool round = loops(*d_, s);
+  const double len = b - a, one = lap(), end = round ? one * how.rounds : one;
+  const bool over = end > 0 && far >= end;
+  // the end of a round is not the start of the next, which is what a clip that loops takes it for
+  const double least = round ? 1e-6 : 0;
+  if (a == 0 && b == s.ms && !how.back && !how.bounce) return over ? end - least : far;
+  double x = over ? one : std::fmod(far, one);
+  if (how.bounce && x > len) x = 2 * len - x;
+  return std::min(a + (how.back ? len - x : x), s.ms - least);
+}
+double Instance::moment() const {
+  if (layers.empty()) return 0;
+  const State& s = d_->layers[0].states[u(layers[0].s)];
+  return s.ms <= 0 ? 0 : loops(*d_, s) ? std::fmod(clock(0), s.ms) : std::min(clock(0), s.ms);
+}
+void Instance::moveTo(double ms) {
+  if (layers.empty()) return;
+  double a, b;
+  part(a, b);
+  const double x = std::clamp(ms, a, b) - a;
+  layers[0].at = t - (how.back ? b - a - x : x);
+}
+
 /// Everything one state says at a moment, as one number per channel
 void Instance::values(const State& state, double t, std::vector<double>& out) {
   const Doc& d = *d_;
@@ -253,9 +297,11 @@ void Instance::enter(size_t i, int to, const Mix* mix, const double* ms) {
   LayerState& l = layers[i];
   const State &s = d.layers[i].states[u(to)], &was = d.layers[i].states[u(l.s)];
   const Mix& m = mix ? *mix : s.mixed && !ms ? s.mix : plain;
-  const double over = ms ? *ms : m.ms;
+  // an app that says how long it takes means all of it
+  const bool asked = !ms && how.mix >= 0;
+  const double over = ms ? *ms : asked ? how.mix : m.ms;
   // some parts may take their own time over it
-  l.how = m.own.empty() ? nullptr : &m; l.wait = m.after; l.end = over + l.wait;
+  l.how = m.own.empty() || asked ? nullptr : &m; l.wait = asked ? 0 : m.after; l.end = over + l.wait;
   if (l.how) { l.own.assign(d.ch.size(), -1); for (size_t k = 0; k < m.own.size(); k++) { l.own[u(m.own[k].channel)] = static_cast<int>(k); l.end = std::max(l.end, m.own[k].ms + m.own[k].after); } }
   // what a clip carried off stays there while it fades: a z does not slide back down. Unless the next state plays it on
   values(s, 0, next_);
@@ -329,7 +375,7 @@ void Instance::machine(double dt) {
     const Layer& layer = d_->layers[i];
     const State& s = layer.states[u(l.s)];
     const double since = t - l.at;
-    const bool done = since >= s.ms;
+    const bool done = since >= (i || how.plain() ? s.ms : lap() * (loops(*d_, s) ? std::max(1, how.rounds) : 1));
     if (dt > 0) {
       bool moved = false;
       if (!l.hold) for (const Move& m : layer.moves) {
@@ -338,7 +384,7 @@ void Instance::machine(double dt) {
       }
       if (!moved && s.then >= 0 && (s.stay != 0 ? since >= s.stay : done)) enter(i, s.then, nullptr);
     }
-    values(layer.states[u(l.s)], t - l.at, now_);
+    values(layer.states[u(l.s)], clock(i), now_);
     if (l.mixing) {
       const double far = t - l.at;
       if (far >= l.end) l.mixing = false;

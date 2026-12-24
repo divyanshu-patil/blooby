@@ -3,7 +3,7 @@ import { registerView, viewPropsSetters, type SharedViewProps } from 'nitro-ui-r
 import { Controller, others, setupOf, type BloobyProps as SharedProps, type BloobyRef } from './api';
 import { BloobyNode } from './specs/BloobyNode.nitro';
 
-export type { BloobyError, BloobyInfo, BloobyRef, InputValue, Pointer } from './api';
+export type { BloobyError, BloobyInfo, BloobyRef, InputValue, Pointer, Progress } from './api';
 
 /** `import buddy from './buddy.blooby'` with the bundler plugin, or where to get one */
 export type BloobySource = { uri: string };
