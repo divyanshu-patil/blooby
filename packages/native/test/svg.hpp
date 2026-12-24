@@ -72,7 +72,9 @@ class Svg {
         if (line) {
           out_ += " fill=\"none\" stroke-linejoin=\"round\" stroke-width=\"" + n(f()) + "\"";
           static const char* caps[] = {"round", "butt", "square"};
-          out_ += std::string(" stroke-linecap=\"") + caps[cell()] + "\" stroke-dashoffset=\"" + n(f()) + "\"";
+          // one read a statement: in `a(cell()) + b(f())` a compiler may do the second first, and GCC on Linux does
+          out_ += std::string(" stroke-linecap=\"") + caps[cell()] + "\"";
+          out_ += " stroke-dashoffset=\"" + n(f()) + "\"";
           const int dashes = cell();
           if (dashes) { out_ += " stroke-dasharray=\""; for (int k = 0; k < dashes; k++) out_ += n(f()) + " "; out_ += "\""; }
         }
