@@ -339,7 +339,8 @@ export function tick(d, st, dt) {
       const a0 = (rot * Math.PI) / 180, c0 = Math.cos(a0), s0 = Math.sin(a0), vx = q.tip[0] * c0 - q.tip[1] * s0, vy = q.tip[0] * s0 + q.tip[1] * c0;
       const ux = M[0] * vx + M[2] * vy, uy = M[1] * vx + M[3] * vy, s = st.tip[i] || (st.tip[i] = [ex + ux, ey + uy, 0, 0, ex + ux, ey + uy]);
       follow(s, ex + ux, ey + uy, q.swing[0], q.swing[1], dt);
-      const hx = s[0] - ex, hy = s[1] - ey, max = q.swing[2] || 60, a = ((Math.atan2(ux * hy - uy * hx, ux * hx + uy * hy) * 180) / Math.PI) * (q.swing[3] || 1) * (M[0] * M[3] - M[1] * M[2] < 0 ? -1 : 1);
+      // left behind past its own joint it would turn over in one frame, so there it only comes straight
+      const hx = s[0] - ex, hy = s[1] - ey, max = q.swing[2] || 60, a = ((Math.atan2(ux * hy - uy * hx, Math.max(Math.abs(ux * hx + uy * hy), 0.1 * (ux * ux + uy * uy))) * 180) / Math.PI) * (q.swing[3] || 1) * (M[0] * M[3] - M[1] * M[2] < 0 ? -1 : 1);
       rot += max * Math.tanh(a / max);
     }
     const sq = Math.max(0.05, P[6]), sx = (q.s ? q.s[0] : 1) * P[3] * P[4] / Math.sqrt(sq), sy = (q.s ? q.s[1] : 1) * P[3] * P[5] * sq, r = (rot * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r);

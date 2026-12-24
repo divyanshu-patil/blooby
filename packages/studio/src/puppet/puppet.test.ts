@@ -464,6 +464,10 @@ describe('outline', () => {
 it('hears a jump between two states, and none in a quick move', () => {
   const two = (to: string) => parse(`puppet X 400x400\nball ellipse 80 fill=#f00 move=y,3,.4\npose far ball.x=120\nstate a\nstate b pose=far ${to}\ninput go trigger\non go in a -> b\non go in b -> a`).puppet;
   expect(review(two('mix=0')).join()).toContain('it jumps: ball by 120px in one frame (a to b');
+  // what swings is left behind past its own joint by a quick hop: it comes straight, it does not turn over
+  const hat = parse(CHARACTERS.find((c) => c.id === 'buddy')!.text.replace(/^( *)face group/m, '$1hat poly 60x84 at=6,-160 pivot=0,40 n=3 fill=#ffd23f swing=140,7,24\n$&')).puppet;
+  expect(hat.parts.some((x) => x.id === 'hat')).toBe(true);
+  expect(review(hat).join()).not.toContain('it jumps');
   expect(review(two('mix=90')).join()).not.toContain('jumps');
 });
 
