@@ -10,7 +10,7 @@ import './docs.css';
  * /docs/<id>.md for coding agents (vite.docs.ts). The films are recordings of real sessions: scripts/tutorials.
  */
 const TEXT = import.meta.glob<string>('./pages/*.md', { query: '?raw', import: 'default', eager: true });
-const STEPS = import.meta.glob<{ seconds: number; steps: { t: number; text: string }[] }>('./films/*.json', { import: 'default', eager: true });
+const STEPS = import.meta.glob<{ seconds: number; sound?: boolean; steps: { t: number; text: string }[] }>('./films/*.json', { import: 'default', eager: true });
 const textOf = (id: string) => TEXT[`./pages/${id}.md`], film = (name: string) => STEPS[`./films/${name}.json`];
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -22,7 +22,7 @@ function Film({ page }: { page: DocPage }) {
   const go = (t: number) => { const v = video.current!; v.currentTime = t; void v.play(); };
   return (
     <section className="doc-film" aria-label="Recording">
-      <video ref={video} controls muted playsInline preload="none" poster={`/docs/${page.film}.jpg`} src={`/docs/${page.film}.mp4`} aria-label={`${page.title}, a recording of ${it.seconds} seconds. The steps below say the same in words.`}
+      <video ref={video} data-wide={it.sound} controls muted={!it.sound} playsInline preload="none" poster={`/docs/${page.film}.jpg`} src={`/docs/${page.film}.mp4`} aria-label={`${page.title}, a recording of ${it.seconds} seconds. The steps below say the same in words.`}
         onTimeUpdate={(e) => setAt(it.steps.findLastIndex((s) => s.t <= e.currentTarget.currentTime + 0.05))} />
       <ol className="doc-steps">
         {it.steps.map((s, i) => (

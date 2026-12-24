@@ -155,7 +155,7 @@ Drawing and file exports are shared with the API in `packages/studio/src/engine/
 `packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
 `references/motion.md` there is what we know about animating a character; add to it when you learn something.
 The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
-The launch film, with its sound, is `scripts/launch-film/make.sh`; `film.ts` there is the picture at any second.
+The films with music are `scripts/launch-film/make.sh`: `film.ts` (the launch) and `rig.ts` (Stilt: IK and states, on the docs as `stilt`; its Studio screens are `takes.mjs`) are the picture at any second, `stage.ts` what both are made with, `sound.py` plays each one's score.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
 Every word an agent reads is paid for at each of its steps: AGENT_MAP → Token use, before adding to the skill, a help text or an answer.
 

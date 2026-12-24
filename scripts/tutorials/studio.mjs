@@ -2,8 +2,8 @@
 import { app } from './app.mjs';
 import { browser, film, sleep } from './chrome.mjs';
 
-export async function studio(name, { root, out, seed = {}, start, ...opts }, play) {
-  const a = await app(root), b = await browser({ width: 1440, height: 900 });
+export async function studio(name, { root, out, seed = {}, start, shoot = film, ...opts }, play) {
+  const a = await app(root), b = await browser({ width: 1440, height: 900, pointer: shoot === film });
   for (const [called, data] of Object.entries(seed)) a.seed(called, data);
   // somebody saving a file must not reload what is being filmed
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const W = WebSocket; window.WebSocket = function (u, p) { return /^vite/.test(p) ? { addEventListener() {}, send() {}, close() {} } : new W(u, p); }; }` });
@@ -11,7 +11,7 @@ export async function studio(name, { root, out, seed = {}, start, ...opts }, pla
     await b.goto(`${a.url}/privacy`); await b.ev(a.signIn);
     await b.goto(`${a.url}/projects`); await b.until(`!!document.querySelector('.first, .project-card, [data-tour="new-project"]')`); await sleep(900);
     await start?.(b);
-    await film(b, `${out}/${name}`, (f) => play({ a, b, ...f }), opts);
+    await shoot(b, `${out}/${name}`, (f) => play({ a, b, ...f }), opts);
     if (b.errors.length) throw new Error(`the page said:\n${b.errors.join('\n')}`);
   } catch (e) { await b.shot(`${out}/${name}-failed.png`); throw e; } finally { a.stop(); await b.close(); }
 }

@@ -20,6 +20,7 @@ export const DOCS: DocPage[] = [
   { id: 'tutorial-states', title: 'States, and into your app', about: 'What it does when, tried out and downloaded', group: 'Tutorials', film: 'states' },
   { id: 'tutorial-classic', title: 'Animate the round Blooby', about: 'A ready-made animation, changed on the timeline and exported', group: 'Tutorials', film: 'classic' },
   { id: 'tutorial-connect', title: 'Connect an AI app', about: 'Paste one link, approve it, ask', group: 'Tutorials', film: 'connect' },
+  { id: 'tutorial-stilt', title: 'Stilt: IK, states and layers', about: 'Two minutes, with sound: one thing turns, the rest follow', group: 'Tutorials', film: 'stilt' },
   { id: 'tutorial-volt-bones', title: '1. A skeleton for plates', about: 'Bones over a drawing, armour on bones, the other arm for nothing', group: 'Build the robot', film: 'volt-bones' },
   { id: 'tutorial-volt-reach', title: '2. Feet and hands', about: 'IK: feet that stay on the ground, hands on one battery', group: 'Build the robot', film: 'volt-reach' },
   { id: 'tutorial-volt-walk', title: '3. A walk', about: 'One foot, copied half a round later, and the weight of the body', group: 'Build the robot', film: 'volt-walk' },

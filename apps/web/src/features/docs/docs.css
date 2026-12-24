@@ -55,6 +55,7 @@
 
 .doc-film { margin: 0 0 28px; }
 .doc-film video { display: block; width: 100%; aspect-ratio: 1440 / 1012; border-radius: var(--r-xl); background: var(--stage); }
+.doc-film video[data-wide] { aspect-ratio: 16 / 9; }
 .docs article .doc-steps { margin: 18px 0 0; padding: 0; list-style: none; }
 .docs article .doc-steps li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; margin: 0; padding: 9px 12px; border-radius: var(--r-lg); }
 .doc-steps li[aria-current] { background: var(--surface-container); }

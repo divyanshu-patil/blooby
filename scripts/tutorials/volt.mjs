@@ -6,8 +6,8 @@ import { hands, open, studio } from './studio.mjs';
 
 const VOLT = readFileSync(join(import.meta.dirname, '../../packages/studio/src/puppet/characters/volt.bloobypuppet'), 'utf8');
 /** without the blocks and lines that start like this: a clip goes with its keys, a part with what is on it */
-const without = (text, ...starts) => { let deep = -1; return text.split('\n').filter((l) => { const d = l.search(/\S/); if (d < 0) return true; if (deep >= 0 && d > deep) return false; deep = starts.some((s) => l.trim().startsWith(s)) ? d : -1; return deep < 0; }).join('\n'); };
-const put = (text, from, to) => { if (!text.includes(from)) throw new Error(`Volt has no "${from}" any more`); return text.replace(from, to); };
+export const without = (text, ...starts) => { let deep = -1; return text.split('\n').filter((l) => { const d = l.search(/\S/); if (d < 0) return true; if (deep >= 0 && d > deep) return false; deep = starts.some((s) => l.trim().startsWith(s)) ? d : -1; return deep < 0; }).join('\n'); };
+export const put = (text, from, to) => { if (!text.includes(from)) throw new Error(`Volt has no "${from}" any more`); return text.replace(from, to); };
 // the stars are for the last film only: without them the list of layers fits
 const PLAIN = without(VOLT, 'sparks group', 'clip burst'), still = without(PLAIN, 'state ', 'on ', 'clip ', 'pose ');
 
@@ -26,9 +26,9 @@ export const seeds = {
   states: { Volt: { puppet: without(VOLT, 'state ', 'on ') } },
 };
 const make = (name, play) => (o) => studio(`volt-${name}`, { ...o, seed: seeds[name] }, play);
-const ofState = (name) => `js=[...document.querySelectorAll('.px-node-card')].find((x) => x.querySelector('b')?.textContent === '${name}')`, port = (name) => `${ofState(name)}.querySelector('.px-port')`, chip = (name) => `js=[...document.querySelectorAll('.px-side .px-chips button')].find((x) => x.textContent.trim() === '${name}')`;
+export const ofState = (name) => `js=[...document.querySelectorAll('.px-node-card')].find((x) => x.querySelector('b')?.textContent === '${name}')`, port = (name) => `${ofState(name)}.querySelector('.px-port')`, chip = (name) => `js=[...document.querySelectorAll('.px-side .px-chips button')].find((x) => x.textContent.trim() === '${name}')`;
 /** a new clip, so long, going round or not */
-const clip = async (b, name, ms, loop = true) => { const { number } = hands(b); await b.click('text=+ Clip', { after: 400 }); await b.type(name); await b.press('Enter', { after: 400 }); if (!(await b.ev(`!![...document.querySelectorAll('label.px-f')].find((l) => l.firstElementChild?.textContent === 'Length')`))) await b.click('text=Clip', { after: 400 }); await number('Length', ms); if (!loop) await b.click('[title^="Goes round and round"]', { after: 300 }); };
+export const clip = async (b, name, ms, loop = true) => { const { number } = hands(b); await b.click('text=+ Clip', { after: 400 }); await b.type(name); await b.press('Enter', { after: 400 }); if (!(await b.ev(`!![...document.querySelectorAll('label.px-f')].find((l) => l.firstElementChild?.textContent === 'Length')`))) await b.click('text=Clip', { after: 400 }); await number('Length', ms); if (!loop) await b.click('[title^="Goes round and round"]', { after: 300 }); };
 
 export const plays = {
   async bones({ b, step, skip, fast }) {

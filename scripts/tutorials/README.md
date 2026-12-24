@@ -18,6 +18,7 @@ Films land in `apps/web/public/docs/`, their steps in `apps/web/src/features/doc
 | `studio.mjs`, `app.mjs` | The Studio on this computer, with an empty practice account |
 | `cli` `agent` `draw` `animate` `rig` `weights` `states` `classic` `connect` | One tutorial each. `step('…')` is what the page says, with the second it was said, and it stays up long enough to be read |
 | `volt.mjs` | The robot in six pieces: `volt-bones` `volt-reach` `volt-walk` `volt-battery` `volt-toss` `volt-states` |
+| `stilt.mjs` | The stork on the bike, for the film in `scripts/launch-film/rig.ts`: `leg` `copy` `neck` `letgo` `states` `deliver`, recorded by `takes.mjs` there as pictures without a pointer or words. The film draws those itself |
 | `landing.mjs` | The Studio on the landing page, without words: `landing-studio-draw`… and the close-ups, into `apps/web/public/landing/` |
 
 Name things and type numbers inside `fast(() => …)`: it plays three times as fast and says so. What is Blooby's own idea stays at the speed of a person.

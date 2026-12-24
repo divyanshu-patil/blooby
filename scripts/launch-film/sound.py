@@ -1,9 +1,12 @@
-"""The film's sound: music at 120 to the minute, and an effect at every moment film.ts names. Nothing is sampled.
-   sound.py cues.json out.wav"""
+"""A film's sound: music at 120 to the minute, and an effect at every moment the film names. Nothing is sampled.
+   sound.py cues.json out.wav
+   The film's score is a letter for each bar of two seconds: c calm · g groove · s still · b build, into the drop ·
+   f full · h full with half the drums · o out: the second of these is the last chord, which rings to the end"""
 import json, sys, wave
 import numpy as np
 
-SR, END = 48000, 66.5
+film = json.load(open(sys.argv[1])); SCORE = film['score']
+SR, END = 48000, film['end'] + .5
 N = int(SR * END)
 rng = np.random.default_rng(4)
 T = lambda s: np.arange(int(SR * s)) / SR
@@ -83,21 +86,22 @@ def drum(at, x, gain=1, pan=0, send=0, where='dry'): put(where, x, at, gain, pan
 def thump(at, gain=1): beats.append(at); drum(at, kick(), gain)
 
 
-for bar in range(33):
+final = SCORE.index('o') + 1; drops = [i for i in range(1, len(SCORE)) if SCORE[i - 1] == 'b' and SCORE[i] in 'fh']
+for bar, mode in enumerate(SCORE):
     at, (root, notes) = bar * BAR, chord(bar)
-    calm, groove, still, build, full, out = bar < 2, 2 <= bar < 10 or 13 <= bar < 17, 10 <= bar < 13, 17 <= bar < 20, 20 <= bar < 30, bar >= 30
+    calm, groove, still, build, full = (mode in m for m in ('c', 'g', 's', 'b', 'fh')); last = SCORE[bar + 1:bar + 2] != mode; near = next((d - bar for d in drops if d > bar), 9)
     # the riff
-    if bar < 31 and not (bar == 19):
+    if bar < final and not (build and near == 1):
         for i, (b, n) in enumerate(RIFF):
             if calm and (bar == 0 and i < 1 or i % 2): continue
-            if bar == 1 and b >= 3: continue
-            if build and bar == 18 and i % 2: continue
+            if calm and last and b >= 3: continue
+            if build and near == 2 and i % 2: continue
             up = 12 if (full or groove and bar % 4 == 3) and i % 3 == 2 else 0
             put('duck', pluck(notes[n] + 12 + up), at + b * B, (.34 if calm or still else .3 if groove else .36), -.35 + .7 * (i % 3) / 2, .35)
             if (groove or full) and i % 2 == 0: put('duck', pluck(notes[n] + up, .5), at + b * B + .375, .11, .5 - (i % 4) * .33, .5)
     # the bed under it
-    if not (bar == 19 or bar >= 32): put('duck', band(pad(notes[:4] if not full else notes, BAR + .55, 3.2 if calm or still else 5 if groove else 4 + 3 * (bar - 17) if build else 9), 230), at, .3 if calm else .34 if still else .24 if groove else .3, send=.3)
-    if groove or full or bar == 30:
+    if not (build and near == 1 or bar > final): put('duck', band(pad(notes[:4] if not full else notes, BAR + .55, 3.2 if calm or still else 5 if groove else 4 + 3 * (3 - near) if build else 9), 230), at, .3 if calm else .34 if still else .24 if groove else .3, send=.3)
+    if groove or full or bar == final - 1:
         for b, s, o in ((0, .42, 0), (.75, .2, 0), (1.5, .4, 0), (2.5, .2, 12), (3, .4, 0)) if groove else ((0, .24, 0), (.5, .22, 12), (1, .24, 0), (1.5, .22, 12), (2, .24, 0), (2.5, .22, 12), (3, .24, 0), (3.5, .22, 12)):
             put('duck', bass(root + o, s), at + b * B, .3 if groove else .33)
     if groove:
@@ -105,25 +109,27 @@ for bar in range(33):
         for b in (1, 3): drum(at + b * B, snap(), .62, .05, .35)
         for i in range(8): drum(at + (i + .5) * B / 2 * 1.0, shake(), 1.1 + .5 * (i % 2), .3)
     if full:
-        for b in range(2 if bar == 27 else 4): thump(at + b * B, .78); drum(at + (b + .5) * B, hat(True), .85, .15, .1)
+        for b in range(2 if mode == 'h' else 4): thump(at + b * B, .78); drum(at + (b + .5) * B, hat(True), .85, .15, .1)
         for b in (1, 3): drum(at + b * B, clap(), .8, 0, .35); drum(at + b * B, snap(), .4, .1, .2)
         for i in range(16): drum(at + i * B / 4, hat(), .55 + .35 * (i % 4 == 2), -.25)
         for b in (0, .75, 1.5, 2.5, 3.25): put('duck', stab([m + 12 for m in notes[:4]]), at + b * B, .3, send=.35)
         if bar % 2: put('duck', bell(notes[4] + 12), at + 3 * B, .3, .4, .6); put('duck', bell(notes[3] + 12), at + 3.5 * B, .26, -.4, .6)
-    if still and bar < 12: thump(at, .5)
+    if still and not last: thump(at, .5)
 
-# the build to the drop at 40: a roll that quickens, wind that climbs, then nothing for a breath
-t = 37.5
-while t < 39.62:
-    k = (t - 37.5) / 2.12
-    drum(t, clap(), .18 + .4 * k, .2 * np.sin(t * 9), .2); drum(t, tom(50 + 14 * k), .16 + .2 * k)
-    t += .25 if k < .35 else .125 if k < .75 else .0625
-put('dry', sweep(2.35, 300, 7000, .55, lambda x: x ** 2.2), 37.3, .95, 0, .3)
-put('dry', tone(hz(38), 2.3, 0, ((1, .5), (2, .3), (3, .18)), .4, lambda t: 2 ** (t / 2.3 * 2)) * np.linspace(0, 1, int(SR * 2.3)) ** 1.6, 37.32, .2, 0, .4)
+# the build to a drop: a roll that quickens, wind that climbs, then nothing for a breath
+for D in (d * BAR for d in drops):
+    t = D - 2.5
+    while t < D - .38:
+        k = (t - D + 2.5) / 2.12
+        drum(t, clap(), .18 + .4 * k, .2 * np.sin(t * 9), .2); drum(t, tom(50 + 14 * k), .16 + .2 * k)
+        t += .25 if k < .35 else .125 if k < .75 else .0625
+    put('dry', sweep(2.35, 300, 7000, .55, lambda x: x ** 2.2), D - 2.7, .95, 0, .3)
+    put('dry', tone(hz(38), 2.3, 0, ((1, .5), (2, .3), (3, .18)), .4, lambda t: 2 ** (t / 2.3 * 2)) * np.linspace(0, 1, int(SR * 2.3)) ** 1.6, D - 2.68, .2, 0, .4)
 # and the close: the chord, and a long tail
-for i, m in enumerate((62, 66, 69, 74, 78, 81)): put('duck', bell(m, 4), 62 + i * .035, .4, -.5 + i * .2, .7)
-put('duck', pad((50, 57, 62, 66, 69), 4.3, 5, .02, 3), 62, .5, send=.4); put('duck', bass(26, 2.8) * np.exp(-T(2.8) * 1.1), 62, .7); thump(62, .9)
-put('duck', bell(86, 2.2), 64.05, .22, .3, .8)
+Z = final * BAR
+for i, m in enumerate((62, 66, 69, 74, 78, 81)): put('duck', bell(m, 4), Z + i * .035, .4, -.5 + i * .2, .7)
+put('duck', pad((50, 57, 62, 66, 69), 4.3, 5, .02, 3), Z, .5, send=.4); put('duck', bass(26, 2.8) * np.exp(-T(2.8) * 1.1), Z, .7); thump(Z, .9)
+put('duck', bell(86, 2.2), Z + 2.05, .22, .3, .8)
 
 
 # --- the effects ----------------------------------------------------------------------------
@@ -161,7 +167,7 @@ FX = {   # what: (sound, how loud, how much of the room)
     'grow': (lambda: sweep(.5, 240, 5200, .6, lambda x: np.sin(np.pi * x ** .8) ** 1.5) * 1.6, .7, .25), 'shrink': (lambda: sweep(.5, 4600, 260, .55, lambda x: np.sin(np.pi * x ** .7) ** 1.5) * 1.5, .62, .25),
     'suck': (lambda: sweep(.45, 500, 6000, .5, lambda x: x ** 2) * 1.8, .7, .2), 'cheer': (lambda: ding((74, 78, 81, 86, 90, 93), .05, 1.6), .42, .6),
 }
-cues = json.load(open(sys.argv[1]))
+cues = film['cues']
 unknown = {c[1] for c in cues} - FX.keys()
 assert not unknown, f'no sound for {unknown}'
 for at, what, gain, pan in cues:
@@ -174,14 +180,15 @@ room = np.stack([band(rng.standard_normal(int(SR * 2.4)), 220, 6500) * np.exp(-T
 n = N + len(room); wet = np.stack([np.fft.irfft(np.fft.rfft(bus['wet'][:, c], n) * np.fft.rfft(room[:, c], n), n)[:N] for c in (0, 1)], 1) * .02
 duck = np.ones(N)
 for b in beats: i = int(b * SR); m = min(N - i, int(SR * .3)); duck[i:i + m] = np.minimum(duck[i:i + m], .38 + .62 * (np.arange(m) / (SR * .3)) ** 1.1)
-quiet = np.ones(N); i = int(39.64 * SR); quiet[i:int(39.985 * SR)] = .0; quiet[i - 1200:i] = np.linspace(1, 0, 1200)        # the breath before the drop
+quiet = np.ones(N)
+for D in (d * BAR for d in drops): i = int((D - .36) * SR); quiet[i:int((D - .015) * SR)] = .0; quiet[i - 1200:i] = np.linspace(1, 0, 1200)        # the breath before the drop
 mix = (bus['duck'] * duck[:, None] * .95 + wet + bus['dry']) * quiet[:, None]
 F = np.fft.rfft(mix, axis=0); f = np.maximum(np.fft.rfftfreq(N, 1 / SR), 1); s = lambda c, w: 1 / (1 + (c / f) ** (2 / w))
 F *= (s(32, .3) * (1 - .22 * s(110, .6) * (1 - s(420, .6))) * (1 + 1.1 * s(3200, .7)) / (1 + (f / 15500) ** 10))[:, None]          # no rumble, less mud, more air
 mix = np.fft.irfft(F, N, axis=0)
 mix *= 1.0 / np.percentile(np.abs(mix), 99.7); mix = np.tanh(mix); mix *= .74 / np.abs(mix).max()
-fade = int(SR * 1.2); end = int(66 * SR); mix[end - fade:end] *= np.linspace(1, 0, fade)[:, None] ** 1.5; mix = mix[:end]
+fade = int(SR * 1.2); end = int(film['end'] * SR); mix[end - fade:end] *= np.linspace(1, 0, fade)[:, None] ** 1.5; mix = mix[:end]
 with wave.open(sys.argv[2], 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
-rms = [20 * np.log10(np.sqrt(np.mean(mix[int(a * SR):int((a + 2) * SR)] ** 2)) + 1e-9) for a in range(0, 66, 2)]
+rms = [20 * np.log10(np.sqrt(np.mean(mix[int(a * SR):int((a + 2) * SR)] ** 2)) + 1e-9) for a in range(0, film['end'] - 1, 2)]
 print('loudness by bar:', ' '.join(f'{v:.0f}' for v in rms)); print('peak', np.abs(mix).max().round(3), 'cues', len(cues))
-assert np.isfinite(mix).all() and max(rms[20:23]) > max(rms[0:2]) + 3, 'the drop is not louder than the start'
+assert np.isfinite(mix).all() and all(max(rms[d:d + 3]) > max(rms[0:2]) + 3 for d in drops), 'a drop is not louder than the start'

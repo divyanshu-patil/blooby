@@ -44,8 +44,8 @@ export const RELEASES: Release[] = [
     items: [
       {
         id: 'docs', surface: 'dashboard',
-        title: 'Documentation, and fifteen filmed tutorials',
-        body: 'Docs and tutorials in the sidebar has everything on a page of its own: the command line, coding agents, MCP, the Studio with all its keys, and what goes in which file. The tutorials are recordings of Blooby being used, with every key that is pressed shown large. Six of them build Volt the robot, from his skeleton to the file you put in your app.',
+        title: 'Documentation, and sixteen filmed tutorials',
+        body: 'Docs and tutorials in the sidebar has everything on a page of its own: the command line, coding agents, MCP, the Studio with all its keys, and what goes in which file. The tutorials are recordings of Blooby being used, with every key that is pressed shown large. Six of them build Volt the robot, from his skeleton to the file you put in your app. And one has music: Stilt, a stork on a bike, shows IK, states and layers in two minutes. He is in Examples too.',
         tour: [step('/docs', 'Docs and tutorials', 'Start here explains which way in is yours: a terminal, a coding agent, or this browser.')],
       },
       {

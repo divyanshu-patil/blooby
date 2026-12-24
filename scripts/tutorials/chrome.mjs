@@ -46,7 +46,9 @@ export async function browser({ width = 1280, height = 800, pointer = true } = {
   /** what to point at: a selector, `text=Create project` for what it says, or `js=` and an expression for the rest */
   const find = (what) => (what.startsWith('js=') ? `(${what.slice(3)})` : what.startsWith('text=') ? `[...document.querySelectorAll('button,a,label,summary,[role=tab],[role=radio],[role=button],[role=option],li,h3,span,b')].filter(e=>e.getClientRects().length&&(e.textContent.trim()===${JSON.stringify(what.slice(5))}||e.getAttribute('aria-label')===${JSON.stringify(what.slice(5))}))[0]` : `document.querySelector(${JSON.stringify(what)})`);
   let at = [width * 0.6, height * 0.55];
-  const mouse = (type, more = {}) => send('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1, ...more });
+  /** where the pointer went and what it did, for whoever asks: [ms, x, y, down 1 · up 2 · went 0] */
+  const went = (what = 0) => b.trace?.push([Date.now(), at[0], at[1], what]);
+  const mouse = (type, more = {}) => (went(type === 'mousePressed' ? 1 : type === 'mouseReleased' ? 2 : 0), send('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1, ...more }));
   const show = (call) => (pointer ? ev(`window.__show?.${call}`).catch(() => {}) : null);
   const b = {
     send, ev, until, errors, sleep, on, width, height,
@@ -71,7 +73,7 @@ export async function browser({ width = 1280, height = 800, pointer = true } = {
       await b.move(from); const start = at, end = await b.place(to, o.dx, o.dy), got = new Promise((ok) => { on['Input.dragIntercepted'] = (e) => ok(e.data); });
       await send('Input.setInterceptDrags', { enabled: true }); await show('down(true)'); await mouse('mousePressed', { buttons: 1 }); await sleep(90);
       for (let i = 1; i < 4; i++) { at = [start[0] + i * 3, start[1] + i * 2]; await mouse('mouseMoved', { buttons: 1 }); }
-      const data = await got, over = (type) => send('Input.dispatchDragEvent', { type, x: at[0], y: at[1], data });
+      const data = await got, over = (type) => (went(), send('Input.dispatchDragEvent', { type, x: at[0], y: at[1], data }));
       await over('dragEnter');
       for (let i = 1, n = 38; i <= n; i++) { const k = i / n, e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; at = [start[0] + (end[0] - start[0]) * e, start[1] + (end[1] - start[1]) * e]; await Promise.all([over('dragOver'), show(`move(${at[0]},${at[1]})`), sleep(16)]); }
       await sleep(260); await over('drop'); await mouse('mouseReleased'); await show('down(false)'); await send('Input.setInterceptDrags', { enabled: false }); await sleep(o.after ?? 450);
