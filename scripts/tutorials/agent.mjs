@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { browser, film, sleep } from './chrome.mjs';
 import { claude, terminal } from './terminal.mjs';
 
-const ASK = 'Make a mascot for our mail app with Blooby: Pip, a small round owl with a letter tucked under one wing. Put him in the middle of the page in src/App.tsx. He watches the pointer, hops when you click him, and a button sends him to sleep.';
+const ASK = 'Make a mascot for our mail app with Blooby: Pip, a small round owl with a letter tucked under one wing. Put him in the middle of the page in src/App.tsx, and keep his files beside it. He watches the pointer, hops when you click him, and a button sends him to sleep.';
 const CHANGE = 'Lovely. Give him a red scarf, and make his eyes a little bigger.';
 
 export default async function ({ cwd, out, root }) {
