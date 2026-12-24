@@ -1334,7 +1334,6 @@ it('a stale project says so on the first call after the editor saved, whichever 
 it('the small corners of the server capabilities', async () => {
   const { conn, run } = await pipeline();
   const { workspace } = await import('./workspace.js');
-  const { Resvg } = await import('@resvg/resvg-js');
   const user = '3c000000-0000-4000-8000-00000000000a';
   const c = conn(user);
 
@@ -1375,10 +1374,11 @@ it('the small corners of the server capabilities', async () => {
   const bigSvg = await callToolParts(c, 'export_start', { format: 'svg' });
   expect(bigSvg.resources).toHaveLength(0);
   frameSvg.mockRestore();
-  const render = vi.spyOn(Resvg.prototype, 'render').mockReturnValueOnce({ asPng: () => Buffer.alloc(1_600_000) } as never);
+  // noise does not compress: a real picture too big to send inline
+  const noise = vi.spyOn(o.session, 'frameSvg').mockResolvedValueOnce('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720"><filter id="n" x="0" y="0" width="1" height="1"><feTurbulence baseFrequency="0.9"/></filter><rect width="720" height="720" filter="url(#n)"/></svg>');
   const bigPng = await callToolParts(c, 'export_start', { format: 'png' });
   expect(bigPng.resources).toHaveLength(0);
-  render.mockRestore();
+  noise.mockRestore();
   // artwork with nothing readable in it is named in the export note, not drawn as a stand-in
   await run(c, 'add_svg', { markup: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5">hi</text></svg>', name: 'unreadable' });
   const noted = await run(c, 'export_start', { format: 'lottie' });

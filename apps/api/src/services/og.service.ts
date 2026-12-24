@@ -1,5 +1,5 @@
 import {
-  compOf, defaultProject, migrateProject, sceneAt, sceneBounds, sceneToSvg,
+  compOf, defaultProject, fontData, frameSvg, loadFont, migrateProject, sceneAt, sceneBounds, sceneToSvg,
   type FrameWindow, type Project,
 } from '@blooby/studio/engine';
 import { BRAND_MARK_PNG } from './brandMark.js';
@@ -36,6 +36,25 @@ const escape = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)}
 const markAt = (x: number, y: number, size: number) =>
   `<image href="${BRAND_MARK_PNG}" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
 
+const FACE = { family: 'Inter', weight: 600, style: 'normal' as const };
+/** The face is fetched once per server. A card does not wait long for it: an unfurler has a clock of its own. */
+const faceReady = () => Promise.race([loadFont(FACE), new Promise((ok) => { setTimeout(ok, 3000).unref(); })]);
+
+/**
+ * Words as outlines. The server in the cloud has no fonts at all, so live text there is drawn as nothing: every card
+ * went out without a word on it. Live text is what is left when the face could not be had, or lacks a letter.
+ */
+function words(text: string, x: number, y: number, size: number, fill: string): string {
+  const f = fontData(FACE), letters = [...text];
+  if (!f || letters.some((c) => c.trim() && !f.outline(c))) return `<text x="${x}" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${size}" font-weight="600" fill="${fill}">${escape(text)}</text>`;
+  let at = x;
+  return `<g fill="${fill}">${letters.map((c, i) => {
+    const w = ((f.advance(c) + (i + 1 < letters.length ? f.kern(c, letters[i + 1]!) : 0)) / f.unitsPerEm) * size, d = f.outline(c);
+    at += w;
+    return d ? `<path transform="translate(${(at - w / 2).toFixed(2)} ${y}) scale(${size})" d="${d}"/>` : '';
+  }).join('')}</g>`;
+}
+
 /**
  * The card: words on the left, the mascot on the right.
  *
@@ -65,7 +84,6 @@ function card(inner: string, view: FrameWindow, title: string, caption: string):
     `<svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" viewBox="${view.x} ${view.y} ${view.width} ${view.height}">`,
   );
 
-  const font = 'Helvetica, Arial, sans-serif';
   // wrapped by hand: there is no text measurement in an SVG we never lay out, and a title
   // is short enough that breaking near the middle of a long one is the whole problem
   const lines = wrap(title, 22, 2);
@@ -75,9 +93,9 @@ function card(inner: string, view: FrameWindow, title: string, caption: string):
 <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="#fafafa"/>
 ${placed}
 ${markAt(pad, pad, 38)}
-<text x="${pad + 50}" y="${pad + 28}" font-family="${font}" font-size="26" font-weight="600" fill="#17171c">blooby</text>
-${lines.map((l, i) => `<text x="${pad}" y="${titleTop + i * 62}" font-family="${font}" font-size="54" font-weight="600" fill="#17171c">${escape(l)}</text>`).join('\n')}
-<text x="${pad}" y="${titleTop + lines.length * 62 + 6}" font-family="${font}" font-size="24" fill="#6b6b76">${escape(caption.slice(0, 60))}</text>
+${words('blooby', pad + 50, pad + 28, 26, '#17171c')}
+${lines.map((l, i) => words(l, pad, titleTop + i * 62, 54, '#17171c')).join('\n')}
+${words(caption.slice(0, 60), pad, titleTop + lines.length * 62 + 6, 24, '#6b6b76')}
 </svg>`;
 }
 
@@ -118,6 +136,11 @@ const BREATHING = 0.02;
  */
 function cropped(project: Project, atMs: number): { svg: string; view: FrameWindow } {
   const comp = compOf(project);
+  // a character fills its own canvas, and is not in the classic scene at all
+  if (project.puppet) {
+    const svg = frameSvg(project, atMs, null), [x, y, width, height] = /viewBox="([^"]+)"/.exec(svg)![1]!.split(' ').map(Number) as [number, number, number, number];
+    return { svg, view: { x, y, width, height } };
+  }
   const scene = sceneAt(project, atMs, comp);
   const b = sceneBounds(scene);
   const full: FrameWindow = { x: 0, y: 0, width: comp.width, height: comp.height };
@@ -147,10 +170,13 @@ export function readable(raw: unknown): Project | null {
   } catch { return null; }
 }
 
+let generic: Buffer | null = null;
+
 export const ogService = {
   /** One project's card. */
-  project(project: Project, name: string, caption: string): Buffer {
-    return png(ogService.projectSvg(project, name, caption), OG_WIDTH);
+  async project(project: Project, name: string, caption: string): Promise<Buffer> {
+    await faceReady();
+    return Buffer.from(await png(ogService.projectSvg(project, name, caption), OG_WIDTH));
   },
 
   /** The same card before it is rastered. Rendering a 1200px PNG is the expensive step and
@@ -165,8 +191,13 @@ export const ogService = {
    * a document that will not render. Built from the default mascot — the same character
    * someone meets when they make their first project.
    */
-  generic(title = 'blooby', caption = 'Design a mascot, animate it, export Lottie.'): Buffer {
+  async generic(): Promise<Buffer> {
+    if (generic) return generic;
+    await faceReady();
     const { svg, view } = cropped(defaultProject(), CARD_AT_MS);
-    return png(card(svg, view, title, caption), OG_WIDTH);
+    const drawn = Buffer.from(await png(card(svg, view, 'blooby', 'Design a mascot, animate it, export Lottie.'), OG_WIDTH));
+    // kept for good once its words are outlines; without the face the next one may do better
+    if (fontData(FACE)) generic = drawn;
+    return drawn;
   },
 };

@@ -46,16 +46,16 @@ ogRoutes.get('/projects/:id.png', validate(uuidParam('id'), 'params'), asyncHand
   // somebody else's unfurler, and a broken image is a worse answer than a plain card
   let image: Buffer | null = null;
   if (found?.project) {
-    try { image = ogService.project(found.project, found.row.name, 'Made with blooby'); }
+    try { image = await ogService.project(found.project, found.row.name, 'Made with blooby'); }
     catch (e) { console.warn(`[og] ${req.params.id} did not render: ${e instanceof Error ? e.message : String(e)}`); }
   }
-  res.type('image/png').set('Cache-Control', CACHE).send(image ?? ogService.generic());
+  res.type('image/png').set('Cache-Control', CACHE).send(image ?? await ogService.generic());
 }));
 
 /** The site's own card, for the landing page and anything without a project behind it. */
-ogRoutes.get('/card.png', (_req, res) => {
-  res.type('image/png').set('Cache-Control', CACHE).send(ogService.generic());
-});
+ogRoutes.get('/card.png', asyncHandler(async (_req, res) => {
+  res.type('image/png').set('Cache-Control', CACHE).send(await ogService.generic());
+}));
 
 const escape = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 

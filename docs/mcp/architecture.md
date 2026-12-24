@@ -68,6 +68,8 @@ The cloud project (S3 JSON + `projects.current_version`) is the shared truth.
 
 Shared across instances through `utils/sharedState.ts` (Redis when `REDIS_URL` is set): the open project per person, runs, jobs, proposals and the live feed. Without Redis it is this process's memory — right for one instance (Render, local), and the fallback when Redis is down. Still per instance: the cached `EditorSession`s (see above) and the per-account tool-call throttle in `server.ts`; the HTTP rate limit in front of `/mcp` is shared through Redis.
 
+Frames, sheets and PNG exports are drawn on resvg's own threads, so one agent rendering does not hold up everybody else's calls.
+
 ## Runtime
 
 The API imports studio TypeScript source, so it runs under `tsx` in development and on Render. `src/loaders/raw.mjs` answers Vite's `?raw` imports under Node (the registry reads the store's own source to list its actions). On Vercel, `scripts/bundle.mjs` bundles `src/serverless.ts` into one file with the `?raw` imports inlined.

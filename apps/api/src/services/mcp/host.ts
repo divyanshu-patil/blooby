@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { Resvg } from '@resvg/resvg-js';
+import { renderAsync } from '@resvg/resvg-js';
 import {
   activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, LIFE, presetData, presetTags,
-  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
+  registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, threadedRasterizer, type Capability, type JsonSchema, type Preset, type Project,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
 import { createReportDto } from '../../dtos/reports/index.js';
@@ -110,8 +110,8 @@ function asCapabilityError(e: unknown): never {
 // ---------------------------------------------------------------------------
 // rendering
 
-/** SVG → PNG, through the same rasteriser the command line uses (engine/output.ts). */
-export const png = (svg: string, width: number) => Buffer.from(rasterizer(Resvg)(svg, width));
+/** SVG → PNG, through the same rasteriser the command line uses (engine/output.ts), off the thread that answers requests. */
+export const png = threadedRasterizer(renderAsync);
 
 // ---------------------------------------------------------------------------
 // jobs

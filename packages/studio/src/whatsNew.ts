@@ -61,6 +61,11 @@ export const RELEASES: Release[] = [
         tour: [step('/examples', 'Examples', 'Buddy is the first one. Open him and he becomes a project of yours.')],
       },
       {
+        id: 'link-cards', surface: 'dashboard',
+        title: 'Links show the character',
+        body: 'Share a public project and the preview in a chat has its name on it, and the character itself if that is what it is.',
+      },
+      {
         id: 'character-outline', surface: 'editor',
         title: 'Ink a whole character at once',
         body: 'Under Paint, Outline inks a part and everything on it, thinner on the small ones, like a sticker. And eyes have an iris now: gems, under Ready-made parts, are big and shiny, and close in one curve.',

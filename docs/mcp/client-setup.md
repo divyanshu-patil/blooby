@@ -76,7 +76,7 @@ and then it asks in Blooby (editor → MCP tab, or the AI apps page), not in the
 
 ## Tool profiles
 
-- **Compact** (default, `/mcp`): ~50 everyday tools plus `invoke`, which runs *any* capability by id. Keeps context small — right for ChatGPT, Cursor and most chats.
+- **Compact** (default, `/mcp`): ~24 everyday tools, `invoke` among them: it runs *any* capability by id. Keeps context small — right for ChatGPT, Cursor and most chats.
 - **Full** (`/mcp?tools=full`): every capability as its own tool (~247). For clients with tool search, such as Claude Code.
 
 Nothing is out of reach in either: `capabilities_search` finds a capability, `capability_get` explains it, `invoke` runs it.

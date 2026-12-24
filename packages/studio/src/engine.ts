@@ -24,7 +24,7 @@ export { ANIMATION_CRAFT } from './copilot/craft';
 export { TOOL_DOCS } from './copilot/tools';
 export { catalogFromRows } from './core/catalog';
 export { compOf } from './core/comp';
-export { ensureFonts, missingFonts, setFontSource, downloadFont } from './core/fonts';
+export { ensureFonts, fontData, loadFont, missingFonts, setFontSource, downloadFont } from './core/fonts';
 export { unzip } from './export/zip';
 export { migrateProject, SCHEMA_VERSION } from './core/migrate';
 export { packProject, unpackPresets } from './core/presetRefs';

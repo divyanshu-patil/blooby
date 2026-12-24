@@ -149,7 +149,7 @@ The API runs studio source under `tsx`; `apps/api/src/loaders/raw.mjs` answers `
 
 Its README is the user's view. `commands.ts` is every command, `mcp.ts` the local MCP server, `studio.ts` files,
 PNG and fonts, `formats.ts` + `video.ts` exports, `preview.ts` the page that plays a file, `puppet.ts` the same for `.bloobypuppet`
-files, `report.ts` what an agent could not do (`POST /api/reports`, no account; the admin's Reports page). `account.ts` (OAuth, tokens)
+files, `against.ts` a drawing measured against a reference picture, `report.ts` what an agent could not do (`POST /api/reports`, no account; the admin's Reports page). `account.ts` (OAuth, tokens)
 and `sync.ts` (pull, push, cloud presets) are, with `report.ts`, the only files that talk to Blooby's server; everything else stays offline.
 Drawing and file exports are shared with the API in `packages/studio/src/engine/output.ts`. The skill is
 `packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
@@ -157,11 +157,17 @@ Drawing and file exports are shared with the API in `packages/studio/src/engine/
 The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
 The launch film, with its sound, is `scripts/launch-film/make.sh`; `film.ts` there is the picture at any second.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
+Every word an agent reads is paid for at each of its steps: AGENT_MAP → Token use, before adding to the skill, a help text or an answer.
 
 ### Landing page (`apps/web/src/features/landing/`)
 
 `Landing.tsx` is the page, `Cast.tsx` the characters on it: the Studio's own examples, alive (`LiveCharacter`), with what each can do in one table
 (`CAST`). A crowd is a list of places on a 1440×560 stage. Off screen and with reduced motion they rest by themselves.
+
+### Docs (`apps/web/src/features/docs/`)
+
+`/docs` on the site: one markdown file per page in `pages/`, listed in `pages.ts`. **A command, key, limit or screen that changes is changed there too**;
+`docs.test.tsx` fails on a link, command or film that is not there. The tutorial films are recorded by `scripts/tutorials/`.
 
 ### API
 
@@ -170,7 +176,7 @@ Standard layering, one file per resource at each level:
 DTOs in `dtos/`, cross-cutting concerns in `middlewares/`.
 
 **One round trip to the pooler is ~580ms**, so the count of serial hops IS the latency —
-see AGENT_MAP → Latency before adding one. `utils/ttlCache.ts` + `utils/invalidate.ts`
+see AGENT_MAP → Latency before adding one. Nothing slow runs on the main thread either: pictures are drawn on resvg's. `utils/ttlCache.ts` + `utils/invalidate.ts`
 (Redis pub/sub, optional) are how a read is answered without one.
 
 Analytics: `services/analytics.service.ts` derives everything it can from timestamps on

@@ -22,7 +22,8 @@ import type { Capability, JsonSchema } from './registry';
  */
 
 /** SVG → PNG at a width in px. */
-export type Raster = (svg: string, width: number) => Uint8Array<ArrayBuffer>;
+export type Raster<T = Uint8Array<ArrayBuffer>> = (svg: string, width: number) => T;
+type AnyRaster = Raster<Uint8Array<ArrayBuffer> | Promise<Uint8Array<ArrayBuffer>>>;
 
 interface ResvgLike {
   new (svg: string, options: Record<string, unknown>): { render(): { asPng(): Uint8Array } };
@@ -34,11 +35,14 @@ interface ResvgLike {
  * Reading the system's fonts costs seconds and only live text needs them: a layer whose
  * face is loaded is drawn as outlines (core/fonts.ts), so most frames have no <text> at all.
  */
-export const rasterizer = (Resvg: unknown): Raster => (svg, width) =>
-  new (Resvg as ResvgLike)(svg, {
-    fitTo: { mode: 'width', value: Math.round(Math.min(2400, Math.max(64, width))) },
-    font: { loadSystemFonts: svg.includes('<text') }, background: 'rgba(0,0,0,0)',
-  }).render().asPng() as Uint8Array<ArrayBuffer>;
+export const rasterizer = (Resvg: unknown): Raster => (svg, width) => new (Resvg as ResvgLike)(svg, drawing(svg, width)).render().asPng() as Uint8Array<ArrayBuffer>;
+/** The same from its `renderAsync`, on another thread: for a server, where everybody waits while one picture is drawn. */
+export const threadedRasterizer = (renderAsync: unknown): Raster<Promise<Uint8Array<ArrayBuffer>>> => async (svg, width) =>
+  (await (renderAsync as (svg: string, o: object) => Promise<{ asPng(): Uint8Array }>)(svg, drawing(svg, width))).asPng() as Uint8Array<ArrayBuffer>;
+const drawing = (svg: string, width: number) => ({
+  fitTo: { mode: 'width', value: Math.round(Math.min(2400, Math.max(64, width))) },
+  font: { loadSystemFonts: svg.includes('<text') }, background: 'rgba(0,0,0,0)',
+});
 
 export const QUALITY = { preview: 360, medium: 720, final: 1440 } as const;
 type Quality = keyof typeof QUALITY;
@@ -71,16 +75,16 @@ function life(project: Project, a: Args) {
   return { p, shot, ms: showing(p, shot), draw: (times: number[], bg: string | null) => bad(() => watch(d, shot, times, (st) => markup(d, st, { bg }))) };
 }
 
-export async function renderFrame(s: EditorSession, a: Args, png: Raster) {
+export async function renderFrame(s: EditorSession, a: Args, png: AnyRaster) {
   await ensureFonts(s.project);   // words are drawn as outlines of their own typeface
   const at = typeof a.atMs === 'number' ? a.atMs : await s.read((ed) => ed.playhead);
   const width = QUALITY[(a.quality as Quality) ?? 'preview'];
   const c = life(s.project, a), bg = (a.background as string) ?? '#ffffff';
   const svg = c && !a.viewport ? c.draw([at], bg)[0] : await s.frameSvg(at, { background: bg, viewport: a.viewport === true });
-  return { atMs: at, width, png: png(svg, width) };
+  return { atMs: at, width, png: await png(svg, width) };
 }
 
-export async function renderSequence(s: EditorSession, a: Args, png: Raster) {
+export async function renderSequence(s: EditorSession, a: Args, png: AnyRaster) {
   await ensureFonts(s.project);
   const c = life(s.project, a), durationMs = c?.ms ?? activeTimeline(s.project).timelineDurationMs;
   const from = Number(a.fromMs ?? 0), to = Number(a.toMs ?? durationMs), n = Math.min(16, Math.max(2, Number(a.frames) || 8));
@@ -90,7 +94,7 @@ export async function renderSequence(s: EditorSession, a: Args, png: Raster) {
   const columns = Math.min(times.length, Math.max(1, Number(a.columns) || 4));
   const svg = c ? sheetSvg(c.draw(times, '#ffffff').map((one, i) => ({ svg: one, at: times[i] })), compOf(s.project), columns) : await s.contactSheet(times, { columns });
   const perCell = { preview: 240, medium: 400, final: 720 }[(a.quality as Quality) ?? 'preview'];
-  return { times: times.map(Math.round), columns, durationMs, png: png(svg, perCell * columns) };
+  return { times: times.map(Math.round), columns, durationMs, png: await png(svg, perCell * columns) };
 }
 
 /** What `exportFile` can build with no browser and no video encoder. */
@@ -105,7 +109,7 @@ export interface ExportedFile {
 
 const read = async (b: Blob) => new Uint8Array(await b.arrayBuffer());
 
-export async function exportFile(s: EditorSession, a: Args, png: Raster): Promise<ExportedFile> {
+export async function exportFile(s: EditorSession, a: Args, png: AnyRaster): Promise<ExportedFile> {
   const project: Project = structuredClone(s.project);
   await ensureFonts(project);
   const at = typeof a.atMs === 'number' ? a.atMs : 0;
@@ -133,7 +137,7 @@ export async function exportFile(s: EditorSession, a: Args, png: Raster): Promis
       return { filename: `${base}-react-native.zip`, mimeType: 'application/zip', bytes: await read(r.blob), warnings: r.warnings, info: {} };
     }
     case 'png':
-      return { filename: `${base}-${Math.round(at)}ms.png`, mimeType: 'image/png', bytes: png(await svgAt(), typeof a.width === 'number' ? a.width : compOf(project).width * 2), warnings: [], info: { atMs: at } };
+      return { filename: `${base}-${Math.round(at)}ms.png`, mimeType: 'image/png', bytes: await png(await svgAt(), typeof a.width === 'number' ? a.width : compOf(project).width * 2), warnings: [], info: { atMs: at } };
     case 'svg':
       return { filename: `${base}-${Math.round(at)}ms.svg`, mimeType: 'image/svg+xml', bytes: new TextEncoder().encode(await svgAt()), warnings: [], info: { atMs: at } };
     default: throw new CapabilityError('INVALID_VALUE', `Unknown format "${a.format}".`);
