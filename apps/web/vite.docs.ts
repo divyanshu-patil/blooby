@@ -1,16 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import { DOCS } from './src/features/docs/pages.ts';
 
-const SITE = 'https://blooby-editor.vercel.app', dir = new URL('./src/features/docs/', import.meta.url);
+const SITE = 'https://blooby-editor.vercel.app', dir = join(import.meta.dirname, 'src/features/docs/');
 
 /** The same pages for coding agents, as they are written: /docs/cli.md and the rest, and /llms.txt to find them. */
 export function docsFiles(): Record<string, string> {
-  const files: Record<string, string> = {}, films = new Set(readdirSync(new URL('pages/', dir)));
+  const files: Record<string, string> = {}, films = new Set(readdirSync(`${dir}pages`));
   for (const d of DOCS) {
     if (!films.has(`${d.id}.md`)) continue;
-    let text = readFileSync(new URL(`pages/${d.id}.md`, dir), 'utf8');
-    if (d.film) { try { const { steps } = JSON.parse(readFileSync(new URL(`films/${d.film}.json`, dir), 'utf8')) as { steps: { text: string }[] }; text = text.replace('[[film]]', steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')); } catch { continue; } }
+    let text = readFileSync(`${dir}pages/${d.id}.md`, 'utf8');
+    if (d.film) { try { const { steps } = JSON.parse(readFileSync(`${dir}films/${d.film}.json`, 'utf8')) as { steps: { text: string }[] }; text = text.replace('[[film]]', steps.map((s, i) => `${i + 1}. ${s.text}`).join('\n')); } catch { continue; } }
     files[`docs/${d.id}.md`] = text.replace('[[cards]]', DOCS.filter((x) => x.film).map((x) => `- [${x.title}](/docs/${x.id}): ${x.about}`).join('\n')).replace(/\[\[(.+?)\]\](?!\])/g, '$1').replace(/\]\(\/docs\/([\w-]+)(#[^)]*)?\)/g, `](${SITE}/docs/$1.md$2)`);
   }
   files['llms.txt'] = `# Blooby

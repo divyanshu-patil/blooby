@@ -22,6 +22,8 @@ keys(list) { make(); const k = document.getElementById('rec-k'); k.innerHTML = '
 export async function browser({ width = 1280, height = 800, pointer = true } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'tutorial-'));
   const p = spawn(APP, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${home}`, `--window-size=${width},${height}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const gone = () => { p.kill('SIGKILL'); rmSync(home, { recursive: true, force: true, maxRetries: 5 }); };
+  process.on('exit', gone);
   const port = await new Promise((ok) => { let s = ''; p.stderr.on('data', (d) => { s += d; const m = /127\.0\.0\.1:(\d+)/.exec(s); if (m) ok(m[1]); }); });
   const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(), ws = new WebSocket(t.webSocketDebuggerUrl);
   await once(ws, 'open');
@@ -29,17 +31,19 @@ export async function browser({ width = 1280, height = 800, pointer = true } = {
   ws.onmessage = (m) => {
     const r = JSON.parse(m.data);
     if (r.id) { wait.get(r.id)?.(r.result ?? r); wait.delete(r.id); return; }
+    // "Leave site?" and the like stop the page until somebody answers
+    if (r.method === 'Page.javascriptDialogOpening') void send('Page.handleJavaScriptDialog', { accept: true });
     if (r.method === 'Runtime.exceptionThrown') errors.push(r.params.exceptionDetails.exception?.description ?? r.params.exceptionDetails.text);
     if (r.method === 'Runtime.consoleAPICalled' && r.params.type === 'error') errors.push(r.params.args.map((a) => a.value ?? a.description).join(' ').slice(0, 400));
     on[r.method]?.(r.params);
   };
   const send = (method, params = {}) => new Promise((ok) => { wait.set(++id, ok); ws.send(JSON.stringify({ id, method, params })); });
-  await Promise.all([send('Runtime.enable'), send('Page.enable'), send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1.5, mobile: false }), send('Emulation.setFocusEmulationEnabled', { enabled: true })]);
+  await Promise.all([send('Runtime.enable'), send('Page.enable'), send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1.5, mobile: false }), send('Emulation.setFocusEmulationEnabled', { enabled: true }), send('Browser.setDownloadBehavior', { behavior: 'deny' })]);
   if (pointer) await send('Page.addScriptToEvaluateOnNewDocument', { source: `addEventListener('DOMContentLoaded',()=>{${OVERLAY}});${OVERLAY}` });
   const ev = async (expression) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(`${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}\n${expression.slice(0, 200)}`); return r.result?.value; };
-  const until = async (expression, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await ev(expression).catch(() => false)) return; throw new Error(`waited ${ms} ms for ${expression}`); };
-  /** what to point at: a selector, `text=Create project`, or a function's source that returns an element or a box */
-  const find = (what) => (what.startsWith('text=') ? `[...document.querySelectorAll('button,a,label,summary,[role=tab],[role=radio],[role=button],[role=option],li,h3,span')].filter(e=>e.getClientRects().length&&(e.textContent.trim()===${JSON.stringify(what.slice(5))}||e.getAttribute('aria-label')===${JSON.stringify(what.slice(5))}))[0]` : `document.querySelector(${JSON.stringify(what)})`);
+  const until = async (expression, ms = 6000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(50)) if (await ev(expression).catch(() => false)) return; throw new Error(`waited ${ms} ms for ${expression}`); };
+  /** what to point at: a selector, `text=Create project` for what it says, or `js=` and an expression for the rest */
+  const find = (what) => (what.startsWith('js=') ? `(${what.slice(3)})` : what.startsWith('text=') ? `[...document.querySelectorAll('button,a,label,summary,[role=tab],[role=radio],[role=button],[role=option],li,h3,span,b')].filter(e=>e.getClientRects().length&&(e.textContent.trim()===${JSON.stringify(what.slice(5))}||e.getAttribute('aria-label')===${JSON.stringify(what.slice(5))}))[0]` : `document.querySelector(${JSON.stringify(what)})`);
   let at = [width * 0.6, height * 0.55];
   const mouse = (type, more = {}) => send('Input.dispatchMouseEvent', { type, x: at[0], y: at[1], button: type === 'mouseMoved' && !more.buttons ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1, ...more });
   const show = (call) => (pointer ? ev(`window.__show?.${call}`).catch(() => {}) : null);
@@ -72,31 +76,37 @@ export async function browser({ width = 1280, height = 800, pointer = true } = {
     async type(text, { ms = 46, after = 300 } = {}) { for (const c of text) { await send('Input.insertText', { text: c }); await sleep(ms * (0.6 + Math.random() * 0.8)); } await sleep(after); },
     /** replaces what is in a field */
     async fill(what, text, o) { await b.click(what, { count: 3, after: 150 }); await b.type(text, o); },
-    async close() { const gone = once(p, 'close'); p.kill(); await gone; rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); },
+    async close() { const closed = once(p, 'close'); p.kill(); await closed; gone(); },
   };
   return b;
 }
 
 /** Films a browser while `play` runs. What `step` is told goes under the film, with the second it happened. */
 export async function film(b, out, play) {
-  const dir = mkdtempSync(join(tmpdir(), 'film-')), frames = [], steps = [];
+  mkdirSync(dirname(out), { recursive: true });
+  const dir = mkdtempSync(`${out}-frames-`), frames = [], steps = [], tidy = () => rmSync(dir, { recursive: true, force: true });
+  process.on('exit', tidy);
   let first;
-  b.on['Page.screencastFrame'] = (f) => { b.send('Page.screencastFrameAck', { sessionId: f.sessionId }); const t = f.metadata.timestamp; first ??= t; const file = join(dir, `${String(frames.length).padStart(6, '0')}.jpg`); writeFileSync(file, Buffer.from(f.data, 'base64')); frames.push([file, t - first]); };
-  await b.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: b.width * 1.5, maxHeight: b.height * 1.5, everyNthFrame: 1 });
+  b.on['Page.screencastFrame'] = (f) => { b.send('Page.screencastFrameAck', { sessionId: f.sessionId }); const t = f.metadata.timestamp; first ??= t; const last = frames.at(-1); if (last && t - first - last[1] < 0.03) { writeFileSync(last[0], Buffer.from(f.data, 'base64')); return; } const file = join(dir, `${String(frames.length).padStart(6, '0')}.jpg`); writeFileSync(file, Buffer.from(f.data, 'base64')); frames.push([file, t - first]); };
+  const roll = () => b.send('Page.startScreencast', { format: 'jpeg', quality: 85, maxWidth: b.width * 1.5, maxHeight: b.height * 1.5, everyNthFrame: 1 });
+  await roll();
   const t0 = Date.now(), cuts = [];
-  // a wait nobody needs to watch: `skip` leaves all but a moment of it out
+  // a wait nobody needs to watch: after a moment of it `skip` stops the camera until it is over
   const now = () => (Date.now() - t0 - cuts.reduce((n, c) => n + c[1] - c[0], 0)) / 1000;
-  await play({ step: (text) => { steps.push({ t: Math.round(now() * 10) / 10, text }); console.log(`${now().toFixed(1)}s  ${text}`); }, skip: async (f, keep = 500) => { const a = Date.now() - t0; await f(); const z = Date.now() - t0; if (z - a > keep * 2) cuts.push([a + keep, z - keep]); } });
+  await play({ step: (text) => { steps.push({ t: Math.round(now() * 10) / 10, text }); console.log(`${now().toFixed(1)}s  ${text}`); }, skip: async (f, keep = 500) => {
+    const job = f(); let over = false; void job.then(() => { over = true; }, () => { over = true; });
+    await Promise.race([job, sleep(keep)]); if (over) return job;
+    const a = Date.now() - t0; await b.send('Page.stopScreencast'); await job; await roll(); cuts.push([a, Date.now() - t0]);
+  } });
   await sleep(900);
   const end = (Date.now() - t0) / 1000;
   await b.send('Page.stopScreencast');
   const gone = (t) => cuts.reduce((n, [a, z]) => n + Math.max(0, Math.min(t * 1000, z) - a) / 1000, 0), when = frames.map(([f, t]) => [f, t - gone(t)]);
   writeFileSync(join(dir, 'list.txt'), when.map(([f, t], i) => `file '${f}'\nduration ${Math.max(0.001, (when[i + 1]?.[1] ?? end - gone(end)) - t).toFixed(4)}`).join('\n') + `\nfile '${when.at(-1)[0]}'\n`);
-  mkdirSync(dirname(out), { recursive: true });
   const ff = async (...a) => { const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a], { stdio: ['ignore', 'inherit', 'inherit'] }); const [code] = await once(p, 'close'); if (code) throw new Error('ffmpeg failed'); };
   await ff('-f', 'concat', '-safe', '0', '-i', join(dir, 'list.txt'), '-vf', 'fps=30,scale=1440:-2:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-movflags', '+faststart', `${out}.mp4`);
   await ff('-ss', String(Math.max(0, now() * 0.62)), '-i', `${out}.mp4`, '-frames:v', '1', '-q:v', '4', `${out}.jpg`);
   writeFileSync(`${out}.json`, `${JSON.stringify({ seconds: Math.round(end - gone(end)), steps }, null, 1)}\n`);
-  rmSync(dir, { recursive: true, force: true });
+  tidy();
   console.log(`${out}.mp4  ${frames.length} frames, ${(end - gone(end)).toFixed(1)}s`);
 }

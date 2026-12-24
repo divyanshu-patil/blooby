@@ -1,0 +1,45 @@
+{
+ "seconds": 36,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Make a character file. `--from buddy` starts you with a whole animal that already waves, hops and sleeps."
+  },
+  {
+   "t": 4.7,
+   "text": "Open it in your browser with `preview`. The `&` keeps the prompt free. Leave the page open: it follows the file."
+  },
+  {
+   "t": 9.5,
+   "text": "Click the character. It hops, because the file says `tap=poke` and `on poke -> hops`."
+  },
+  {
+   "t": 11.8,
+   "text": "Open the file in any editor. Here it is `nano`. The `colors` line has every colour once, by name."
+  },
+  {
+   "t": 13.9,
+   "text": "Press [[↓]] twice to reach the colours, then [[→]] to the number after `fur=#`."
+  },
+  {
+   "t": 15.5,
+   "text": "Press [[Del]] six times, type `7cc47f`, and the fur is green. Do the same for `limb`."
+  },
+  {
+   "t": 19.4,
+   "text": "Save with [[⌃ O]] and [[↵ Enter]]. The page beside it has already changed."
+  },
+  {
+   "t": 21.8,
+   "text": "Leave the editor with [[⌃ X]]."
+  },
+  {
+   "t": 22.7,
+   "text": "Ask what is wrong with it. `look` makes a small picture of the moments you name and prints notes with it."
+  },
+  {
+   "t": 28.2,
+   "text": "Export. `live` picks what fits this app, so a React project gets a component. The last lines are all you need: its inputs, its triggers, and the line to paste."
+  }
+ ]
+}

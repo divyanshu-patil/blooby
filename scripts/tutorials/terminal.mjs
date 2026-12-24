@@ -1,7 +1,9 @@
 // A terminal window with a real shell behind it (python's pty, so nothing to compile), drawn by xterm.js.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { join } from 'node:path';
 import { sleep } from './chrome.mjs';
 
 const PTY = `import os,pty,sys,select,struct,fcntl,termios
@@ -43,6 +45,8 @@ header{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 1
     until: async (re, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (re.test(plain(seen))) return; throw new Error(`the terminal never said ${re}\n${seen.slice(-600)}`); },
     async type(line, ms = 34) { for (const c of line) { p.stdin.write(c); await sleep(ms * (0.5 + Math.random())); } await sleep(350); },
     async enter() { await b.ev(`window.__show?.keys(['↵ Enter'])`); p.stdin.write('\r'); await sleep(120); },
+    /** Enter on what is typed, and the prompt back: as long as it takes */
+    async enterAndWait() { seen = ''; await t.enter(); await t.until(new RegExp(`${title} \\$ $`), 1e6); },
     raw: (s) => p.stdin.write(s),
     /** types a command, runs it, and waits for the prompt to come back */
     async run(line, { wait = true, ms } = {}) { await t.type(line, ms); seen = ''; await t.enter(); if (wait) await t.until(new RegExp(`${title} \\$ $`), 40000); await sleep(500); },
@@ -51,4 +55,11 @@ header{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 1
   };
   await sleep(500);
   return t;
+}
+
+/** What a terminal needs to run a real Claude Code that may do these things without asking, and has nothing of the person's own: no settings, plugins, servers or memory. */
+export function claude(cwd, allow, servers = '') {
+  const bin = join(cwd, '../bin'), run = `PATH="${process.env.PATH}" exec claude`; mkdirSync(bin);
+  writeFileSync(join(bin, 'claude'), `#!/bin/sh\n[ "$1" = mcp ] && ${run} "$@"\n${run} --allowedTools ${allow.map((x) => `'${x}'`).join(' ')} --permission-mode acceptEdits --setting-sources project --strict-mcp-config ${servers} --model claude-opus-5-6 --max-budget-usd 6 "$@"\n`, { mode: 0o755 });
+  return { ...process.env, PATH: `${bin}:${process.env.PATH}`, CLAUDECODE: '', CLAUDE_CODE_ENTRYPOINT: '' };
 }

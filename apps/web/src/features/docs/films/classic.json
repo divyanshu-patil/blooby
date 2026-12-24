@@ -1,0 +1,41 @@
+{
+ "seconds": 38,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Click **New project**, then **Blooby Classic**. Type `Hello` and press [[↵ Enter]]."
+  },
+  {
+   "t": 6.4,
+   "text": "On the left, under **Presets**, click one: here **Hii!**. It plays before you take it. There are 128."
+  },
+  {
+   "t": 9.8,
+   "text": "Click **Add to project**. It is a clip on the timeline now, with every key it is made of below it."
+  },
+  {
+   "t": 12,
+   "text": "Press [[Space]] to play it, and [[Space]] again to stop."
+  },
+  {
+   "t": 15.6,
+   "text": "Click the mascot. Under **Design** on the right, click **Fill**, type `8ec5ff` and press [[↵ Enter]]."
+  },
+  {
+   "t": 21.3,
+   "text": "Pull the right end of the clip to make it slower or quicker. All its keys come along."
+  },
+  {
+   "t": 25,
+   "text": "Drag one key to change when that happens, with [[⇧]] to pick several. [[⌘ Z]] takes it back."
+  },
+  {
+   "t": 28.9,
+   "text": "Press [[Space]] once more to see it."
+  },
+  {
+   "t": 32.5,
+   "text": "Click **Export**. **.lottie** is one small file with the animation and its states; **React Native pack** adds a component that plays it."
+  }
+ ]
+}

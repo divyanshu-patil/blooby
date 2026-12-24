@@ -1,0 +1,42 @@
+// A film made in the Studio: the real app, signed in to an empty practice account, and the moves every such film uses.
+import { app } from './app.mjs';
+import { browser, film, sleep } from './chrome.mjs';
+
+export async function studio(name, { root, out, seed = {} }, play) {
+  const a = await app(root), b = await browser({ width: 1440, height: 900 });
+  for (const [called, data] of Object.entries(seed)) a.seed(called, data);
+  try {
+    await b.goto(`${a.url}/privacy`); await b.ev(a.signIn);
+    await b.goto(`${a.url}/projects`); await b.until(`!!document.querySelector('.first, .project-card, [data-tour="new-project"]')`); await sleep(900);
+    await film(b, `${out}/${name}`, (f) => play({ a, b, ...f }));
+    if (b.errors.length) throw new Error(`the page said:\n${b.errors.join('\n')}`);
+  } catch (e) { await b.shot(`${out}/${name}-failed.png`); throw e; } finally { a.stop(); await b.close(); }
+}
+
+/** what a person does over and over in the Studio */
+/** the character drawn in the first Studio film: the later ones start with it on the dashboard */
+export const PICO = `puppet Pico 480x480
+
+body ellipse 206x213 at=0,20 pivot=0,106 fill=#59b89c look=8,6
+  earL ellipse 52x73 at=-60.5,-103 pivot=0,30 z=-1 fill=#3f9a80 twin=earR swing=120,7,35
+  use gems size=41.2 gap=98.5 y=-12.5
+  use smile y=35.8 w=62.7 h=17.9 width=6.3
+  use cheeks y=17.9 gap=116.4 size=30.5
+`;
+/** opens a project from the dashboard */
+export async function open(b, name) { await b.click(`js=[...document.querySelectorAll('.card')].find((c) => c.querySelector('.card-name')?.textContent.trim() === ${JSON.stringify(name)})`); await b.until(`!!document.querySelector('.px-stage, .px-tabs')`); await sleep(900); }
+
+export const hands = (b) => ({
+  name: async (to) => { await b.fill('input[aria-label^="Its name"]', to); await b.press('Enter'); },
+  paint: async (hex) => { await b.click('[aria-label^="Fill colour"]'); await b.fill('[aria-label="Fill hex"]', hex); await b.press('Enter'); await b.press('Escape', { quiet: true }); },
+  /** the number beside a label in the panel on the right */
+  number: async (label, to) => { await b.fill(`js=[...document.querySelectorAll('label.px-f')].find((l) => l.firstElementChild?.textContent === ${JSON.stringify(label)})?.querySelector('input:not([type=range])')`, String(to)); await b.press('Enter'); },
+  /** a value at this moment, on the Animate page: a key is kept by itself */
+  say: async (label, to) => { await b.fill(`js=[...document.querySelectorAll('.px-key')].find((l) => l.querySelector('span')?.textContent === ${JSON.stringify(label)})?.querySelector('input')`, String(to)); await b.press('Enter'); },
+  /** a field for words */
+  word: async (label, to) => { await b.fill(`js=[...document.querySelectorAll('label.px-f')].find((l) => l.firstElementChild?.textContent === ${JSON.stringify(label)})?.querySelector('input')`, to); await b.press('Enter'); },
+  /** one of a list. The list itself is drawn by the system, which a browser's film cannot see: so it is picked with the pointer on it */
+  choose: async (label, to) => { const it = `[...document.querySelectorAll('label.px-f')].find((l) => l.firstElementChild?.textContent === ${JSON.stringify(label)})?.querySelector('select')`; await b.move(`js=${it}`); await sleep(350); await b.ev(`(() => { const e = ${it}, o = [...e.options].find((x) => x.textContent.trim() === ${JSON.stringify(to)} || x.value === ${JSON.stringify(to)}); if (!o) throw new Error('no ${to}: ' + [...e.options].map((x) => x.textContent)); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, o.value); e.dispatchEvent(new Event('change', { bubbles: true })); })()`); await sleep(700); },
+  /** a row of the Layers list */
+  part: (id) => b.click(`js=[...document.querySelectorAll('.px-row')].find((r) => r.textContent.trim().startsWith(${JSON.stringify(id)}))`),
+});

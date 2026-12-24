@@ -1,0 +1,49 @@
+{
+ "seconds": 33,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Open **Pico** again. It has the `hop` from the last tutorial and a slow `breathe`."
+  },
+  {
+   "t": 1,
+   "text": "Press [[⌘ 4]] for the **States** page and click **Make the first one**. It is called `idle` and plays `breathe`."
+  },
+  {
+   "t": 3.6,
+   "text": "Click **State**. In the panel on the right name it `hops`, press [[↵ Enter]], and under **Does** pick **hop**."
+  },
+  {
+   "t": 8.9,
+   "text": "Under **Then**, set **Goes to** to **idle**. When the hop is over it goes back by itself."
+  },
+  {
+   "t": 10.3,
+   "text": "On the left, under **Add an input**, click **Trigger**. Inputs are all your app ever sees. This one is called `poke`."
+  },
+  {
+   "t": 12.4,
+   "text": "Drag from the dot on **idle** to **hops**. The line says when it happens: on `poke`."
+  },
+  {
+   "t": 15.5,
+   "text": "Try it: **Fire** beside `poke`. It hops and comes back to `idle`; the green dot shows where it is."
+  },
+  {
+   "t": 18.3,
+   "text": "Make a tap do the same: press [[⌘ 2]], click the body, and add the **Tap** rule. It fires `poke`."
+  },
+  {
+   "t": 22.3,
+   "text": "Back on **States** with [[⌘ 4]], tap the character itself."
+  },
+  {
+   "t": 25.8,
+   "text": "Press [[⌘ 5]] for **Deliver**. Pick what your app is made with; the card shows the lines to paste."
+  },
+  {
+   "t": 29.2,
+   "text": "Click the size on the right to download it. `Pico.tsx` is one file with nothing to install; `it.current.fire(\"poke\")` is your button, your game or your server making it hop."
+  }
+ ]
+}
