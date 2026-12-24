@@ -1,0 +1,6 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": { "inputs": ["src/**", "cpp/**", "test/**", "ios/shared/**", "android/src/**", "*.json", "$TURBO_ROOT$/packages/studio/src/puppet/**"] }
+  }
+}

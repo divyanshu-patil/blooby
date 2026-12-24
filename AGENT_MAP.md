@@ -175,6 +175,15 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
 - Words are outlines (`shape.ts lettering`), so a font must be loaded first: `ensureFonts` / CLI `loadFonts`; `film` forgets its frames when one lands.
 - Agent reports: CLI `report.ts` or MCP `report_issue` → `POST /api/reports` (no account, rate-limited) → `agent_reports` → admin Reports.
 
+## Native player (packages/native)
+```
+compile() → Doc → toBinary() → .blooby → doc.cpp → Instance (runtime.js in C++) → Scene (what to draw)
+   → Mesh → BloobyMetal (iPhone) | BloobyGL (Android) | BloobyPainter (iOS simulator, tests)
+```
+- Down: `source`, `setup` (all props as lines) and `call(op, name, text, x, y)`. Up: `told(type, name, detail)`. Nothing else crosses, so a control is TypeScript and C++ only.
+- `setup` is what should be so: new lines are done, lines that have gone are undone.
+- Tests: `engine` (same numbers as the web), `pixels` (same picture as the SVG), `gpu` (Metal and OpenGL against CoreGraphics, Mac only), `files` (broken files, with sanitizers).
+
 ## Latency (why the API is shaped this way)
 - One round trip to the Supabase pooler measures ~580ms from the deployment; an S3 GET ~270ms;
   the median project is 320KB. Request time = the COUNT of serial hops, so the rule is: add a
