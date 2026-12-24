@@ -32,10 +32,10 @@ export async function play({ b, step, skip }) {
   await b.press('Meta+2', { after: 600 }); await b.click([700, 560]); await b.click('text=Tap', { after: 900 });
   step('Back on **States** with [[⌘ 4]], tap the character itself.');
   await b.press('Meta+4', { after: 600 }); await b.click([694, 330], { after: 1700 });
-  step('Press [[⌘ 5]] for **Deliver**. Pick what your app is made with; the card shows the lines to paste.');
+  step('Press [[⌘ 5]] for **Deliver**. Click **JavaScript**: the card shows the lines to paste.');
   await b.press('Meta+5', { after: 900 });
-  await b.click('js=[...document.querySelectorAll(".px-cardname")].find((x) => x.querySelector("b").textContent === "React")', { after: 1500 });
-  step('Click the size on the right to download it. `Pico.tsx` is one file with nothing to install; `it.current.fire("poke")` is your button, your game or your server making it hop.');
-  await b.move('js=[...document.querySelectorAll(".px-card")].find((x) => x.querySelector("b").textContent === "React").querySelector("header > button:last-child, header .btn")'); await sleep(2200);
+  await b.click('js=[...document.querySelectorAll(".px-cardname")].find((x) => x.querySelector("b").textContent === "JavaScript")', { after: 1500 });
+  step('Click the size on the right to download it. `pico.js` is one file with nothing to install; `m.set("poke")` is your button, your game or your server making it hop.');
+  await b.move('js=[...document.querySelectorAll(".px-card")].find((x) => x.querySelector("b").textContent === "JavaScript").querySelector("header > button:last-child, header .btn")'); await sleep(2200);
 }
 const card = (name) => `js=[...document.querySelectorAll('.px-node-card')].find((x) => x.querySelector('b')?.textContent === '${name}')`;

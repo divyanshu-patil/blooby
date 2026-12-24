@@ -1,7 +1,6 @@
 import { it } from 'vitest';
 import { check } from '../core/testkit';
 import { defaultProject } from '../core/defaults';
-import { unzip } from '../export/zip';
 import { capabilities } from './registry';
 import { EditorSession } from './session';
 import { PUT_AWAY } from './components';

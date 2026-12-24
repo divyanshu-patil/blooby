@@ -1,0 +1,89 @@
+{
+ "seconds": 124,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Open **Pico**, the character from the first film. It has no arms yet."
+  },
+  {
+   "t": 4.3,
+   "text": "Select the body, press [[R]], and drag one long shape down from the shoulder. No joint, no second piece. It is on the body, so it goes where the body goes."
+  },
+  {
+   "t": 11.7,
+   "text": "Press [[B]] for the **Bone** tool. Click the shoulder, the elbow, then the hand. Each click ends a bone, and the next one starts at its tip."
+  },
+  {
+   "t": 17.7,
+   "text": "[[Esc]] ends the chain and [[V]] is the arrow again. Call the bones `upper` and `fore`."
+  },
+  {
+   "t": 22.9,
+   "text": "Pull the tip of `upper`. `fore` hangs from it and comes along. The arm itself stays: nothing ties it to them yet. [[⌘ Z]] takes it back."
+  },
+  {
+   "t": 28.9,
+   "text": "Select the arm and click **Bind to bones**. It takes the bones that lie inside it. Each has its own colour."
+  },
+  {
+   "t": 34.9,
+   "text": "Pull the same tip again. Now the shape bends at the elbow, in one piece."
+  },
+  {
+   "t": 42.2,
+   "text": "To place a hand you would have to turn both bones. **IK** does that part: select `fore` and click **IK**. A target appears at the hand."
+  },
+  {
+   "t": 48.2,
+   "text": "Drag the target. The hand goes there and both bones follow."
+  },
+  {
+   "t": 52.3,
+   "text": "An elbow points down when a hand is up: select `fore` and click **Flip bend**."
+  },
+  {
+   "t": 57.2,
+   "text": "Drag the target down to where the arm rests, and call it `hand`. That is the rig: one long shape, two bones, one hand to hold it by."
+  },
+  {
+   "t": 63.2,
+   "text": "[[⌘ 3]] is **Animate**. Click **Clip**, call it `wave`, press [[↵ Enter]], and make it 1600 ms long. Only `hand` needs keys: the bones work out the rest."
+  },
+  {
+   "t": 69.2,
+   "text": "At 0 it rests: `0` for **Move X** and **Move Y**. [[⇧ →]] goes on a tenth of a second; at 200 drag the hand out to the side. A drag keeps a key by itself."
+  },
+  {
+   "t": 77,
+   "text": "At 400 up. Out first and then up is an arc, and arms move in arcs."
+  },
+  {
+   "t": 81.2,
+   "text": "At 600 to the left and at 800 to the right: one wave."
+  },
+  {
+   "t": 86.2,
+   "text": "The second wave is a copy. Click the keys at 600, with [[⇧]] those at 800 too, press [[⌘ C]], go to 1000 and press [[⌘ V]]."
+  },
+  {
+   "t": 92.4,
+   "text": "Down the way it came: copy the keys at 200 to 1400, and those at 0 to 1600, the end."
+  },
+  {
+   "t": 97.4,
+   "text": "Press [[Space]]. You moved one hand; the elbow, the arm and its bend came by themselves."
+  },
+  {
+   "t": 103,
+   "text": "A clip needs a reason to play. [[⌘ 4]] is **States**: **Make the first one** plays `wave`."
+  },
+  {
+   "t": 108.3,
+   "text": "[[⌘ 5]] is **Deliver**, everything it can be saved as. **JavaScript** is alive in any page and follows the pointer: click it for the lines to paste."
+  },
+  {
+   "t": 114.3,
+   "text": "The size on the right downloads it. **dotLottie** and **Lottie** are for the player an app may have already, and below are **MP4**, **GIF**, **PNG** and **SVG**."
+  }
+ ]
+}

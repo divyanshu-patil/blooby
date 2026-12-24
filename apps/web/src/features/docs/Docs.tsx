@@ -49,6 +49,10 @@ function Cards() {
   );
 }
 
+/** beside the editor, in a frame of its own: no way out of it, and links to the rest of the app open a tab */
+const inside = window.self !== window.top;
+const out = (e: React.MouseEvent) => { const a = (e.target as Element).closest('a'); if (inside && a && !a.pathname.startsWith('/docs')) { e.preventDefault(); window.open(a.href, '_blank', 'noreferrer'); } };
+
 export function Docs() {
   const { page: id = 'start' } = useParams(), { hash } = useLocation(), [open, setOpen] = useState(false), [q, setQ] = useState(''), scroller = useRef<HTMLDivElement>(null);
   const n = DOCS.findIndex((d) => d.id === id), page = DOCS[n], text = page && textOf(id);
@@ -59,13 +63,13 @@ export function Docs() {
   const found = find ? DOCS.flatMap((d) => { const t = textOf(d.id) ?? '', i = t.toLowerCase().indexOf(find); return i < 0 && !d.title.toLowerCase().includes(find) ? [] : [{ d, bit: i < 0 ? d.about : t.slice(Math.max(0, i - 40), i + 70).replace(/[`*#|[\]]/g, '') }]; }) : null;
 
   return (
-    <div className="docs" ref={scroller}>
+    <div className="docs" ref={scroller} onClickCapture={out}>
       <header className="doc-top">
         <button type="button" className="doc-menu" aria-expanded={open} aria-controls="doc-nav" title="All pages" onClick={() => setOpen(!open)}>Menu</button>
-        <Link to="/" className="doc-brand" title="Blooby home"><BloobyMark size={24} /><span>blooby</span><i>docs</i></Link>
+        {!inside && <Link to="/" className="doc-brand" title="Blooby home"><BloobyMark size={24} /><span>blooby</span><i>docs</i></Link>}
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search the docs" title="Search every page" />
-        <a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noreferrer" title="The source on GitHub">GitHub</a>
-        <Link className="doc-go" to="/projects" title="Open your projects, or sign in">Open the Studio</Link>
+        {!inside && <><a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noreferrer" title="The source on GitHub">GitHub</a>
+        <Link className="doc-go" to="/projects" title="Open your projects, or sign in">Open the Studio</Link></>}
       </header>
       <div className="doc-body">
         <nav id="doc-nav" className={open ? 'open' : undefined} aria-label="Documentation">

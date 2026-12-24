@@ -267,6 +267,21 @@ export function mapColors(p: Puppet, f: (c: string) => string) {
 
 export interface KeyAt { target: string; prop: string; t: number }
 const isKey = (refs: KeyAt[], t: Track, ms: number) => refs.some((r) => r.target === t.target && r.prop === t.prop && r.t === ms);
+/** Keys put down again from `at` on. In a clip that goes round, what runs over its end comes in at its start: so half a walk is the other leg. */
+export function pasteKeys(p: Puppet, clip: string, keys: { target: string; prop: string; t: number; v: number | string; ease?: string }[], at: number): { target: string; prop: string; t: number }[] {
+  const c = p.clips.find((x) => x.name === clip)!, put = [] as { target: string; prop: string; t: number }[];
+  for (const k of keys) {
+    const t = at + k.t;
+    for (const to of !c.loop ? [Math.min(c.ms, t)] : t === c.ms ? [t, 0] : [t % c.ms]) {
+      writeKey(p, clip, k.target, k.prop, to, k.v);
+      const key = c.tracks.find((x) => x.target === k.target && x.prop === k.prop)?.keys.find((x) => x.t === to);
+      if (key && k.ease && to) key.ease = k.ease;
+      put.push({ target: k.target, prop: k.prop, t: to });
+    }
+  }
+  return put;
+}
+
 /** Slides keys along a clip, or a copy of them. One that lands on another takes its place. */
 export function moveKeys(p: Puppet, clip: string, refs: KeyAt[], by: number, copy = false): KeyAt[] {
   const c = p.clips.find((x) => x.name === clip)!, to = (t: number) => Math.round(Math.max(0, Math.min(c.ms, t + by)));

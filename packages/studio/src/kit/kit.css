@@ -435,3 +435,10 @@
 .auth-legal a { color: var(--on-surface-variant); }
 .auth-legal a:hover { color: var(--primary-text); }
 
+
+/* the docs beside the editor */
+.body-split, .px-body { display: flex; }
+.docs-dock { flex: 0 0 clamp(320px, 32vw, 460px); display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--line); background: var(--paper); }
+.docs-dock header { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line-soft); }
+.docs-dock header b { margin-right: auto; font-weight: 600; }
+.docs-dock iframe { flex: 1; width: 100%; border: 0; }

@@ -22,7 +22,7 @@ export async function play({ b, step, skip }) {
   await b.drag('js=[...document.querySelectorAll(".kfd")].filter((e) => e.getClientRects().length)[3]', [46, 0, 'by'], { ms: 600, after: 700 }); await b.press('Meta+z', { after: 700 });
   step('Press [[Space]] once more to see it.');
   await b.press('Home'); await b.press(' ', { after: 2400 }); await b.press(' ');
-  step('Click **Export**. **.lottie** is one small file with the animation and its states; **React Native pack** adds a component that plays it.');
+  step('Click **Export**. **.lottie** is one small file with the animation and its states; **Lottie JSON** is the animation alone. A film or a picture comes from here too.');
   await b.click('details.export > summary', { after: 900 });
   await b.move('js=[...document.querySelectorAll("button,[role=menuitem]")].find((x) => x.textContent.trim() === ".lottie" && x.getClientRects().length)'); await sleep(1800);
 }

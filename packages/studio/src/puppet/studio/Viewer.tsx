@@ -305,7 +305,7 @@ export function Viewer() {
   const far = (i: number, p: number) => (!!one && i !== one.i && p !== one.i && doc.parts[one.i].p !== i && !s.sel.includes(doc.parts[i].id)) || undefined;
   const named = joints.find((j) => j.d.id === over);
   const cursor = s.tool === 'hand' || space ? 'grab' : s.tool === 'select' ? undefined : 'crosshair';
-  const list = one && part && sm && s.page === 'rig' && !live && s.tool !== 'pin' ? <RuleMarks grab={(e) => move(e, s.sel)} {...{ part, puppet, doc, st, i: one.i, view, side, drag, setPart }} /> : null;
+  const list = one && part && sm && s.page === 'rig' && !live && s.tool === 'select' ? <RuleMarks grab={(e) => move(e, s.sel)} {...{ part, puppet, doc, st, i: one.i, view, side, drag, setPart }} /> : null;
 
   return (
     <div ref={host} className="px-viewer" data-tour="px-viewer" style={{ cursor }} onPointerDown={down} onPointerMove={(e) => { if (editing || draft.length || (s.tool === 'bone' && !e.buttons)) setMouse(stage(e)); }}
@@ -320,7 +320,7 @@ export function Viewer() {
         {joints.map(({ d, i, p }) => joints[d.p] && !quiet(d, i) && !ends.has(i) && <path key={`b${i}`} className="px-tie" data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} d={`M${joints[d.p].p}L${p}`} />)}
         {limbs.flatMap((d) => d.chain!.map(([i], k) => <path key={`k${i}`} className="px-bone" data-on={s.sel.includes(doc.parts[i].id) || undefined} data-far={far(i, d.p)} d={bone(joints[i].p, d.chain![k + 1] ? joints[d.chain![k + 1][0]].p : apply(view, ...tipIk(st, doc, d)))} />))}
         {items.map((x) => st.d[x.i] && <path key={x.id} className="px-line" d={st.d[x.i]} transform={matrix(mul(view, st.m[x.i]))} />)}
-        {joints.map(({ d, i, p }) => !d.pin && !quiet(d, i) && !(list && one?.i === i) && <circle key={i} className="px-joint" onPointerEnter={() => setNamed(d.id)} onPointerLeave={() => setNamed(null)} data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} cx={p[0]} cy={p[1]} r={d.p < 0 ? 9 : 5.5} data-root={d.p < 0 || undefined} onPointerDown={(e) => { if (e.button || s.tool === 'hand' || space) return; const ids = s.sel.includes(d.id) ? s.sel : [d.id]; select(ids); move(e, ids); }}><title>{d.p < 0 ? `${d.id}: drag to move all of it` : `${d.id}: drag to move it and what it carries`}</title></circle>)}
+        {joints.map(({ d, i, p }) => !d.pin && !quiet(d, i) && !(list && one?.i === i) && <circle key={i} className="px-joint" onPointerEnter={() => setNamed(d.id)} onPointerLeave={() => setNamed(null)} data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} cx={p[0]} cy={p[1]} r={d.p < 0 ? 9 : 5.5} data-root={d.p < 0 || undefined} onPointerDown={(e) => { if (e.button || s.tool !== 'select' || space) return; const ids = s.sel.includes(d.id) ? s.sel : [d.id]; select(ids); move(e, ids); }}><title>{d.p < 0 ? `${d.id}: drag to move all of it` : `${d.id}: drag to move it and what it carries`}</title></circle>)}
         {list}
         {(s.page === 'rig' || s.page === 'animate') && (s.bones || s.tool === 'bone' || s.tool === 'bind') && s.tool !== 'pin' && <Skeleton v={v} draft={s.tool === 'bone' && first && mouse ? [first, mouse] : null} />}
         {named && <g className="px-label" transform={`translate(${named.p[0] + 12} ${named.p[1] - 12})`}><rect x={-6} y={-13} width={named.d.id.length * 6.7 + 12} height={19} rx={4} /><text>{named.d.id}</text></g>}

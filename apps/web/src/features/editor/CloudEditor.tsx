@@ -105,7 +105,7 @@ export function CloudEditor({ projectId, onExit }: { projectId: string; onExit: 
       <div className="cloud-editor-body">
         {/* no back button: the browser has one, and this is a route. The project's name
             is the editor's own name field — there is nothing left for a second bar. */}
-        <Editor projectId={projectId} cloudBar={
+        <Editor projectId={projectId} docs="/docs" cloudBar={
           <span className="cloudsave">
             {!!ai?.agents.length && (
               <button className="tag" role="status" data-tour="mcp-live" title="See what it is doing" onClick={() => setRailTab('mcp')}>

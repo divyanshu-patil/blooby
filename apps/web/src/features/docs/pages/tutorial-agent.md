@@ -45,4 +45,4 @@ Making a character takes an agent 5 to 10 minutes. A change takes one or two. In
 
 ## Keep what it made
 
-It leaves two files in `src/`. The `.bloobypuppet` is the drawing: a short text you or the agent can change. The `.tsx` is made from it. Commit both, and never edit the second by hand.
+It leaves two files in `src/`. The `.bloobypuppet` is the drawing: a short text you or the agent can change. The `.js` is made from it. Commit both, and never edit the second by hand.

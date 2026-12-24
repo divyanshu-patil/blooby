@@ -273,7 +273,7 @@ function Says({ on, target, props, rest, part }: { on: Target; target: string; p
     {props.map((k) => {
       const track = clip?.tracks.find((t) => t.target === target && t.prop === k), v = valueOn(puppet, on, target, k, at), key = track?.keys.find((q) => Math.abs(q.t - at) < 1), set = v !== undefined;
       return <div key={k} className="px-f px-key" data-set={set || undefined} title={gaze?.help ?? PROPS[k].help}>
-        <button className="px-dia" data-on={key || (set && on.kind === 'pose') ? true : undefined} data-has={set || undefined} title={on.kind === 'pose' ? (set ? 'Take it out of the pose' : 'Put it in the pose') : key ? 'Remove this key' : 'Keep a key here'} aria-label={`Key: ${PROPS[k].label}`}
+        <button className="px-dia" data-on={key || (set && on.kind === 'pose') ? true : undefined} data-has={set || undefined} title={on.kind === 'pose' ? (set ? 'Take it out of the pose' : 'Put it in the pose') : key ? 'Remove this key' : 'Keep a key here'} aria-label={`Key: ${gaze?.[k as 'x' | 'y'] ?? PROPS[k].label}`}
           onClick={() => edit((p) => { if (on.kind === 'pose') { const q = p.poses.find((x) => x.name === on.name)!; if (set) q.set = q.set.filter((x) => !(x.target === target && x.prop === k)); else q.set.push({ target, prop: k, value: rest(k) }); return; } const c = p.clips.find((x) => x.name === on.name)!; if (key) { const t = c.tracks.find((x) => x.target === target && x.prop === k)!; t.keys = t.keys.filter((q) => Math.abs(q.t - at) >= 1); if (!t.keys.length) c.tracks = c.tracks.filter((x) => x !== t); } else writeKey(p, on.name, target, k, at, v ?? rest(k)); })} />
         <span>{gaze?.[k as 'x' | 'y'] ?? PROPS[k].label}</span>
         {k === 'shape' ? <select className="sel" aria-label="Shape" value={String(v ?? 'rest')} onChange={(e) => put(k, e.target.value, '')}><option value="rest">As drawn</option>{Object.keys(part!.variants!).map((n) => <option key={n}>{n}</option>)}</select>
@@ -320,6 +320,7 @@ export function Inspector() {
       {part && page === 'rig' && <>{part.pin && <PinSection part={part} />}<RigPanel part={part} />{!part.parent && <PointerSection />}</>}
       {part && page === 'animate' && <AnimatePanel part={part} />}
       {page === 'animate' && !part && <p className="px-empty">Pick a part, on the stage or below, to change it at this moment.</p>}
+      {part?.skin && page === 'animate' && <SkinSection part={part} />}
       {page === 'animate' && !part?.parent && <GazePanel />}
       {page === 'animate' && <ClipPanel />}
       {!part && page !== 'animate' && <Whole />}

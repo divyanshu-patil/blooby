@@ -40,6 +40,8 @@ export async function app(root) {
   api.listen(0, '127.0.0.1'); await once(api, 'listening');
   const here = `http://127.0.0.1:${api.address().port}`;
   const vite = spawn('npx', ['vite', '--host', '127.0.0.1', '--port', process.env.TUTORIAL_PORT ?? '5199', '--strictPort'], { cwd: join(root, 'apps/web'), env: { ...process.env, VITE_API_URL: here, VITE_SUPABASE_URL: here, VITE_SUPABASE_PUBLISHABLE_KEY: 'practice' }, stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+  // whatever goes wrong, it does not stay behind
+  process.on('exit', () => { try { process.kill(-vite.pid); } catch { /* gone */ } });
   const url = await new Promise((ok, no) => { let s = ''; vite.stdout.on('data', (d) => { s += d; const m = /http:\/\/127\.0\.0\.1:\d+/.exec(s.replace(/\x1b\[[\d;]*m/g, '')); if (m) ok(m[0]); }); vite.on('exit', () => no(new Error(`vite stopped: ${s}`))); });
   return {
     url, projects, user, seed: (name, data) => { const n = { id: randomUUID(), name, data, version: 1, at: new Date().toISOString() }; projects.set(n.id, n); return n; },

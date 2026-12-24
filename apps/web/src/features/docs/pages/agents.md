@@ -7,7 +7,7 @@ Claude Code, Codex, Cursor and others can make a character for you with the same
 Either of these. Both put the same short guide where coding agents look for it.
 
 ```sh
-npx skills add divyanshu-patil/blooby
+npx skills add divyanshu-patil/blooby-skill
 ```
 
 ```sh
@@ -41,7 +41,7 @@ A coding agent pays for everything it reads again on each later step, so we coun
 - One page of the skill is enough to make a whole character. The others are for special cases.
 - `buddy` and the ready-made movements (`use wave`, `use hop`, `use zzz` and ten more) save it from writing hundreds of keyframes.
 - `look` answers with a picture and the notes in one step.
-- `export` prints the component's inputs and the line to paste, so the generated file is never opened.
+- `export` prints its inputs and the line to paste, so the generated file is never opened.
 
 You can help:
 

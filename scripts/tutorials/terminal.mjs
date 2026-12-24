@@ -44,7 +44,7 @@ header{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 1
     text: () => seen,
     until: async (re, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (re.test(plain(seen))) return; throw new Error(`the terminal never said ${re}\n${seen.slice(-600)}`); },
     async type(line, ms = 34) { for (const c of line) { p.stdin.write(c); await sleep(ms * (0.5 + Math.random())); } await sleep(350); },
-    async enter() { await b.ev(`window.__show?.keys(['↵ Enter'])`); p.stdin.write('\r'); await sleep(120); },
+    async enter() { b.pressed?.(['↵ Enter']); p.stdin.write('\r'); await sleep(120); },
     /** Enter on what is typed, and the prompt back: as long as it takes */
     async enterAndWait() { seen = ''; await t.enter(); await t.until(new RegExp(`${title} \\$ $`), 1e6); },
     raw: (s) => p.stdin.write(s),

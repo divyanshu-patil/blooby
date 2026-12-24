@@ -325,6 +325,13 @@ on after>800 -> idle`), text = print(p);
   for (const id of ['a', 'b', 'body', 'hand']) expect(text).toMatch(new RegExp(`^ *${id} .{8,}`, 'm'));
 });
 
+it('half a walk pasted is the other leg: over the end of a loop comes in at its start', () => {
+  const p = read('puppet T 400\na rect 10\nb rect 10\nclip walk 800 loop\n  a.x=36@0,-36@400/linear,36@800\nclip once 800\n  a.x=0@0'), half = p.clips[0].tracks[0].keys.map((k) => ({ target: 'b', prop: 'x', t: k.t, v: k.v, ease: k.ease }));
+  E.pasteKeys(p, 'walk', half, 400); expect(p.clips[0].tracks[1].keys).toEqual([{ t: 0, v: -36 }, { t: 400, v: 36 }, { t: 800, v: -36, ease: 'linear' }]);
+  E.pasteKeys(p, 'once', half, 700); expect(p.clips[1].tracks[1].keys.at(-1)!.t).toBe(800);
+  sound(p, 'pasted keys');
+});
+
 it('ready-made parts go on the head, not on the eye added before them, and are as big as it asks for', () => {
   const p = read('puppet T 400\nhead ellipse 115 fill=#fbbf79');
   const add = (kit: string, on: string) => E.addLines(p, E.kitLine(p, kit, E.faceOf(p, on)), E.faceOf(p, on))[0];

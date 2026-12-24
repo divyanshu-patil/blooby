@@ -159,6 +159,13 @@ The launch film, with its sound, is `scripts/launch-film/make.sh`; `film.ts` the
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
 Every word an agent reads is paid for at each of its steps: AGENT_MAP → Token use, before adding to the skill, a help text or an answer.
 
+### The skill has a repo of its own
+
+People install it from https://github.com/divyanshu-patil/blooby-skill (`npx skills add divyanshu-patil/blooby-skill`). That repo is a copy:
+**change the skill here, in `packages/cli/skill/blooby/`, never there.** Its workflow copies this folder from `main` every six hours; after a merge
+that touches the skill, a command or the `.bloobypuppet` format, do it at once and see that it passed:
+`gh workflow run sync.yml -R divyanshu-patil/blooby-skill`. Its README and AGENTS.md are its own: read them again when what they say has changed.
+
 ### Landing page (`apps/web/src/features/landing/`)
 
 `Landing.tsx` is the page, `Cast.tsx` the characters on it: the Studio's own examples, alive (`LiveCharacter`), with what each can do in one table

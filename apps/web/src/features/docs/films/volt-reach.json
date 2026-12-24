@@ -1,0 +1,29 @@
+{
+ "seconds": 44,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Volt’s feet are groups of their own, on the ground and not on the legs. Open him, press [[⌘ 2]] and go close."
+  },
+  {
+   "t": 6.5,
+   "text": "With `shinF` selected click **IK**. There is a foot right where the shin ends, so it takes that as its target."
+  },
+  {
+   "t": 12.5,
+   "text": "Drag the foot. The knee works itself out."
+  },
+  {
+   "t": 17.5,
+   "text": "A knee has one way to bend. **Flip bend** turns it round, for a bird or a horse. Volt’s was right the first time, so click it again."
+  },
+  {
+   "t": 23.6,
+   "text": "What the feet are for: select the `torso` and push it down. The feet stay on the ground and both knees bend. That is a crouch, in one drag."
+  },
+  {
+   "t": 31,
+   "text": "His hands are held in the same way. Press [[0]], select `carry`, the battery with both hands on it, and lift it. The arms follow."
+  }
+ ]
+}

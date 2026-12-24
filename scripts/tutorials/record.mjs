@@ -8,7 +8,7 @@ const out = o < 0 ? join(root, 'apps/web/public/docs') : resolve(args.splice(o, 
 const tmp = mkdtempSync(join(tmpdir(), 'blooby-tutorial-')), films = join(root, 'apps/web/src/features/docs/films');
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
-const names = args.length ? args : ['cli', 'agent', 'draw', 'animate', 'states', 'classic', 'connect'];
+const names = args.length ? args : ['cli', 'agent', 'draw', 'animate', 'rig', 'weights', 'states', 'volt-bones', 'volt-reach', 'volt-walk', 'volt-battery', 'volt-toss', 'volt-states', 'classic', 'connect', ...['studio-draw', 'studio-rig', 'studio-animate', 'studio-states', 'studio-deliver', 'weights', 'reach', 'input', 'live'].map((x) => `landing-${x}`)];
 /** an empty React app with this repo's blooby in it: what a person has after `npm install -D @divyanshu-patil/blooby` */
 export function app() {
   const cwd = join(mkdtempSync(join(tmp, 'app-')), 'my-app'); mkdirSync(join(cwd, 'src'), { recursive: true }); mkdirSync(join(cwd, 'node_modules/.bin'), { recursive: true });
@@ -22,7 +22,9 @@ process.env.BLOOBY_HOME = join(tmp, 'home'); process.env.BLOOBY_NO_REPORTS = '1'
 for (const name of names) {
   console.log(`\n${name}`);
   const max = name === 'agent' ? 20 : 6, late = setTimeout(() => { console.error(`${name} took more than ${max} minutes`); process.exit(1); }, max * 60_000);
-  await (await import(`./${name}.mjs`)).default({ cwd: app(), out, root });
+  const [set, part] = /^(volt|landing)-(.+)/.exec(name)?.slice(1) ?? [name], film = await import(`./${set}.mjs`);
+  if (set === 'landing') { const to = o < 0 ? join(root, 'apps/web/public/landing') : out; await film.make(part)({ out: to, root }); rmSync(join(to, `${part}.json`)); clearTimeout(late); continue; }
+  await (part ? film[part] : film.default)({ cwd: app(), out, root });
   clearTimeout(late);
   // the page reads the steps at build time, the film from the server
   if (o < 0 && existsSync(join(out, `${name}.json`))) { mkdirSync(films, { recursive: true }); renameSync(join(out, `${name}.json`), join(films, `${name}.json`)); }

@@ -1,68 +1,68 @@
 {
- "seconds": 46,
+ "seconds": 40,
  "steps": [
   {
    "t": 0,
    "text": "Open **Pico**, the character from the drawing tutorial. Any character will do."
   },
   {
-   "t": 1,
+   "t": 0.5,
    "text": "Click the body, then press [[⌘ 3]] for the **Animate** page."
   },
   {
-   "t": 3,
+   "t": 1.7,
    "text": "Click **+ Clip**, type `hop` and press [[↵ Enter]]. A clip is one movement: values kept at moments."
   },
   {
-   "t": 5.5,
+   "t": 3,
    "text": "Click the diamonds beside **Move Y** and **Squash**. Each keeps a key at 0, so the hop starts from rest."
   },
   {
-   "t": 8.1,
+   "t": 5.6,
    "text": "Press [[⇧ →]] twice. The playhead goes 100 milliseconds at a time; without [[⇧]] it goes 10."
   },
   {
-   "t": 8.8,
+   "t": 6.5,
    "text": "Type `0.84` in **Squash** and press [[↵ Enter]]. That is the crouch before the jump, and the key is kept by itself."
   },
   {
-   "t": 12,
+   "t": 10.7,
    "text": "[[⇧ →]] three more times, to 500. Up in the air: **Move Y** `-90`, **Squash** `1.08`. Up is minus."
   },
   {
-   "t": 17.2,
+   "t": 13.5,
    "text": "[[⇧ →]] twice, to 700. It lands: **Move Y** `0`."
   },
   {
-   "t": 19.9,
+   "t": 14.9,
    "text": "The landing is the same crouch, so copy it: click the **Squash** key at 200, press [[⌘ C]], go to 700 and press [[⌘ V]]."
   },
   {
-   "t": 24,
+   "t": 19,
    "text": "[[⇧ →]] twice more, to 900: **Squash** `1`. It is at rest again."
   },
   {
-   "t": 27.2,
+   "t": 20.6,
    "text": "Now how it gets there. Click the **Move Y** key at 500 and choose **Slows down**: quick off the ground, slow at the top."
   },
   {
-   "t": 30.3,
+   "t": 23.8,
    "text": "The one at 700 gets **Speeds up**: it falls faster and faster."
   },
   {
-   "t": 33.3,
+   "t": 26.7,
    "text": "Press [[Space]] to play it. The ears swing by themselves: that is their rule, not a key."
   },
   {
-   "t": 37.5,
+   "t": 30.9,
    "text": "[[G]] shows each value as a curve you can pull. [[G]] again goes back to the keys."
   },
   {
-   "t": 39.9,
+   "t": 33.3,
    "text": "Click the round arrows beside the clock to play it once instead of round and round. A reaction plays once."
   },
   {
-   "t": 43.6,
+   "t": 37.1,
    "text": "Made a mistake? [[⌘ Z]] takes back one step, [[⇧ ⌘ Z]] puts it back."
   }
  ]

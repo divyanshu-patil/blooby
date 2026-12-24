@@ -35,7 +35,7 @@
 | You have | Do this |
 |---|---|
 | **A terminal** | `npx @divyanshu-patil/blooby new nori.bloobypuppet --from buddy`, then `npx @divyanshu-patil/blooby preview nori.bloobypuppet` |
-| **A coding agent** (Claude Code, Codex, Cursor…) | `npx skills add divyanshu-patil/blooby`, then ask: *"Make a mascot for this app with Blooby"* |
+| **A coding agent** (Claude Code, Codex, Cursor…) | `npx skills add divyanshu-patil/blooby-skill`, then ask: *"Make a mascot for this app with Blooby"* |
 | **An AI app without a terminal** | Your computer: `claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp`. Claude.ai and ChatGPT: add `https://blooby-opal.vercel.app/mcp` as a connector |
 | **A browser** | [Open the Studio](https://blooby-editor.vercel.app) |
 

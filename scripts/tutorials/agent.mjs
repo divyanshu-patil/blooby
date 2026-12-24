@@ -21,7 +21,7 @@ export default async function ({ cwd, out, root }) {
   await new Promise((ok, no) => { vite.stdout.on('data', (d) => /ready in/.test(d) && ok()); vite.on('exit', () => no(new Error('vite stopped'))); });
 
   const env = claude(cwd, ['Bash(npx blooby:*)', 'Bash(npx @divyanshu-patil/blooby:*)', 'Bash(ls:*)', 'Bash(cat:*)', 'Skill']);
-  const b = await browser({ width: 1440, height: 810 }), t = await terminal(b, { cwd, cols: 84, rows: 38, side: true, env });
+  const b = await browser({ width: 1440, height: 900 }), t = await terminal(b, { cwd, cols: 84, rows: 42, side: true, env });
   await t.show(`http://127.0.0.1:${port}/`); await sleep(1500);
   await film(b, `${out}/agent`, async ({ step, skip }) => {
     step('Once per project: `init` puts Blooby’s guide where coding agents look for it.');

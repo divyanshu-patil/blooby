@@ -2,7 +2,7 @@
 
 Blooby makes animated characters that live in your app. They follow the pointer, react to what people do, and ship as one file you own. There are three ways in, and they all work on the same character.
 
-- **[In your terminal](/docs/cli)**: one command makes a character, another turns it into a component. No account.
+- **[In your terminal](/docs/cli)**: one command makes a character, another makes the file for your app. No account.
 - **[With your coding agent](/docs/agents)**: ask Claude Code, Codex or Cursor for a mascot. It uses the same command line.
 - **[In the browser](/docs/studio)**: draw and animate by hand in the Studio, with a free account.
 
@@ -54,7 +54,7 @@ Not sure? Take a Puppet.
 | You are looking for | It is here |
 |---|---|
 | The command line | npm: [`@divyanshu-patil/blooby`](https://www.npmjs.com/package/@divyanshu-patil/blooby). [Every command](/docs/cli) |
-| The skill for coding agents | `npx skills add divyanshu-patil/blooby`. [Agents](/docs/agents) |
+| The skill for coding agents | `npx skills add divyanshu-patil/blooby-skill`. [Agents](/docs/agents) |
 | The MCP server | On your computer: `npx blooby mcp`. In the cloud: `https://blooby-opal.vercel.app/mcp`. [MCP](/docs/mcp) |
 | The Studio | [Sign in](/login), then **New project**. [Studio guide](/docs/studio) |
 | Tutorials with recordings | [All tutorials](/docs/tutorials) |

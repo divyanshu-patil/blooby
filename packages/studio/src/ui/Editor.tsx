@@ -26,6 +26,7 @@ import { activeTimeline } from '../core/types';
 import { Opening } from '../kit';
 import { startTourWhenReady } from '../kit/tour';
 import { TourMenu } from '../kit/TourMenu';
+import { useDocs } from '../kit/Docs';
 import { WhatsNewButton } from '../kit/WhatsNew';
 import { EDITOR_TOURS, INTRO_TOUR } from './tours';
 import { Icon, type IconName } from './bits';
@@ -56,9 +57,12 @@ interface EditorProps {
   onSave?: (project: Project) => void; saveLabel?: string; cloudBar?: ReactNode;
   /** the cloud project open here, so the MCP tab can show what AI apps are doing to it */
   projectId?: string;
+  /** where the documentation is, for the host that has it: `/docs` */
+  docs?: string;
 }
 
-function MascotEditor({ onSave, saveLabel, cloudBar, projectId }: EditorProps) {
+function MascotEditor({ onSave, saveLabel, cloudBar, projectId, docs: base }: EditorProps) {
+  const docs = useDocs(base, 'tutorial-classic');
   // first visit only; skipping counts as seen, and the ? button replays it
   useEffect(() => { startTourWhenReady('editor', INTRO_TOUR); }, []);
   const project = useEditor((s) => s.project);
@@ -225,6 +229,7 @@ function MascotEditor({ onSave, saveLabel, cloudBar, projectId }: EditorProps) {
         </button>
         <input ref={file} type="file" accept=".json,.lottie,.bloobypuppet" hidden
           onChange={(e) => { const f = e.target.files?.[0]; if (f) importProject(f); e.target.value = ''; }} />
+        {docs.button}
         <WhatsNewButton surface="editor" />
         <TourMenu tours={EDITOR_TOURS} label="Show me around" />
         <MoreMenu head={`${Object.keys(project.rig.nodes).length} layers · ${activeTimeline(project).tracks.length} tracks · ${activeTimeline(project).blocks.length} clips`} items={[
@@ -311,6 +316,7 @@ function MascotEditor({ onSave, saveLabel, cloudBar, projectId }: EditorProps) {
             </div>
           ) },
         ]} />
+        {docs.dock}
       </div>
       <Gallery />
       <CompositionDialog />

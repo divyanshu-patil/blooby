@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../ui/bits';
 import { CHARACTERS } from '../characters';
 import { getKey, RULES, type Part, type Puppet } from '../doc';
@@ -30,10 +30,12 @@ function Swatch({ part }: { part: Part }) {
 function Row({ part, depth, drop, setDrop }: { part: Part; depth: number; drop: { id: string; where: 'in' | 'over' | 'below' } | null; setDrop: (d: { id: string; where: 'in' | 'over' | 'below' } | null) => void }) {
   const { puppet } = usePuppet(), sel = useStudio((s) => s.sel), page = useStudio((s) => s.page), [open, setOpen] = useState(depth < 3), [name, setName] = useState<string | null>(null);
   const kids = siblings(puppet, part.id), on = sel.some((id) => baseOf(puppet, id)?.part.id === part.id), rules = Object.keys(RULES).filter((k) => getKey(part, k) !== null);
-  const inside = !open && under(puppet, part.id).some((u) => sel.some((id) => baseOf(puppet, id)?.part.id === u.id));
+  const holds = under(puppet, part.id).some((u) => sel.some((id) => baseOf(puppet, id)?.part.id === u.id)), inside = !open && holds, row = useRef<HTMLDivElement>(null);
+  // what is picked can be seen here too, wherever it was picked; folding it away after that is up to you
+  useEffect(() => { if (holds) setOpen(true); if (on) row.current?.scrollIntoView({ block: 'nearest' }); }, [sel]);
   const rename = () => { if (name !== null) { const to = edit((p) => renamePart(p, part.id, name)); select([to]); } setName(null); };
   return <>
-    <div className="px-row" role="treeitem" aria-selected={on} aria-expanded={kids.length ? open : undefined} data-on={on || undefined} data-in={inside || undefined} data-off={part.hidden || undefined} data-drop={drop?.id === part.id ? drop.where : undefined} style={{ paddingLeft: 4 + depth * 13 }}
+    <div ref={row} className="px-row" role="treeitem" aria-selected={on} aria-expanded={kids.length ? open : undefined} data-on={on || undefined} data-in={inside || undefined} data-off={part.hidden || undefined} data-drop={drop?.id === part.id ? drop.where : undefined} style={{ paddingLeft: 4 + depth * 13 }}
       draggable={name === null} onDragStart={(e) => { e.dataTransfer.setData('text/px-part', part.id); e.dataTransfer.effectAllowed = 'move'; }}
       onDragOver={(e) => { if (!e.dataTransfer.types.includes('text/px-part')) return; e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(), y = (e.clientY - r.top) / r.height; setDrop({ id: part.id, where: y < 0.28 ? 'over' : y > 0.72 && !(open && kids.length) ? 'below' : 'in' }); }}
       onDrop={(e) => { e.preventDefault(); e.stopPropagation(); const id = e.dataTransfer.getData('text/px-part'), w = drop?.where ?? 'in'; setDrop(null); if (id && id !== part.id && !under(puppet, id).some((u) => u.id === part.id)) { dropPart(id, w === 'in' ? { parent: part.id } : { parent: part.parent, [w === 'over' ? 'after' : 'before']: part.id }); if (w === 'in') setOpen(true); } }}

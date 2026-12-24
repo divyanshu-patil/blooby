@@ -14,12 +14,14 @@ Five pages, in the order you work. They are at the top, and [[⌘ 1]] to [[⌘ 5
 | Page | What you do there |
 |---|---|
 | **Draw** [[⌘ 1]] | Shapes, colours, order. The layers are on the left, what is selected is on the right |
-| **Rig** [[⌘ 2]] | Give each part its rule: does it follow the gaze, swing, trail behind, answer a tap? |
+| **Rig** [[⌘ 2]] | Bones and IK for limbs, and a rule for each part: does it follow the gaze, swing, trail behind, answer a tap? |
 | **Animate** [[⌘ 3]] | Clips: move the playhead, move the part, and a key is written |
 | **States** [[⌘ 4]] | What it can be in (calm, happy, asleep), and what takes it from one to the next |
 | **Deliver** [[⌘ 5]] | Try it as your app would, then download it |
 
-Never used it before? Follow the tutorials in this order: [draw](/docs/tutorial-draw), [animate](/docs/tutorial-animate), [states and export](/docs/tutorial-states).
+Never used it before? Follow the tutorials in this order: [draw](/docs/tutorial-draw), [animate](/docs/tutorial-animate), [rig](/docs/tutorial-rig), [states and export](/docs/tutorial-states). Then [build a robot](/docs/tutorial-volt-bones).
+
+**Docs** at the top opens these pages beside your work, at the one for the page you are on.
 
 ### Keys on every page
 
@@ -39,6 +41,7 @@ Never used it before? Follow the tutorials in this order: [draw](/docs/tutorial-
 | [[V]] [[H]] | Select, hand |
 | [[R]] [[O]] [[P]] | Rectangle, ellipse, pen |
 | [[N]] | Pin: holds one point of an outline to another part |
+| [[B]] | Bone: click where it starts and where it ends, and go on for the next. [Watch it](/docs/tutorial-rig) |
 | [[↵ Enter]] | Edit the points of a drawn shape |
 | [[]]] / [[[]] | Forward / back one step |
 | [[⇧ ]]] / [[⇧ []] | In front of everything / behind everything, and behind the part it is on |
@@ -56,7 +59,8 @@ Never used it before? Follow the tutorials in this order: [draw](/docs/tutorial-
 | [[←]] / [[→]] | 10 ms back / on. With [[⇧]], 100 ms |
 | [[J]] / [[K]] | Previous / next key |
 | [[⌥ ←]] / [[⌥ →]] | Move the selected keys |
-| [[⌘ C]] / [[⌘ V]] | Copy keys / paste them at the playhead |
+| [[⌘ C]] / [[⌘ V]] | Copy keys / paste them at the playhead, onto the selected part |
+| [[⌘ A]] | Every key of the clip |
 | [[G]] | The graph of the movement |
 | [[Home]] / [[End]] | Start / end of the clip |
 

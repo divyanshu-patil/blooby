@@ -5,7 +5,7 @@ import { claude, terminal } from './terminal.mjs';
 const ASK = 'Make Nori blue, with a yellow party hat that wobbles when it hops.';
 
 export default async function ({ cwd, out }) {
-  const env = claude(cwd, ['mcp__blooby'], '--mcp-config .mcp.json'), b = await browser({ width: 1440, height: 810 }), t = await terminal(b, { cwd, cols: 84, rows: 38, side: true, env });
+  const env = claude(cwd, ['mcp__blooby'], '--mcp-config .mcp.json'), b = await browser({ width: 1440, height: 900 }), t = await terminal(b, { cwd, cols: 84, rows: 42, side: true, env });
   await film(b, `${out}/connect`, async ({ step, skip }) => {
     step('A character to work on, and its page beside it, so that you see what is changed.');
     await t.run('npx blooby new nori.bloobypuppet --from buddy');

@@ -1,6 +1,6 @@
 # Your first character in the terminal
 
-You start with a whole animal, make it green, look at it, and put it in a React app. You need [Node 22](https://nodejs.org) or newer, a terminal and a browser. No account.
+You start with a whole animal, make it green, look at it, and export it for your app. You need [Node 22](https://nodejs.org) or newer, a terminal and a browser. No account.
 
 [[film]]
 
