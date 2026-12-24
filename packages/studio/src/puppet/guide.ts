@@ -13,6 +13,9 @@ colors skin=#f7b98b ink=#2a130b      names to use as colours; an app can change 
 name shape WxH key=value …           a part. "group" draws nothing: a joint
 name pin at=x,y                      under a shape: a point of its outline. It moves by the same rules, keys and poses as a part, and the outline stretches
                                      after it. on=head keeps it still on another part: hold the edges, let the middle lag. Pin a shape at three points or more
+name bone 80 at=x,y rot=90           a bone 80 px long that draws nothing: it points right, 90 is down, and turns about where it starts. One a step deeper starts at its tip
+                                     (at=0,0 is there; rot 0 goes straight on). What is hard hangs from it, drawn along x: a plate is rect 80x24 at=40,0.
+                                     What is soft is one shape beside the bones with skin=upper,lower: it bends at the joint. ik= on the last bone reaches
 name/other shape WxH …               another shape the same part can turn into (part.shape=other)
 use kit key=value …                  ready-made parts and motion, below. in=head on any part attaches it there, wherever the line stands: how something goes onto a part a kit made
 
@@ -67,7 +70,7 @@ export const DRAW_WELL = `1. **A silhouette you know in black.** One big thing a
 /** What there is, by name: enough to know what to ask for. The whole page is read again on every later step of an agent's work. */
 export const PUPPET_WORDS = `blooby help puppet <word…> explains one or more of these. "all" prints the whole format, about 3,000 tokens: references/characters.md is shorter, and enough.
 
-lines     puppet colors pose clip input state on layer blink pointer pin use
+lines     puppet colors bone pose clip input state on layer blink pointer pin use
 shapes    ${Object.keys(SHAPES).join(' ')}
 keys      ${Object.keys(PART_KEYS).join(' ')}
 parts     use ${Object.keys(KITS).join(' ')}
