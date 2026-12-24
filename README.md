@@ -21,6 +21,7 @@
   <a href="https://blooby-editor.vercel.app/docs"><b>Documentation</b></a> ·
   <a href="https://blooby-editor.vercel.app/docs/tutorials">Tutorials, filmed key by key</a> ·
   <a href="https://blooby-editor.vercel.app/docs/cli">Command line</a> ·
+  <a href="https://blooby-editor.vercel.app/docs/native">React Native and NitroUI</a> ·
   <a href="https://blooby-editor.vercel.app/docs/mcp">MCP</a> ·
   <a href="https://blooby-editor.vercel.app">Studio</a>
 </p>
@@ -37,6 +38,7 @@
 | **A terminal** | `npx @divyanshu-patil/blooby new nori.bloobypuppet --from buddy`, then `npx @divyanshu-patil/blooby preview nori.bloobypuppet` |
 | **A coding agent** (Claude Code, Codex, Cursor…) | `npx skills add divyanshu-patil/blooby-skill`, then ask: *"Make a mascot for this app with Blooby"* |
 | **An AI app without a terminal** | Your computer: `claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp`. Claude.ai and ChatGPT: add `https://blooby-opal.vercel.app/mcp` as a connector |
+| **A React Native or NitroUI app** | `npm install blooby-native`, then [three steps](https://blooby-editor.vercel.app/docs/native) |
 | **A browser** | [Open the Studio](https://blooby-editor.vercel.app) |
 
 The first two need [Node 22](https://nodejs.org) and no account. [Every step, with a film of each](https://blooby-editor.vercel.app/docs/tutorials).
@@ -144,6 +146,20 @@ hearts, drops, or your own drawing with the pen or from an SVG.
 Six seconds with a beginning, a middle and an end, started by one trigger: `drop`, `trick` or `slurp`. Dex also stops with `playing` and
 his lights follow `volume`; Suki's bowl steams as much as `hot` says. Each is one text file of 10 to 12 KB. Copy one with
 `blooby new mine.bloobypuppet --from mika`.
+
+### They live in phone apps
+
+<img src="docs/readme/native.webp" width="100%" alt="Three phone screens. Buddy the bear with buttons for his states, inputs and speed under him. Thirty characters at once, all moving. A long list with a character in every row." />
+
+[`blooby-native`](packages/native/README.md) plays the same characters in **React Native** and **NitroUI**, on iOS and Android. The file is
+3 to 10 KB, the GPU draws it, and no JavaScript runs while it moves. It has the controls of a Lottie view, and states on top.
+
+```tsx
+import { Blooby } from 'blooby-native';
+import nori from './assets/nori.blooby';   // blooby export nori.bloobypuppet --format blooby
+
+<Blooby source={nori} inputs={{ mood: 'happy' }} onComplete={(state) => {}} style={{ width: 240, height: 240 }} />
+```
 
 ### Eight more to take apart
 

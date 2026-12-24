@@ -1,5 +1,7 @@
 # blooby-native
 
+[![npm](https://img.shields.io/npm/v/blooby-native.svg)](https://www.npmjs.com/package/blooby-native) [![MIT](https://img.shields.io/badge/license-MIT-black.svg)](https://github.com/divyanshu-patil/blooby/blob/main/LICENSE)
+
 A Blooby character in a React Native or NitroUI app, on iOS and Android: its states, inputs, springs, gaze and taps, drawn by the GPU at the speed of the screen. No JavaScript runs while it moves.
 
 ```tsx
@@ -8,6 +10,8 @@ import nori from './assets/nori.blooby';
 
 <Blooby source={nori} inputs={{ mood: 'happy' }} onComplete={(state) => {}} style={{ width: 240, height: 240 }} />
 ```
+
+<img src="https://raw.githubusercontent.com/divyanshu-patil/blooby/main/docs/readme/native.webp" width="100%" alt="Three phone screens. Buddy the bear with buttons for his states, inputs and speed under him. Thirty characters at once, all moving. A long list with a character in every row." />
 
 Make the file with `npx @divyanshu-patil/blooby export nori.bloobypuppet --format blooby -o assets/`, or on the Studio's Deliver page. It is 3 to 10 KB.
 
@@ -37,6 +41,19 @@ bun add blooby-native
 ```
 
 in `app.json`. For TypeScript, in either: `/// <reference types="blooby-native/assets" />` once in the app.
+
+## Use
+
+| You want | Write |
+|---|---|
+| Its rules to decide | `inputs={{ mood: 'happy' }}` |
+| To say the state yourself | `state="asleep"`, or `it.current.go('asleep')` |
+| A trigger | `it.current.set('wave')` |
+| What a Lottie view has | `autoPlay` `loop` `speed` `progress` `segment` `mode`, and on the ref `play()` `pause()` `stop()` `seek(ms)` |
+| To know | `onLoad` `onError` `onState` `onEvent` `onTap` `onLoop` `onComplete` |
+| Its own colours | `colors={{ skin: '#7cc4ff' }}` |
+
+States mix into one another, they never cut. In a list, `pointer={false}` leaves the finger to the list.
 
 ## Versions
 

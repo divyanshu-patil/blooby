@@ -47,7 +47,8 @@ npm takes a version once: without a new `version` nothing can be published by ac
 3. `version` in `package.json`. The podspec reads it from there
 4. `pnpm pack:here`, and a look into it: `tar tzf blooby-native.tgz`
 5. `npm publish`, and a tag `native-v<version>`
-6. **Then** the site, whose docs tell people to install it
+6. `npm view blooby-native version`. npm can hold a release for review: it answers 202, and shows a placeholder `0.0.0-stage` with two files until it lets it through
+7. **Then** the site, whose docs tell people to install it
 
 A new field in the file that must not be ignored is a minor version at least, and the player goes out **before** the Studio and the command line write such files. If a release is bad, `npm deprecate` it and publish the one before as a new patch: files do not have to change, since every player reads the older ones.
 
