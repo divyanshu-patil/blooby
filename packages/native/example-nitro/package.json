@@ -1,0 +1,23 @@
+{
+  "name": "blooby-native-example-nitro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sdk": "pnpm --dir .. run pack:here && bun install --force",
+    "postinstall": "nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@divyanshu-patil/blooby-native": "file:../blooby-native.tgz",
+    "nitro-ui-renderer": "0.7.0",
+    "nitro-ui-cli": "0.7.0",
+    "react": "19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

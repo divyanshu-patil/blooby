@@ -1,0 +1,8 @@
+{
+  "name": "Blooby",
+  "bundler": {
+    "plugins": [
+      "@divyanshu-patil/blooby-native/nitro-ui-bundler"
+    ]
+  }
+}
