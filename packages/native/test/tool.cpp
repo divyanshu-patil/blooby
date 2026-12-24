@@ -68,10 +68,12 @@ static int play(const char* path) {
     else if (op == "frame") { in >> x; std::cout << (p.frame(x) ? "true\n" : "false\n"); }
     else if (op == "still") { in >> x; p.setStill(x != 0); }
     else if (op == "size") { in >> x >> y; p.resize(x, y); std::cout << all(p.view(), n) << "\n"; }
+    else if (op == "reach") std::cout << all(p.reach(), n) << "\n";
     else if (op == "down") { in >> x >> y; std::cout << (p.down(x, y) ? "true\n" : "false\n"); }
     else if (op == "move") { in >> x >> y; p.move(x, y); }
     else if (op == "up") p.up();
     else if (op == "running") std::cout << (p.running() ? "true\n" : "false\n");
+    else if (op == "about") { std::string s = p.about(); for (char& c : s) { if (c == '\x1f') c = '|'; if (c == '\x1e') c = ';'; } std::cout << "\"" << s << "\"\n"; }
     else if (op == "state") std::cout << "\"" << p.state() << "\"\n";
     else if (op == "told") { std::string s; p.drain([&](const char* t, const std::string& name, const std::string& more) { s += (s.empty() ? "" : ",") + std::string("\"") + t + ":" + name + (more.empty() ? "" : ":" + more) + "\""; }); std::cout << "[" << s << "]\n"; }
     else { std::cerr << "no such thing: " << op << "\n"; return 1; }

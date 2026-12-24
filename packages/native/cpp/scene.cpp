@@ -38,28 +38,31 @@ void Scene::restore(bool layer) {
   const size_t at = open_.back();
   const Area a = areas_.back();
   open_.pop_back(); areas_.pop_back();
-  if (a.x1 < a.x0) return;
+  if (a.none()) return;
   const double box[4] = {std::floor(a.x0), std::floor(a.y0), std::ceil(a.x1) - std::floor(a.x0), std::ceil(a.y1) - std::floor(a.y0)};
   for (size_t k = 0; k < 4; k++) ops[at + k] = std::bit_cast<int32_t>(static_cast<float>(box[k]));
-  if (!areas_.empty()) { areas_.back().add(a.x0, a.y0, 0); areas_.back().add(a.x1, a.y1, 0); }
+  areas_.back().add(a.x0, a.y0); areas_.back().add(a.x1, a.y1);
 }
-/// What is drawn goes into the box of the layer it is in: by the points of its curves, which no curve goes past
-void Scene::covers(int i, double line, double dy) {
-  if (areas_.empty()) return;
+/// Where a part is, by the points of its curves, which no curve goes past
+Scene::Area Scene::areaOf(int i, double line, double dy) {
   const Part& q = d_->parts[u(i)];
   const PartState& st = it_->parts[u(i)];
   Area& h = hulls_[u(i)];
   const uint32_t version = q.still ? 1 : st.version;
   if (hullVersions_[u(i)] != version) {
     hullVersions_[u(i)] = version; h = {};
-    if (q.still) for (size_t n = 0; n + 1 < q.path.xy.size(); n += 2) h.add(q.path.xy[n], q.path.xy[n + 1], 0);
-    else for (const auto& s : st.outline) for (size_t n = 0; n < s.xy.size(); n += 2) h.add(s.xy[n], s.xy[n + 1], 0);
+    if (q.still) for (size_t n = 0; n + 1 < q.path.xy.size(); n += 2) h.add(q.path.xy[n], q.path.xy[n + 1]);
+    else for (const auto& s : st.outline) for (size_t n = 0; n < s.xy.size(); n += 2) h.add(s.xy[n], s.xy[n + 1]);
   }
+  Area a;
   const Mat& m = st.m;
   // a square cap reaches a little further than half the line; and a pixel for the smoothing
   const double by = line * 0.75 * std::max(hypot(m[0], m[1]), hypot(m[2], m[3])) + 1;
-  for (const double x : {h.x0, h.x1}) for (const double y : {h.y0, h.y1}) areas_.back().add(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5] + dy, by);
+  for (const double x : {h.x0, h.x1}) for (const double y : {h.y0, h.y1}) a.add(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5] + dy, by);
+  return a;
 }
+/// What is drawn, and seen, goes into the box of the layer it is in
+void Scene::covers(int i, double line, double dy) { Area a = areaOf(i, line, dy); a.within(clip_); if (!a.none()) { areas_.back().add(a.x0, a.y0); areas_.back().add(a.x1, a.y1); } }
 
 /// Tells the renderer an outline, if it has another one under that number
 void Scene::path(int id, uint32_t version, const Outlines* lines, const Path* still) {
@@ -97,6 +100,7 @@ void Scene::cutPath(size_t k) {
 void Scene::clip(int i) {
   const Part& q = d_->parts[u(i)];
   put(Op::clip); put(i); put(0); matrix(i);
+  clip_.within(areaOf(i, 0, 0));
   if (q.mask >= 0) clip(q.mask);
 }
 
@@ -195,6 +199,7 @@ void Scene::node(int i, double alpha, Blend blend) {
   const int n = o > 0 ? draws(i, 2) : 0;
   if (!n) return;
   const bool under = d_->blendUnder[u(i)] != 0, alone = n < 2 && !under, see = o < 1 || q.blend != Blend::normal;
+  const Area seen = clip_;
   bool open[4];
   int depth = 0;
   if (q.mask >= 0) { put(Op::save); clip(q.mask); open[depth++] = false; }
@@ -215,11 +220,13 @@ void Scene::node(int i, double alpha, Blend blend) {
   own(i, alpha, blend);
   for (int k : it_->front[u(i)]) node(k, alpha, blend);
   while (depth) restore(open[--depth]);
+  clip_ = seen;
 }
 
 bool Scene::build(Instance& it, const Color* background) {
   it_ = &it;
   const Doc& d = *d_;
+  areas_.assign(1, {}); clip_ = {-1e9, -1e9, 1e9, 1e9};
   std::swap(ops, last_); ops.clear();
   if (!gradients_) {
     gradients_ = true;
@@ -241,6 +248,7 @@ bool Scene::build(Instance& it, const Color* background) {
   if (background) { put(Op::rect); num(0); num(0); num(d.w); num(d.h); paint({Fill::solid, {background->r, background->g, background->b, background->a < 1 ? r3(background->a) : 1}, 0}, 0); }
   for (int i : it.roots) node(i, 1, Blend::normal);
   put(Op::end);
+  reach_ = areas_[0];
   return !updates.empty() || ops != last_;
 }
 

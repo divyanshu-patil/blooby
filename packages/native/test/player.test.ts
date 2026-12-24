@@ -49,7 +49,7 @@ describe('the player', () => {
   });
 
   it('says no to what is not there', () => {
-    expect(ask('setup', 'call number|nope||1|0', 'call text|mood|sad|0|0', 'call text|mood|glad|0|0', 'call go||nowhere|-1|0', 'call go||work|-1|0', 'call color|skin|#123456|0|0', 'call color|skin|red|0|0', 'call color|hair|#fff|0|0', 'call dance||||', 'call fire|poke||0|0')).toEqual([false, false, true, false, true, true, false, false, false, true]);
+    expect(ask('setup', 'call number|nope||1|0', 'call text|mood|sad|0|0', 'call text|mood|glad|0|0', 'call go||nowhere|-1|0', 'call go||work|-1|0', 'call color|skin|#123456|0|0', 'call color|skin|red|0|0', 'call color|hair|#fff|0|0', 'call dance||||', 'call number|poke||1|0')).toEqual([false, false, true, false, true, true, false, false, false, true]);
   });
 
   it('mixes between states, and does not jump', () => {
@@ -92,7 +92,7 @@ describe('the player', () => {
     expect(told(ask(`${hop};loop|||1|0`, ...frames(0, 700), 'told')).filter((x) => x.startsWith('complete')).length).toBe(2);
     expect(told(ask(hop, ...frames(0, 700), 'told'))).toEqual(['complete:jump']);
     // and once asked to it is told what it did on the way
-    expect(told(ask('setup', 'call fire|poke||0|0', ...frames(0, 600), 'told'))).toEqual(['state:jump:main', 'event:landed', 'complete:jump', 'state:idle:main']);
+    expect(told(ask('setup', 'call number|poke||1|0', ...frames(0, 600), 'told'))).toEqual(['state:jump:main', 'event:landed', 'complete:jump', 'state:idle:main']);
   });
 
   it('takes a finger: taps, drags, presses, looks', () => {
@@ -113,6 +113,12 @@ describe('the player', () => {
     expect(ask('size 400 400')).toEqual([[2, 0, 0, 2, 0, 100]]);
     expect(ask('setup fit||cover|0|0', 'size 400 400')).toEqual([[4, 0, 0, 4, -200, 0]]);
     expect(ask('setup fit||fill|0|0', 'size 400 400')).toEqual([[2, 0, 0, 4, 0, 0]]);
+  });
+
+  it('says how far it reaches out of its box, unless that is to be hidden', () => {
+    const [box, , , up] = ask('reach', 'setup', 'call go||jump|0|0', 'frame 16', 'frame 60', 'frame 100', 'frame 140', 'frame 160', 'reach').filter(Array.isArray).map((x) => x as number[]).flatMap((x) => [x, 0, 0]) as number[][];
+    expect(box).toEqual([0, 0, 200, 100]); expect(up[1]).toBeLessThan(-5); expect(up[3]).toBeGreaterThan(105);
+    expect(ask('setup overflow||hidden|0|0', 'call go||jump|0|0', 'frame 16', 'frame 60', 'frame 140', 'frame 160', 'reach').at(-1)).toEqual([0, 0, 200, 100]);
   });
 
   it('with less motion shows where things end, and not the way there', () => {

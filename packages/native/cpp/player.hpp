@@ -16,16 +16,17 @@
 ///   seek      text=state x=ms                    exactly that moment, always the same picture
 ///   progress  text=state x=0..1                  the same, as a part of how long the state is
 ///   go        text=state x=ms or -1              mixes over to it: as it was made, or in that many ms
-///   number    name x · text name text · point name x y · fire name       inputs: numbers and booleans, choices, pairs, triggers
+///   number    name x · text name text · point name x y       inputs: numbers, booleans and triggers (1), choices, pairs
 ///   color     name text=#rrggbb                  another colour for a name in its palette
 ///   pointer   name=follow|touch|sensitivity|amount|smooth|near x
 ///   playing x · speed x · loop x=-1 as made, 0 once, 1 on and on · fps x=most, 0 for all there are
+///   overflow text=visible|hidden                 whether what goes past its box is seen
 ///   fit text=contain|cover|fill · background text=#rrggbb, none or nothing for its own · motion text=system|always|never
 ///   state     text                               as a line: where it begins, and mixes over to when it changes
 namespace blooby {
 
 struct Ask { std::string op, name, text; double x = 0, y = 0; bool operator==(const Ask&) const = default; };
-/// Lines as native.ts writes them: \x1f between the five, \x1e between the lines
+/// Lines as src/api.ts writes them: \x1f between the five, \x1e between the lines
 std::vector<Ask> readAsks(const std::string& text);
 
 class Player {
@@ -46,12 +47,19 @@ class Player {
   /// Off screen, or in the background: the next frame carries on from here and does not make up for the time between
   void rest() { last_ = -1; }
   double fps() const { return fps_; }
+  /// Something is still to be drawn, whether or not it moves
+  bool refreshing() const { return dirty_; }
+  const Doc& doc() const { return *d_; }
 
   Scene& scene() { return scene_; }
   /// Lays out what has changed outside `frame`. True when there is something new to draw
   bool refresh();
+  /// What was drawn last is not there any more: it is new again, changed or not
+  void redraw() { dirty_ = force_ = true; }
   /// The character's own coordinates to the view's
   Mat view() const;
+  /// x y w h of what there is to see, in the view's coordinates: all of the view, and more when it reaches out of it
+  std::array<double, 4> reach() const;
 
   /// A finger, in the view's coordinates. `down` is true when it took hold of a part, which then is no longer a scroll
   bool down(double x, double y);
@@ -61,7 +69,7 @@ class Player {
   /// type, name, detail: "state" its name and layer · "event" its name · "tap" the part · "loop" and "complete" the state
   using Told = std::function<void(const char* type, const std::string& name, const std::string& detail)>;
   void drain(const Told& told);
-  /// For "load": name, w, h, then states with ms and whether they loop, inputs and colours, to be read by native.ts
+  /// For "load": name, w, h, then states with ms and whether they loop, inputs and colours, to be read by src/api.ts
   std::string about() const;
 
   Instance& instance() { return it_; }
@@ -73,7 +81,7 @@ class Player {
   std::vector<Ask> asks_; bool begun_ = false;
   std::string first_;
   double w_ = 0, h_ = 0, last_ = -1, speed_ = 1, fps_ = 0;
-  int loop_ = -1; bool playing_ = true, dirty_ = true, over_ = false, system_ = false, ended_ = false;
+  int loop_ = -1; bool playing_ = true, dirty_ = true, force_ = true, over_ = false, system_ = false, ended_ = false, hides_ = false;
   enum class Fit : uint8_t { contain, cover, fill } fit_ = Fit::contain;
   enum class Motion : uint8_t { system, always, never } motion_ = Motion::system;
   bool ownBg_ = true, hasBg_ = false; Color bg_;

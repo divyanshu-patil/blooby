@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { go, hit, markup, point, recolor, set, settle, start, tick, type Doc, type St } from '../../studio/src/puppet/runtime';
+import { go, hit, point, recolor, set, settle, start, tick, type Doc, type St } from '../../studio/src/puppet/runtime';
 import { compile } from '../../studio/src/puppet/compile';
 import { parse } from '../../studio/src/puppet/doc';
 import { KITS } from '../../studio/src/puppet/kits';

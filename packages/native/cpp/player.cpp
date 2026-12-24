@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <mutex>
+#include <utility>
 #include <unordered_map>
 
 namespace blooby {
@@ -63,7 +64,6 @@ bool Player::apply(const Ask& a, bool first) {
   if (a.op == "number") return done(it_.set(a.name, a.x, first));
   if (a.op == "text") return done(it_.set(a.name, a.text, first));
   if (a.op == "point") return done(it_.point(a.name, a.x, a.y, first));
-  if (a.op == "fire") return done(it_.set(a.name, 1.0));
   if (a.op == "go") return done(it_.go(a.text, a.x >= 0 ? &a.x : nullptr));
   if (a.op == "state") { first_ = a.text; return a.text.empty() || a.text == state() || done(it_.go(a.text)); }
   if (a.op == "color") { Color c; const bool ok = readColor(a.text, c) && it_.recolor(a.name, c); if (ok && !first) { it_.tick(0); dirty_ = true; } return ok; }
@@ -89,7 +89,8 @@ bool Player::apply(const Ask& a, bool first) {
   if (a.op == "speed") { speed_ = std::max(0.0, a.x); return true; }
   if (a.op == "loop") { loop_ = static_cast<int>(a.x); return true; }
   if (a.op == "fps") { fps_ = std::max(0.0, a.x); return true; }
-  if (a.op == "fit") { fit_ = a.text == "cover" ? Fit::cover : a.text == "fill" ? Fit::fill : Fit::contain; dirty_ = true; return true; }
+  if (a.op == "fit") { fit_ = a.text == "cover" ? Fit::cover : a.text == "fill" ? Fit::fill : Fit::contain; redraw(); return true; }
+  if (a.op == "overflow") { hides_ = a.text == "hidden"; redraw(); return true; }
   if (a.op == "motion") { motion_ = a.text == "always" ? Motion::always : a.text == "never" ? Motion::never : Motion::system; if (!first) poke(); return true; }
   if (a.op == "background") { ownBg_ = a.text.empty(); hasBg_ = readColor(a.text, bg_); dirty_ = true; return ownBg_ || hasBg_ || a.text == "none"; }
   return false;
@@ -154,15 +155,23 @@ bool Player::frame(double ms) {
 bool Player::refresh() {
   if (!dirty_) return false;
   dirty_ = false;
-  return scene_.build(it_, ownBg_ ? (d_->hasBg ? &d_->bg : nullptr) : hasBg_ ? &bg_ : nullptr);
+  const bool again = std::exchange(force_, false);
+  return scene_.build(it_, ownBg_ ? (d_->hasBg ? &d_->bg : nullptr) : hasBg_ ? &bg_ : nullptr) || again;
 }
 
-void Player::resize(double w, double h) { if (w == w_ && h == h_) return; w_ = w; h_ = h; }
+void Player::resize(double w, double h) { if (w == w_ && h == h_) return; w_ = w; h_ = h; redraw(); }
 
 Mat Player::view() const {
   const double kx = w_ / d_->w, ky = h_ / d_->h, k = fit_ == Fit::cover ? std::max(kx, ky) : std::min(kx, ky);
   if (fit_ == Fit::fill) return {kx, 0, 0, ky, 0, 0};
   return {k, 0, 0, k, (w_ - d_->w * k) / 2, (h_ - d_->h * k) / 2};
+}
+std::array<double, 4> Player::reach() const {
+  const Mat m = view();
+  const auto& a = scene_.reach();
+  if (hides_ || a.none()) return {0, 0, w_, h_};
+  const double x0 = std::min(0.0, m[0] * a.x0 + m[4]), y0 = std::min(0.0, m[3] * a.y0 + m[5]), x1 = std::max(w_, m[0] * a.x1 + m[4]), y1 = std::max(h_, m[3] * a.y1 + m[5]);
+  return {x0, y0, x1 - x0, y1 - y0};
 }
 std::array<double, 2> Player::inside(double x, double y) const { const Mat m = view(); return {m[0] != 0 ? (x - m[4]) / m[0] : 0, m[3] != 0 ? (y - m[5]) / m[3] : 0}; }
 
