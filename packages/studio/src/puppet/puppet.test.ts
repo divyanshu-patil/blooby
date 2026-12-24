@@ -431,6 +431,11 @@ it('watches a long scene to its end', () => {
     check(io.inputs.every((i) => i.spring) && print(io).includes('input pick a|b start=b spring=80,8'), io.inputs);
     for (const line of ['input poke trigger spring=9,9', 'input m a|b start=c', 'input n 0..1 to=3', 'blink evry=2..3', 'puppet a 9 color=#fff', 'state a\non poke -> a speed=2', 'pose p\npose p']) check(parse(`${line}\n`).problems.length > 0, line);
 
+    // two words side by side were read as one input, and the advice was to add it
+    const on = (line: string) => parse(`input next trigger\ninput n 0..9\nstate idle\nstate two\n${line}`).problems;
+    check(on('on next idle -> two')[0].hint?.includes('on next in idle -> two'), on('on next idle -> two'));
+    for (const line of ['on next -> two', 'on next in idle|two -> two', 'on n >= 3 & next in idle -> two mix=100', 'on next & !next -> two']) check(on(line).length === 0, [line, on(line)]);
+
     // critique watches a loop to its end, and leaves alone what the file says is meant
     const late = `puppet a 200\neye rect 40 fill=#f00 look=1,1 blink=.1\nz rect 9 fill=#00f o=0\nclip c 4000 loop\n  z.o=0@0,0@3000,1@3200,0@4000\n  eye.x=0@0,150@2000,0@4000\nstate a play=c`;
     const notes = review(read(late));

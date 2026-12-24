@@ -318,7 +318,7 @@ clip c 400 loop
 layer face mix=200
 state idle play=c pose=up for=900 then=calm mix=120,out
 state calm
-on go>.5 !lit in idle -> calm mix=90
+on go>.5 & !lit in idle -> calm mix=90
 on after>800 -> idle`), text = print(p);
   expect(print(read(text))).toBe(text);
   expect(compile(read(text))).toEqual(compile(p));

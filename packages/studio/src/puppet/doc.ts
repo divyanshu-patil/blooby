@@ -359,6 +359,8 @@ export function parse(text: string): { puppet: Puppet; problems: Problem[] } {
           if (!layer) throw new Bad('on comes after the states it moves between');
           const arrow = w.indexOf('->'), to = w[arrow + 1];
           if (arrow < 0 || !to) throw new Bad('on needs a state to go to', 'on poke -> laugh');
+          const loose = /[\w.]+ +(?!in )[\w!]+/.exec(w.slice(1, arrow).join(' ').replace(/(^| )in .*/, ''))?.[0].split(/ +/);
+          if (loose) throw new Bad(`on ${loose.join(' ')}: a word is missing between the two`, `on ${loose[0]} in ${loose[1]} -> ${to} to say from which state, on ${loose[0]} & ${loose[1]} -> ${to} for both at once`);
           const head = w.slice(1, arrow), inAt = head.indexOf('in'), { mix, rest } = readMix(w.slice(arrow + 2).map(pair));
           only('on … ->', rest, ['mix']);
           layer.moves.push({ ...(inAt >= 0 ? { from: head[inAt + 1].split('|') } : {}), to, when: (inAt >= 0 ? head.slice(0, inAt) : head).join('').split('&').map(readTest), ...(mix ? { mix } : {}) });
