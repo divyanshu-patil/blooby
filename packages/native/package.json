@@ -1,0 +1,13 @@
+{
+  "name": "@divyanshu-patil/blooby-native",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@blooby/studio": "workspace:*",
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
