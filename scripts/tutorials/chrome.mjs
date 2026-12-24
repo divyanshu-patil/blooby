@@ -50,7 +50,7 @@ export async function browser({ width = 1280, height = 800, pointer = true } = {
   const show = (call) => (pointer ? ev(`window.__show?.${call}`).catch(() => {}) : null);
   const b = {
     send, ev, until, errors, sleep, on, width, height,
-    async goto(url) { await send('Page.navigate', { url }); await sleep(120); await until('document.readyState==="complete"'); },
+    async goto(url) { await send('Page.navigate', { url }); await sleep(120); await until('document.readyState==="complete"', 30_000); },
     shot: async (file) => { const d = Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'); if (file) writeFileSync(file, d); return d; },
     async place(what, dx = 0.5, dy = 0.5) {
       if (Array.isArray(what)) return what;
@@ -134,7 +134,7 @@ export async function film(b, out, play, { strip = true, crop } = {}) {
   const list = (name, shots) => { writeFileSync(join(dir, name), shots.map(([f, t], i) => `file '${f}'\nduration ${Math.max(0.001, (shots[i + 1]?.[1] ?? long) - t).toFixed(4)}`).join('\n') + `\nfile '${shots.at(-1)[0]}'\n`); return ['-f', 'concat', '-safe', '0', '-i', join(dir, name)]; };
   const ff = async (...a) => { const p = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...a], { stdio: ['ignore', 'inherit', 'inherit'] }); const [code] = await once(p, 'close'); if (code) throw new Error('ffmpeg failed'); };
   const big = list('list.txt', frames.map(([f, t]) => [f, at(seen(t))])), code = ['-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-movflags', '+faststart', `${out}.mp4`];
-  if (!strip) await ff(...big, '-vf', `fps=30,${crop ? `crop=${[crop[2], crop[3], crop[0], crop[1]].map((v) => v * 1.5).join(':')},scale=1120` : 'scale=1440'}:-2:flags=lanczos,format=yuv420p`, ...code);
+  if (!strip) await ff(...big, '-vf', `fps=30,scale=1440:-2:flags=lanczos,${crop ? `crop=${[crop[2], crop[3], crop[0], crop[1]].join(':')},scale=1120:-2:flags=lanczos,` : ''}format=yuv420p`, ...code);
   else {
     // what the strip says, whenever that changes: a key stays for two seconds and a half, then fades
     const HOLD = 2.5, FADE = 0.4, moments = new Set([0, ...steps.map((s) => s.t), ...warps.filter((w) => w[2] < 99).flatMap(([a, z]) => [at(seen(a)), at(seen(z))])]);

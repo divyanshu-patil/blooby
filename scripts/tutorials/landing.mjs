@@ -37,7 +37,7 @@ export const clips = {
     await b.click(of('JavaScript'), { after: 2000 }); await b.click(of('JavaScript'), { after: 300 }); await b.move(of('dotLottie')); await sleep(700);
     await b.ev(`document.querySelector('.px-big').scrollIntoView({ block: 'center', behavior: 'smooth' })`); await sleep(600); await b.move('text=MP4'); await sleep(500); await b.move('text=GIF'); await sleep(900);
   } },
-  weights: { crop: [620, 60, 820, 512], seed: arm, start: async (b) => { await on(b, 'Pico', 2); await part(b, 'arm'); }, async play({ b }) {
+  weights: { crop: [500, 60, 940, 588], seed: { Pico: { puppet: arm.Pico.puppet.replace(/^  watch.*\n.*dial.*\n/m, '') } }, start: async (b) => { await on(b, 'Pico', 2); await part(b, 'arm'); }, async play({ b }) {
     const { at } = hands(b), goal = `js=document.querySelector('.px-goal')`;
     await b.click('text=Weights', { after: 700 }); await b.click(`js=[...document.querySelectorAll('.px-pie')].filter((g) => g.querySelectorAll('path').length > 1)[0]`, { after: 500 }); await b.drag('js=document.querySelector(".px-share input")', [34, 0, 'by'], { ms: 900, after: 700 }); await b.click('text=Automatic', { after: 500 }); await b.press('Escape', { after: 300 });
     await b.drag(goal, await at(330, 300), { ms: 900, after: 200 }); await b.drag(goal, await at(410, 250), { ms: 900, after: 200 }); await b.drag(goal, await at(376, 178), { ms: 800, after: 300 }); await part(b, 'arm'); await sleep(500);
@@ -47,7 +47,7 @@ export const clips = {
     await b.drag(await at(271, 658), [110, -120, 'by'], { ms: 1200, after: 250 }); await b.press('Meta+z', { after: 300 });
     await part(b, 'torso'); await b.drag(await at(240, 566), [0, 84, 'by'], { ms: 1200, after: 350 }); await b.drag(await at(240, 566 + 48), [70, -40, 'by'], { ms: 900, after: 500 }); await b.press('Meta+z', { after: 200 }); await b.press('Meta+z', { after: 600 });
   } },
-  input: { crop: [0, 44, 960, 600], seed: { Volt }, start: (b) => on(b, 'Volt', 4), async play({ b }) {
+  input: { crop: [0, 44, 880, 550], seed: { Volt }, start: async (b) => { await on(b, 'Volt', 4); await b.pinch([694, 330], 0.4); }, async play({ b }) {
     await sleep(400); await b.drag(bar, [52, 0, 'by'], { dx: 0.06, ms: 1500, after: 700 }); await b.drag(bar, [-30, 0, 'by'], { dx: 0.6, ms: 900, after: 700 }); await b.drag(bar, [44, 0, 'by'], { dx: 0.28, ms: 1100, after: 700 }); await b.click(bar, { dx: 0.02, after: 1100 });
   } },
   live: { crop: [300, 50, 800, 500], seed: { Mika }, start: async (b) => { await on(b, 'Mika', 2); await b.press('l'); await b.pinch([694, 330], 0.25); }, async play({ b }) {
