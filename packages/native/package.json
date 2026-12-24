@@ -28,13 +28,21 @@
   "types": "./lib/typescript/index.d.ts",
   "exports": {
     ".": {
+      "nitro-ui": "./src/nitro-ui.tsx",
       "types": "./lib/typescript/index.d.ts",
       "default": "./lib/module/index.js"
     },
     "./assets": {
+      "nitro-ui": {
+        "types": "./src/assets.nitro-ui.d.ts"
+      },
       "types": "./src/assets.d.ts"
     },
+    "./nitro-ui-bundler": "./nitro-ui-bundler.js",
     "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
   "files": [
     "src",
@@ -42,6 +50,10 @@
     "cpp",
     "ios",
     "docs",
+    "nitrogen/generated",
+    "nitro.json",
+    "nitro-ui-bundler.js",
+    "Package.swift",
     "*.podspec"
   ],
   "publishConfig": {
@@ -49,19 +61,28 @@
   },
   "scripts": {
     "build": "bob build",
-    "prepack": "bob build",
+    "prepack": "nitrogen && bob build",
     "lint": "oxlint src test",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "nitrogen && tsc -p tsconfig.json",
     "test": "vitest run",
     "pack:here": "pnpm pack --out blooby-native.tgz",
-    "characters": "tsx scripts/characters.ts"
+    "characters": "tsx scripts/characters.ts",
+    "specs": "nitrogen"
   },
   "peerDependencies": {
     "react": ">=19",
-    "react-native": ">=0.82"
+    "react-native": ">=0.82",
+    "nitro-core": "*",
+    "nitro-ui-renderer": ">=0.7"
   },
   "peerDependenciesMeta": {
     "react-native": {
+      "optional": true
+    },
+    "nitro-core": {
+      "optional": true
+    },
+    "nitro-ui-renderer": {
       "optional": true
     }
   },
@@ -69,6 +90,9 @@
     "@blooby/studio": "workspace:*",
     "@resvg/resvg-js": "^2.6.2",
     "@types/react": "^19.2.17",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.7.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
     "react": "19.3.0",
     "react-native": "0.89.0",
     "react-native-builder-bob": "^0.44.2",
@@ -90,7 +114,8 @@
           "project": "tsconfig.build.json"
         }
       ]
-    ]
+    ],
+    "exclude": "**/{nitro-ui.tsx,specs/**}"
   },
   "codegenConfig": {
     "name": "BloobyNativeSpec",

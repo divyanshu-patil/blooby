@@ -1,4 +1,4 @@
-#import "BloobyCanvas.h"
+#import "include/BloobyCanvas.h"
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -155,11 +155,12 @@ static NSString *text(const std::string &s) { return [[NSString alloc] initWithB
   void (^read)(NSData *, NSString *) = ^(NSData *data, NSString *why) {
     Loaded got;
     if (data) got = Library::load(uri, static_cast<const uint8_t *>(data.bytes), data.length); else { got.code = "not-found"; got.message = (why ?: @"there is no such file").UTF8String; }
-    dispatch_async(dispatch_get_main_queue(), ^{
+    void (^then)(void) = ^{
       BloobyCanvas *me = weak;
       if (!me || me->_asked != asked) return;
       if (got.doc) [me show:got.doc]; else if (me.onTold) me.onTold(@"error", text(got.code), text(got.message));
-    });
+    };
+    if (NSThread.isMainThread) then(); else dispatch_async(dispatch_get_main_queue(), then);
   };
   NSURL *url = [NSURL URLWithString:source];
   if ([url.scheme hasPrefix:@"http"]) {
@@ -169,6 +170,12 @@ static NSString *text(const std::string &s) { return [[NSString alloc] initWithB
       read(status < 300 ? data : nil, error.localizedDescription ?: [NSString stringWithFormat:@"the server answered %ld", static_cast<long>(status)]);
     }];
     [_task resume];
+    return;
+  }
+  if ([source hasPrefix:@"data:"]) {
+    const NSUInteger at = [source rangeOfString:@","].location;
+    // a few KB, so it is there before the first frame
+    read(at == NSNotFound ? nil : [[NSData alloc] initWithBase64EncodedString:[source substringFromIndex:at + 1] options:0], @"it is not base64");
     return;
   }
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{

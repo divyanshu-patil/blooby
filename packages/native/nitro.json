@@ -1,0 +1,8 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["bloobynative"],
+  "apple": { "moduleName": "BloobyNative" },
+  "android": { "namespace": ["bloobynative"], "cxxLibName": "BloobyNative" },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "lib", "example", "example-nitro", "test", "scripts"]
+}

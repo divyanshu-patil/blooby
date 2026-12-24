@@ -7,7 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 /// Main thread only.
 @interface BloobyCanvas : UIView
 
-/// Where its .blooby file is: file:, http(s): or the name of one in the app
+/// Where its .blooby file is: file:, http(s):, data: with it inside, or the name of one in the app
 @property(nonatomic, copy, nullable) NSString *source;
 /// What it is told to be, as lines (cpp/player.hpp says what can be in them). Only what is new in it is done
 @property(nonatomic, copy, nullable) NSString *setup;

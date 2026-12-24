@@ -5,7 +5,7 @@
 #import <react/renderer/components/BloobyNativeSpec/Props.h>
 #import <react/renderer/components/BloobyNativeSpec/RCTComponentViewHelpers.h>
 
-#import "../shared/BloobyCanvas.h"
+#import "../shared/include/BloobyCanvas.h"
 
 using namespace facebook::react;
 

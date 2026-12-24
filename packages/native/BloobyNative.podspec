@@ -12,7 +12,7 @@ Pod::Spec.new do |s|
   s.platforms    = { :ios => min_ios_version_supported }
   s.source       = { :git => "https://github.com/divyanshu-patil/blooby.git", :tag => "native-v#{s.version}" }
 
-  s.source_files = "cpp/*.{hpp,cpp}", "ios/shared/*.{h,mm}", "ios/react/*.{h,mm}"
+  s.source_files = "cpp/*.{hpp,cpp}", "ios/shared/**/*.{h,mm}", "ios/react/*.{h,mm}"
   s.private_header_files = "cpp/*.hpp", "ios/**/*.h"
   s.frameworks   = "UIKit", "QuartzCore", "Metal", "CoreGraphics"
   s.libraries    = "z"
