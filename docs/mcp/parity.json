@@ -1,6 +1,6 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-23T23:29:01.835Z",
+  "generatedAt": "2026-12-24T07:14:48.599Z",
   "summary": {
     "capabilities": 255,
     "byKind": {
@@ -1265,7 +1265,8 @@
         "packages/studio/src/core/props.test.ts",
         "packages/studio/src/core/store.test.ts",
         "packages/studio/src/engine/engine.test.ts",
-        "packages/studio/src/engine/session.test.ts"
+        "packages/studio/src/engine/session.test.ts",
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
       ],
       "docs": "tools.md#add_modifier"
     },

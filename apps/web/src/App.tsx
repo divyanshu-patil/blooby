@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router';
 import {
-  Avatar, EmptyState, Icon, LegalPage, Opening, Shell, Splashscreen, WhatsNewButton, auth, authApi, configureWhatsNew, startTour, startTourWhenReady,
+  Avatar, EmptyState, Icon, LegalPage, Opening, Shell, Splashscreen, WhatsNewButton, auth, authApi, configureWhatsNew, startTour,
   usePageViews, useSession,
   type DriveStep, type NavGroup, type SessionUser,
 } from '@blooby/studio';
@@ -124,10 +124,6 @@ function AppShell({ user, tourReady }: { user: SessionUser; tourReady: boolean }
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  useEffect(() => {
-    if (tourReady && pathname === '/projects') startTourWhenReady('web', WEB_TOUR);
-  }, [tourReady, pathname]);
-
   return (
     <Shell
       nav={NAV}
@@ -140,7 +136,8 @@ function AppShell({ user, tourReady }: { user: SessionUser; tourReady: boolean }
           <WhatsNewButton surface="dashboard" autoOpen={tourReady} />
           <Avatar name={user.name ?? user.email} url={user.avatarUrl} size={24} />
           <span className="who-name" title={user.email ?? undefined}>{user.name ?? user.email ?? 'Signed in'}</span>
-          <button className="btn ghost icon sm" title="Replay the tour" aria-label="Replay the tour"
+          {/* never by itself: an empty dashboard says where to start, and a tour would cover it */}
+          <button className="btn ghost icon sm" title="Show me around" aria-label="Show me around"
             onClick={() => startTour('web', WEB_TOUR, { force: true })}><Icon name="help" size={16} /></button>
           <button className="btn ghost sm" onClick={() => void auth.signOut()}>Sign out</button>
         </div>

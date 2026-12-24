@@ -63,7 +63,7 @@ export function Docs() {
       <header className="doc-top">
         <button type="button" className="doc-menu" aria-expanded={open} aria-controls="doc-nav" title="All pages" onClick={() => setOpen(!open)}>Menu</button>
         <Link to="/" className="doc-brand" title="Blooby home"><BloobyMark size={24} /><span>blooby</span><i>docs</i></Link>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the docs" aria-label="Search the docs" title="Search every page" />
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search the docs" title="Search every page" />
         <a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noreferrer" title="The source on GitHub">GitHub</a>
         <Link className="doc-go" to="/projects" title="Open your projects, or sign in">Open the Studio</Link>
       </header>

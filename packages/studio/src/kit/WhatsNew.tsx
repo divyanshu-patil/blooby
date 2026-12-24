@@ -7,7 +7,7 @@ import { Icon } from '../ui/bits';
 /**
  * The "What's new" button and its panel — the same one in the editor and on the dashboard.
  *
- * It opens by itself once when there is something the person has not seen, lists everything
+ * It opens by itself once when there is something the person has not seen since they were last here, lists everything
  * newer than what they last closed it on, and keeps older releases one click away. An item with
  * a tour here gets "Show me", which closes the panel and walks to the feature; an item that lives
  * on the other surface says where to find it instead. Closing it records the newest version seen.
@@ -21,8 +21,11 @@ export function WhatsNewButton({ surface, autoOpen = true }: { surface: Surface;
   const pending = useRef(unseen.length);
   pending.current = unseen.length;
 
+  // somebody who has never been here has missed nothing: what is here now is where they start
+  useEffect(() => { if (!seen) markWhatsNewSeen(); }, [seen]);
+
   useEffect(() => {
-    if (!autoOpen || opened.current || !unseen.length) return;
+    if (!seen || !autoOpen || opened.current || !unseen.length) return;
     // after the first paint and the onboarding tour's own start, so they do not stack
     // and never over a tour someone is in the middle of: try again once it is done
     const t = setInterval(() => {
@@ -31,7 +34,7 @@ export function WhatsNewButton({ surface, autoOpen = true }: { surface: Surface;
       if (pending.current) { opened.current = true; setOpen(true); }
     }, 1200);
     return () => clearInterval(t);
-  }, [autoOpen, unseen.length]);
+  }, [seen, autoOpen, unseen.length]);
 
   const close = () => { setOpen(false); markWhatsNewSeen(LATEST_RELEASE); };
 

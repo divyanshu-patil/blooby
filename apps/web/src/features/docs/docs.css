@@ -88,5 +88,6 @@
   .doc-body nav a { padding-block: 9px; }
   .doc-body main { padding-top: 26px; }
   .docs h1 { font-size: 29px; }
+  .doc-code pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .doc-cards { grid-template-columns: minmax(0, 1fr); }
 }
