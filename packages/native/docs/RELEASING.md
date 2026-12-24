@@ -40,13 +40,13 @@ After a change to the characters: `pnpm --filter blooby-native characters` write
 
 ## A release
 
-`"private": true` in `package.json` keeps it from being published by accident.
+npm takes a version once: without a new `version` nothing can be published by accident.
 
 1. Every test, on a Mac, and both apps on a real iPhone and a real Android phone
 2. The new numbers in [BENCHMARKS](BENCHMARKS.md)
 3. `version` in `package.json`. The podspec reads it from there
 4. `pnpm pack:here`, and a look into it: `tar tzf blooby-native.tgz`
-5. Take out `private`, `pnpm publish`, and a tag `native-v<version>`
+5. `npm publish`, and a tag `native-v<version>`
 6. **Then** the site, whose docs tell people to install it
 
 A new field in the file that must not be ignored is a minor version at least, and the player goes out **before** the Studio and the command line write such files. If a release is bad, `npm deprecate` it and publish the one before as a new patch: files do not have to change, since every player reads the older ones.

@@ -1,7 +1,6 @@
 {
   "name": "blooby-native",
   "version": "0.1.0",
-  "private": true,
   "description": "Blooby characters in React Native and NitroUI: state machine, taps, gaze and all, drawn by the GPU.",
   "keywords": [
     "react-native",
