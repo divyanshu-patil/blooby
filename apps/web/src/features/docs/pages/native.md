@@ -2,12 +2,10 @@
 
 One component that plays a character on iOS and Android. It is drawn by the GPU at the speed of the screen, and no JavaScript runs while it moves. Its states, inputs, springs, gaze and taps are the ones you see in the Studio.
 
-> **Not on npm yet.** `blooby-native` is built and tested in the Blooby repository, and comes to npm next. Until then, an app that needs a character today can play its [`.lottie`](/docs/app#lottie-and-dotlottie).
-
 ## 1. Export it
 
 ```sh
-npx blooby export nori.bloobypuppet --format blooby -o assets/
+npx @divyanshu-patil/blooby export nori.bloobypuppet --format blooby -o assets/
 ```
 
 In the Studio it is on the **Deliver** page. A `.blooby` file is the whole character in 3 to 10 KB, compressed. It is made from a character (`.bloobypuppet`). A Blooby Classic project exports as `.lottie`.
@@ -150,7 +148,7 @@ There is no `duration`: set `speed`. A `.json` or `.lottie` file does not play i
 | React Native | 0.82, New Architecture | 0.89.0 |
 | NitroUI | 0.7 | 0.7.0 |
 | iOS | 15.1 | iOS simulator |
-| Android | 7 (API 24), with OpenGL ES 3.0 | Building; not yet run on a phone |
+| Android | 7 (API 24), in NitroUI 8 (API 26), with OpenGL ES 3.0 | Both example apps build; not yet run on a phone |
 
 ## Good manners
 

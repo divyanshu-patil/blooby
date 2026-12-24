@@ -197,6 +197,7 @@ export function Landing() {
         <h2 className="lp-heading">And in your phone app.</h2>
         <p className="lp-lead lp-center">One component for React Native and NitroUI, on iOS and Android. A character is a few KB, the GPU draws it, and no JavaScript runs while it moves. Tick off the day and see.</p>
         <Pocket />
+        <p className="lp-center"><code className="lp-code">npm install blooby-native</code></p>
         <p className="lp-lead lp-center">It has the controls you know from a Lottie view, and states on top. <Link className="lp-inline" to="/docs/native">Read how to use it</Link>.</p>
       </section>
 
