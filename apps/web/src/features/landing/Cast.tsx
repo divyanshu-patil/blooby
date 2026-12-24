@@ -207,3 +207,29 @@ export function Scenes() {
     </div>
   );
 }
+
+const HABITS = ['Drink water', 'Walk outside', 'Ten pages'];
+/** Pip in an app on a phone, and the component that app would have, saying what it says now. */
+export function Pocket() {
+  const [done, setDone] = useState([true, false, false]), n = done.filter(Boolean).length, locked = n < HABITS.length;
+  return (
+    <div className="lp-pocket">
+      <pre className="lp-pocket-code"><code>{`import { Blooby } from 'blooby-native';
+import pip from './pip.blooby';
+
+<Blooby
+  source={pip}
+  inputs={{
+    progress: ${n} / ${HABITS.length},
+    locked: ${locked},
+  }}
+  onEvent={(name) => celebrate(name)}
+/>`}</code></pre>
+      <div className="lp-phone">
+        <div className="lp-phone-stage" style={{ background: who('pip').color }}><Actor id="pip" inputs={{ locked, progress: n / HABITS.length }} /></div>
+        <p role="status">{locked ? `${HABITS.length - n} to go, and Pip wakes up` : 'All done. Pip is yours!'}</p>
+        {HABITS.map((h, i) => <label key={h} className="lp-check"><input type="checkbox" checked={done[i]} onChange={() => setDone(done.map((d, k) => (k === i ? !d : d)))} />{h}</label>)}
+      </div>
+    </div>
+  );
+}
