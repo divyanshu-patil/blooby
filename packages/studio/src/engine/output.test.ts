@@ -66,6 +66,9 @@ const s = await EditorSession.open(defaultProject());
   it('a removal is marked destructive, a read is not', check(toTool(byId('remove_layer')).annotations.destructiveHint && !toTool(byId('evaluate')).annotations.destructiveHint && toTool(byId('evaluate'), true).annotations.destructiveHint));
   it('a tool says what it does to the project', check(toTool(byId('add_keyframe')).description.includes('(undoable)') && toTool(byId('evaluate')).description.includes('read-only') && toTool(byId('transaction_rollback')).description.includes('changes the project]')));
   it('the everyday list names real edit tools', check(EVERYDAY.has('add_keyframe')));
+  // every listed tool is paid for on every turn: this is the budget, and it only goes down
+  const listed = JSON.stringify(capabilities().filter((c) => EVERYDAY.has(c.id)).map((c) => toTool(c))).length;
+  it('the everyday tools stay small', check(listed < 16_000, `${listed} characters`));
   it('results print sets and big numbers, and are cut before they flood a context', check(resultText({ a: new Set([1]), b: 2n }).includes('2') && resultText('x'.repeat(90_000)).includes('cut at 80,000')));
 }
 

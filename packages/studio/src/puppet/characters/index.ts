@@ -1,4 +1,5 @@
 import bram from './bram.bloobypuppet?raw';
+import buddy from './buddy.bloobypuppet?raw';
 import dex from './dex.bloobypuppet?raw';
 import hoot from './hoot.bloobypuppet?raw';
 import juno from './juno.bloobypuppet?raw';
@@ -12,6 +13,7 @@ import volt from './volt.bloobypuppet?raw';
 
 /** Characters to start from. Each is a whole .bloobypuppet file: read one to see how a thing is done. */
 export const CHARACTERS: { id: string; name: string; tagline: string; tags: string[]; text: string }[] = [
+  { id: 'buddy', name: 'Buddy', tagline: 'a whole animal to dress: arms, legs, tail and face that already wave, hop, cheer, sulk and sleep', tags: ['body', 'animal', 'bear', 'cat', 'dog', 'fox', 'mascot', 'starter', 'arms', 'legs', 'wave', 'jump', 'cheer', 'sleep', 'sad'], text: buddy },
   { id: 'bram', name: 'Bram', tagline: 'a bearded head in a knitted hat: calm, happy, cross, sleepy, laughs when tapped', tags: ['head', 'avatar', 'face', 'beard', 'hat', 'person', 'mood', 'laugh', 'sticker'], text: bram },
   { id: 'juno', name: 'Juno', tagline: 'curly hair and swinging hoops: winks, gasps, cheers; hats and glasses to switch', tags: ['head', 'avatar', 'face', 'hair', 'person', 'wink', 'glasses', 'outfit', 'sticker'], text: juno },
   { id: 'mika', name: 'Mika', tagline: 'a magician who taps her hat until a rabbit climbs out: a six-second scene, a bow and a wink', tags: ['person', 'magic', 'hat', 'rabbit', 'wand', 'hands', 'scene', 'surprise', 'reveal', 'celebrate', 'sticker'], text: mika },

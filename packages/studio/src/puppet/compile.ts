@@ -1,6 +1,6 @@
 import { pathBounds } from '../core/path';
-import { isGaze, targets, twinId, type Paint, type Part, type Puppet, type Test, type Value } from './doc';
-import type { Doc, DocNode, DocPart } from './runtime';
+import { isGaze, readPaint, targets, twinId, type Mix, type Paint, type Part, type Puppet, type Test, type Value } from './doc';
+import type { Doc, DocNode, DocPart, MixDoc } from './runtime';
 import { cubics, isOpen, matched, shapePath, type Shape } from './shape';
 
 /**
@@ -8,10 +8,12 @@ import { cubics, isOpen, matched, shapePath, type Shape } from './shape';
  * colour that changes becomes a weight, so all a player ever does is arithmetic.
  */
 
-const SLOT: Record<string, number> = { x: 0, y: 1, rot: 2, s: 3, sx: 4, sy: 5, q: 6, o: 7, dash: 8, trim: 9, blink: 10 };
-const WEIGHTS = 11;
+const SLOT: Record<string, number> = { x: 0, y: 1, rot: 2, s: 3, sx: 4, sy: 5, q: 6, o: 7, dash: 8, trim: 9, blink: 10, sticker: 11, z: 12 };
+const WEIGHTS = 13;
 const OPS = ['=', '!=', '>', '<', '>=', '<='];
 const r2 = (v: number) => Math.round(v * 100) / 100 || 0;
+/** `folded:.4` is four tenths of the way to that shape or colour */
+export const partly = (v: Value): [string, number] => { const m = /^([^:]+):(\d*\.?\d+)$/.exec(String(v)); return m ? [m[1], Math.min(1, +m[2])] : [String(v), 1]; };
 type Full = Part & { /** the part it is the mirror image of */ mirrored?: string };
 
 /** Every part, with each twin written out as the mirror image it is, stacked right after the one it mirrors. */
@@ -79,6 +81,14 @@ function pieces(all: number[][][], pins: number[][]): number[][][] {
     return out.map((v, i) => (i ? r2(v) : v));
   }));
 }
+/** `soft(fur)`: the colour with light on it from above, as if it were round. Three stops, so every format can show it. */
+function softly(c: string, amount = 1): Paint {
+  if (!COLOR.test(c)) return { color: c };
+  const h = c.length < 6 ? [...c.slice(1)].map((x) => x + x).join('') : c.slice(1), v = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)), rest = h.slice(6);
+  const to = (goal: number[], k: number) => `#${v.map((x, i) => Math.round(x + (goal[i] - x) * k * amount).toString(16).padStart(2, '0')).join('')}${rest}`;
+  // light is warm and shade is cool: grey over a colour only makes it dirty
+  return { linear: { angle: 180, stops: [to([255, 252, 236], 0.3), c, to([v[0] * 0.55, v[1] * 0.45, v[2] * 0.62 + 16], 0.36)] } };
+}
 const COLOR = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const CSS: Record<string, string> = { white: '#ffffff', black: '#000000', red: '#ff0000', none: 'none', transparent: '#0000' };
 
@@ -106,7 +116,7 @@ export function compile(p: Puppet): Doc {
   const cols: Doc['cols'] = [], seen = new Map<string, number>(), names: Record<string, number> = {};
   const hex = (c: string): string => { const v = p.colors[c] ?? CSS[c] ?? c; return v !== c && p.colors[v] ? hex(v) : COLOR.test(v) || v === 'none' ? v : '#d9d9d9'; };
   const color = (q: Paint | string): number => {
-    const x = typeof q === 'string' ? { color: q } : q, key = JSON.stringify(x);
+    const said = typeof q === 'string' ? readPaint(q) : q, x: Paint = said.soft ? softly(hex(said.soft.color), said.soft.amount) : said, key = JSON.stringify(x);
     if (seen.has(key)) return seen.get(key)!;
     if (x.color !== undefined) { const v = hex(x.color); cols.push(v === 'none' ? { none: 1 } : v); if (p.colors[x.color]) names[x.color] = cols.length - 1; }
     else cols.push(x.linear ? { a: x.linear.angle, s: x.linear.stops.map(hex) } : { s: x.radial!.map(hex) });
@@ -142,7 +152,7 @@ export function compile(p: Puppet): Doc {
 
   // the other shapes and colours each part turns to, one weight each
   const weights = sorted.map((x) => ({ shape: Object.keys(x.variants ?? {}), fill: [] as string[], line: [] as string[] }));
-  const wanted = (i: number, prop: string, v: Value) => { if ((prop === 'fill' || prop === 'line') && v !== 'rest' && !weights[i][prop].includes(String(v))) weights[i][prop].push(String(v)); };
+  const wanted = (i: number, prop: string, said: Value) => { const [v] = partly(said); if ((prop === 'fill' || prop === 'line') && v !== 'rest' && !weights[i][prop].includes(v)) weights[i][prop].push(v); };
   const each = (target: string, prop: string, f: (i: number, prop: string) => void) => { for (const id of targets(sorted, target)) f(index.get(id)!, prop); };
   const note = (i: number, prop: string, v: Value) => { const w = /^(fill|line)\/(.+)$/.exec(prop); if (w) wanted(i, w[1], w[2]); else wanted(i, prop, v); };
   for (const s of p.poses) for (const q of s.set) each(q.target, q.prop, (i, prop) => note(i, prop, q.value));
@@ -161,7 +171,7 @@ export function compile(p: Puppet): Doc {
   const drawn = (i: number, slot: number) => (slot === 7 ? sorted[i].o ?? 1 : 0);
   const spread = (target: string, prop: string, f: (channel: number, value: (v: Value) => number) => void) => { const all = targets(sorted, target); if (!all.length && isGaze(target, prop)) return f(channel(-1, -1 - inAt(`${target}.${prop}`)), Number); return each(target, prop, (i) => {
     const flip = all.includes(sorted[i].mirrored ?? '') && (prop === 'x' || prop === 'rot');
-    if (prop === 'shape' || prop === 'fill' || prop === 'line') { for (const name of weights[i][prop]) f(channel(i, slotOf(i, `${prop}/${name}`)), (v) => (v === name ? 1 : 0)); return; }
+    if (prop === 'shape' || prop === 'fill' || prop === 'line') { for (const name of weights[i][prop]) f(channel(i, slotOf(i, `${prop}/${name}`)), (v) => { const [to, much] = partly(v); return to === name ? much : 0; }); return; }
     const slot = slotOf(i, prop);
     if (slot >= 0) f(channel(i, slot), (v) => (flip ? -Number(v) : Number(v) - drawn(i, slot)));
   }); };
@@ -169,10 +179,15 @@ export function compile(p: Puppet): Doc {
   const poses = p.poses.map((s) => { const out: number[] = []; for (const q of s.set) spread(q.target, q.prop, (c, val) => out.push(c, val(q.value))); return out; });
   const clips: Doc['clips'] = p.clips.map((c) => {
     const k: Doc['clips'][0]['k'] = [];
-    for (const t of c.tracks) spread(t.target, t.prop, (at, val) => { const keys = t.keys.map((q) => { const e = easing(q.ease); return (e ? [q.t, val(q.v), e] : [q.t, val(q.v)]) as [number, number, (string | number[])?]; }); if (keys.length) k.push([at, keys]); });
+    for (const t of c.tracks) spread(t.target, t.prop, (at, val) => { const keys = t.keys.map((q) => { const e = t.prop === 'z' ? 'hold' : easing(q.ease); return (e ? [q.t, val(q.v), e] : [q.t, val(q.v)]) as [number, number, (string | number[])?]; }); if (keys.length) k.push([at, keys]); });
     return { n: c.name, ms: c.ms, ...(c.loop ? { loop: 1 as const } : {}), k };
   });
-  const mix = (m?: { ms: number; ease?: string }) => (m ? { mix: [m.ms, easing(m.ease)] as [number, string | number[] | null] } : {});
+  const mix = (m?: Mix): { mix?: MixDoc } => {
+    if (!m) return {};
+    const own: Record<number, [number, string | number[] | null, number]> = {};
+    for (const x of m.parts ?? []) for (const id of targets(sorted, x.target)) ch.forEach(([i], c) => { if (i === index.get(id)) own[c] = [x.ms, easing(x.ease), x.after ?? 0]; });
+    return { mix: [m.ms, easing(m.ease), ...(m.after || m.parts ? [m.after ?? 0] : []), ...(m.parts ? [own] : [])] as MixDoc };
+  };
   const layers: Doc['layers'] = p.layers.filter((l) => l.states.length).map((l) => {
     const at = (n?: string) => l.states.findIndex((s) => s.name === n), known = (a: string[], b: { name: string }[]) => a.map((n) => b.findIndex((x) => x.name === n)).filter((i) => i >= 0);
     return {
@@ -184,8 +199,20 @@ export function compile(p: Puppet): Doc {
 
   const world = (i: number): M => { const x = sorted[i], up = x.parent === undefined ? -1 : index.get(x.parent)!; return up < 0 ? placed(x) : times(world(up), placed(x)); };
   const slots = new Set(ch.map(([i, s]) => `${i}.${s}`)), masks = new Set<number>(), cuts = new Set<number>();
+  // only a character whose layers change places pays for working out their order
+  const zs = ch.some(([i, s]) => i >= 0 && s === SLOT.z), flatAt = new Map(flat.map((x, i) => [x, i]));
+  /** its line: its own, or the outline of what it is on. A finger gets a thinner one than a belly */
+  const lineOf = (x: Part) => {
+    if (x.line) return x.line.width ? x.line : undefined;
+    if (!x.fill || !x.shape || x.shape.kind === 'text' || (x.shape.kind === 'hose' ? !x.shape.thick : isOpen(x.shape))) return undefined;
+    let ink: Part['outline'];
+    for (let up: Part | undefined = x; up; up = up.parent === undefined ? undefined : sorted[index.get(up.parent)!]) { if (up.mask) return undefined; ink ??= up.outline; }
+    if (!ink?.width) return undefined;
+    const b = x.shape.kind === 'hose' ? null : pathBounds(shapePath(x.shape)), small = b ? Math.min(b.x1 - b.x0, b.y1 - b.y0) : 99;
+    return { color: ink.color, width: r2(ink.width * Math.min(1, Math.max(0.5, 0.4 + small / 80))) };
+  };
   const parts: DocPart[] = sorted.map((x, i) => {
-    const s = x.shape, w = weights[i], q: DocPart = { id: x.id, p: x.parent === undefined ? -1 : index.get(x.parent)!, at: x.at, w: w.shape.length + w.fill.length + w.line.length };
+    const line = lineOf(x), s = x.shape, w = weights[i], q: DocPart = { id: x.id, p: x.parent === undefined ? -1 : index.get(x.parent)!, at: x.at, w: w.shape.length + w.fill.length + w.line.length };
     if (x.pivot && (x.pivot[0] || x.pivot[1])) q.pv = x.pivot;
     if (x.rot) q.rot = x.rot;
     if (x.s) q.s = x.s;
@@ -208,14 +235,18 @@ export function compile(p: Puppet): Doc {
     }
     // what is not said is drawn grey, so it is seen; a line on its own has nothing in it
     const solid = !!s && (s.kind === 'hose' ? !!s.thick : !isOpen(s));
-    if (s && (s.kind !== 'hose' || s.thick) && (x.fill || !x.line) && (solid || x.fill)) q.f = [color(x.fill ?? '#d9d9d9'), ...w.fill.map(color)];
-    if (s && (x.line || (!x.fill && !solid))) { q.l = [color(x.line?.color ?? '#24100a'), ...w.line.map(color)]; q.lw = x.line?.width ?? 6; if (x.cap) q.cap = x.cap; }
+    if (s && (s.kind !== 'hose' || s.thick) && (x.fill || !line) && (solid || x.fill)) q.f = [color(x.fill ?? '#d9d9d9'), ...w.fill.map(color)];
+    if (s && (line || (!x.fill && !solid && !x.line))) { q.l = [color(line?.color ?? '#24100a'), ...w.line.map(color)]; q.lw = line?.width ?? 6; if (x.cap) q.cap = x.cap; }
     const trims = slots.has(`${i}.9`) || x.drive?.some((d) => d.prop === 'trim') || x.move?.some((d) => d.prop === 'trim');
     if (x.dash) q.dash = x.dash.length % 2 ? [...x.dash, ...x.dash] : x.dash;
     if (trims) { q.trim = 1; q.len = r2(measure(subs ?? [])); }
     if (x.blend) q.blend = x.blend;
     if (ref(x.mask) >= 0) masks.add(q.mask = ref(x.mask));
     if (ref(x.cut) >= 0) cuts.add(q.cut = ref(x.cut));
+    // a gradient cannot be mixed with anything, so what is one, or turns into one, is drawn over what it was
+    const flat = (c: number) => typeof cols[c] === 'string', turns = (list: number[] | undefined, line: 0 | 1) => (list ?? []).flatMap((c, k) => (k && !(flat(list![0]) && flat(c)) ? [[k, line] as [number, 0 | 1]] : []));
+    const ov = [...turns(q.f, 0), ...turns(q.l, 1)]; if (ov.length) q.ov = ov;
+    if (zs) q.z = [x.z ?? 0, flatAt.get(x)!];
     if (x.sticker) q.st = [x.sticker.width, hex(x.sticker.color), ...(x.sticker.edge ? [hex(x.sticker.edge)] : [])] as DocPart['st'];
     if (x.look) q.look = x.look as number[];
     if (x.lag) q.lag = x.lag as number[];
@@ -248,7 +279,7 @@ export function compile(p: Puppet): Doc {
   for (const i of cuts) if (parts[i].d) parts[i].c = cubics(parts[i].d!);
   for (const n of Object.keys(p.colors)) color(n);
   return {
-    v: 1, n: p.name, w: p.size[0], h: p.size[1], ...(p.bg ? { bg: hex(p.bg) } : {}), cols, names, parts, tree, order, masks: [...masks], cuts: [...cuts], ch, in: inputs, poses, clips, layers,
+    v: 1, n: p.name, w: p.size[0], h: p.size[1], ...(p.bg ? { bg: hex(p.bg) } : {}), cols, names, parts, tree, order, masks: [...masks], cuts: [...cuts], ...(zs ? { zs: 1 as const } : {}), ch, in: inputs, poses, clips, layers,
     ...(p.blink || p.parts.some((x) => x.blink) ? { blink: p.blink ?? { every: [2.4, 5] as [number, number], close: 70, open: 130, double: 0.15 } } : {}), blinkIn: inAt('blink'), ...(p.pointer ? { ptr: p.pointer } : {}),
   };
 }

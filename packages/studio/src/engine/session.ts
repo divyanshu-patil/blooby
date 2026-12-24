@@ -16,7 +16,8 @@ import { frameSvg, contactSheetSvg, type FrameWindow } from '../export/frame';
 import { actionOf, capabilities, capability, findCapabilities, registerCapabilities, summaryOf, wordsOf, CAPABILITY_VERSION, type Capability, type JsonSchema } from './registry';
 import { CHARACTERS } from '../puppet/characters';
 import { film } from '../puppet/frames';
-import { PUPPET_GUIDE } from '../puppet/guide';
+import { DRAW_WELL, PUPPET_GUIDE } from '../puppet/guide';
+import { SHARED_HELP } from './mcpTools';
 import { review } from '../puppet/review';
 import { changedPaths, diffProjects, isEmptyDiff, type EntityRef, type ProjectDiff } from './diff';
 
@@ -463,12 +464,13 @@ How to build good animation in Blooby, step by step:
    preset_get for its real keyframes: timing, amplitude, easing. guide_get { topic: "craft" } has the numbers that
    separate animation from interpolation — read it once per task.
 3. PLAN — beats with absolute times (rest → anticipate → move → overshoot → settle → hold → return).
-4. ACT — small batches of edit capabilities (add_keyframe, set_property with atMs, add_layer, add_text, add_emitter…).
-   Wrap a multi-step change in transaction_begin / transaction_commit; transaction_rollback undoes it all.
-   checkpoint_create before anything risky.
+4. ACT — batch_execute with many edits in one call (add_keyframe, set_property with atMs, add_layer, add_text, add_emitter…).
+   Only the everyday tools are listed; search finds the other 200, capability_get shows one, invoke runs it: add_modifier,
+   set_layer_effect, create_preset, timeline_get, inspector_get, evaluate, transaction_begin, checkpoint_create…
+   ${SHARED_HELP}
 5. CHECK — render_frame at the key times or render_sequence for a contact sheet; evaluate for exact numbers.
    critique { request } reviews the motion like a senior animator would. Fix what it names.
-6. SAVE — project_save; preset_save to keep a reusable preset; export_start for Lottie / dotLottie.
+6. SAVE — project_save; invoke preset_save to keep a reusable preset; export_start for Lottie / dotLottie.
 
 A CHARACTER (layers that follow rules: gaze, lag, swing, pins, states, taps) is one text instead: guide_get { topic:
 "character" }, then character_edit { from } or { text }, character_edit { edits } for changes, render_sequence { state, do }
@@ -486,7 +488,7 @@ const GUIDES: Record<string, () => string> = {
     ...EFFECT_KINDS.map((k) => `layer effect ${k}(${Object.keys(EFFECTS[k].params).join(', ')})`),
     ...MODIFIER_KINDS.map((k) => `modifier ${k}: ${MODIFIERS[k].help}`),
   ].join('\n'),
-  character: () => PUPPET_GUIDE,
+  character: () => `Any animal, monster or toy: character_edit { from: "buddy" }, a whole one that waves, hops, cheers, sulks and sleeps, then redraw it until nobody sees where it came from. Keep the names me head handL handR footL footR shadow eye* mouth: the ready-made motion moves those. Then small edits, not the whole text again.\n\nDRAWING IT WELL\n${DRAW_WELL}\n\nTHE FORMAT\n${PUPPET_GUIDE}`,
   easing: () => `Easing names: ${EASING_NAMES.join(', ')}.`,
 };
 

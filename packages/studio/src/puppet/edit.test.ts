@@ -324,3 +324,18 @@ on after>800 -> idle`), text = print(p);
   expect(compile(read(text))).toEqual(compile(p));
   for (const id of ['a', 'b', 'body', 'hand']) expect(text).toMatch(new RegExp(`^ *${id} .{8,}`, 'm'));
 });
+
+it('ready-made parts go on the head, not on the eye added before them, and are as big as it asks for', () => {
+  const p = read('puppet T 400\nhead ellipse 115 fill=#fbbf79');
+  const add = (kit: string, on: string) => E.addLines(p, E.kitLine(p, kit, E.faceOf(p, on)), E.faceOf(p, on))[0];
+  const eye = add('gems', 'head'), smile = add('smile', eye), cheek = add('cheeks', smile);
+  for (const id of [eye, smile, cheek]) expect(E.partOf(p, id)!.parent).toBe('head');
+  expect(E.partOf(p, eye)!.at[0]).toBeCloseTo(-27.5, 0);
+  expect(E.partOf(p, smile)!.shape!.w).toBeCloseTo(35, 0);
+  // what a person drew keeps what is put on it, whatever it hangs from
+  p.parts.push({ id: 'hat', parent: 'head', at: [0, -60], shape: { kind: 'rect', w: 60, h: 30 } });
+  expect(E.faceOf(p, 'hat')).toBe('hat');
+  expect(E.kitLine(p, 'badge', 'head')).toBe('use badge');
+  expect(E.faceOf(read('puppet T 400\nuse gems'), 'eyeL')).toBeUndefined();
+  sound(p, 'kits on a small head');
+});

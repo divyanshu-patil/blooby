@@ -146,5 +146,5 @@ i[data-rule] { flex: none; width: 7px; height: 7px; border-radius: 2px; backgrou
 /* ---- an empty stage ---- */
 .px-begin { position: absolute; inset: 0 0 34px; display: grid; place-items: center; pointer-events: none; }
 .px-begin .getting-started { pointer-events: auto; width: min(340px, calc(100% - 120px)); padding: 18px; box-shadow: var(--shadow-3); }
-.px-begin .px-or { margin: 10px 0 2px; } .px-examples { display: flex; justify-content: space-between; }
+.px-begin .px-or { margin: 10px 0 2px; } .px-examples { display: flex; flex-wrap: wrap; gap: 2px; }
 .px-examples button { padding: 4px; border-radius: var(--r-md); } .px-examples button:hover { background: var(--hover); }

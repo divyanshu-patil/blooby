@@ -35,7 +35,8 @@ export const frameSvg = (project: Project, ms: number, background: string | null
 const SEGMENTS: Record<string, string> = { a: 'M0 0h8', b: 'M8 0v7', c: 'M8 7v7', d: 'M0 14h8', e: 'M0 7v7', f: 'M0 0v7', g: 'M0 7h8' };
 const DIGITS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'];
 const stamp = (text: string) => [...text].map((ch, i) => {
-  const d = ch === '.' ? 'M4 14h.01' : ch === 's' ? 'M6 7h-6v3.5h6v3.5h-6' : [...DIGITS[Number(ch)]].map((k) => SEGMENTS[k]).join('');
+  // a nought is round: seven segments make it a box, which reads as a missing letter
+  const d = ch === '0' ? 'M4 0a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V4a4 4 0 0 1 4-4' : ch === '.' ? 'M4 14h.01' : ch === 's' ? 'M6 7h-6v3.5h6v3.5h-6' : [...DIGITS[Number(ch)]].map((k) => SEGMENTS[k]).join('');
   return `<path transform="translate(${i * 13} 0)" d="${d}"/>`;
 }).join('');
 

@@ -7,10 +7,10 @@
  * which is what the 'worklet' lines are for (and why each one is written above whatever calls it).
  */
 
-// slots of a part's animated values; scales, trim and blink multiply, the rest add
-// 0 x · 1 y · 2 rot · 3 s · 4 sx · 5 sy · 6 q · 7 o · 8 dash · 9 trim · 10 blink · 11+ weights
-const SLOTS = 11;
-function mul(slot) { 'worklet'; return (slot > 2 && slot < 7) || slot === 9 || slot === 10; }
+// slots of a part's animated values; scales, trim, blink and sticker multiply, the rest add
+// 0 x · 1 y · 2 rot · 3 s · 4 sx · 5 sy · 6 q · 7 o · 8 dash · 9 trim · 10 blink · 11 sticker · 12 z · 13+ weights
+const SLOTS = 13;
+function mul(slot) { 'worklet'; return (slot > 2 && slot < 7) || (slot > 8 && slot < 12); }
 
 export function ease(e, t) {
   'worklet';
@@ -41,7 +41,7 @@ function rgba(c) {
 }
 function css(c) { 'worklet'; return c[3] < 1 ? `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.round(c[3] * 1000) / 1000})` : `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`; }
 
-/** A colour with others mixed over it; a gradient is left as it is. */
+/** A colour with others mixed over it. A gradient has nothing mixed into it: what it turns into is drawn over it (`ov`). */
 function paint(st, list, w, from) {
   'worklet';
   if (!list) return null;
@@ -176,8 +176,12 @@ function holds(st, tests, since, done) {
 /** Everything one state says at a moment, as one number per channel. */
 function stateValues(d, state, t) {
   'worklet';
-  const out = d.ch.map((c) => (mul(c[1]) ? 1 : 0));
-  const add = (c, v) => { if (mul(d.ch[c][1])) out[c] *= v; else out[c] += v; };
+  const out = d.ch.map((c) => (mul(c[1]) ? 1 : 0)), said = [];
+  const add = (c, v) => {
+    const [i, s] = d.ch[c];
+    // opacity is kept as the difference from how the part was drawn. The first to say it says it; one more is that much of it
+    if (s === 7 && i >= 0) { const own = d.parts[i].o === undefined ? 1 : d.parts[i].o; out[c] = said[c] ? (out[c] + own) * (v + own) - own : v; said[c] = true; } else if (mul(s)) out[c] *= v; else out[c] += v;
+  };
   for (let i = 0; i < state.p.length; i++) { const pose = d.poses[state.p[i]]; for (let j = 0; j < pose.length; j += 2) add(pose[j], pose[j + 1]); }
   for (let i = 0; i < state.c.length; i++) {
     const clip = d.clips[state.c[i]], at = clip.loop ? t % clip.ms : Math.min(t, clip.ms);
@@ -195,7 +199,10 @@ function stateValues(d, state, t) {
 function enter(d, st, i, to, mix) {
   'worklet';
   const l = st.L[i], s = d.layers[i].states[to], m = mix || s.mix || [220, null];
-  l.from = m[0] > 0 ? l.vals : null; l.mix = m[0]; l.ease = m[1]; l.s = to; l.at = st.t;
+  // some parts may take their own time over it: [ms, ease, after] by channel
+  l.own = m[3] || null; l.wait = m[2] || 0; l.end = m[0] + l.wait;
+  if (l.own) for (const c in l.own) l.end = Math.max(l.end, l.own[c][0] + l.own[c][2]);
+  l.from = l.end > 0 ? l.vals : null; l.mix = m[0]; l.ease = m[1]; l.s = to; l.at = st.t;
   st.events.push(['state', d.layers[i].n, s.n]);
   if (s.emit) st.events.push(['emit', s.emit]);
 }
@@ -215,6 +222,16 @@ function follow(s, x, y, k, c, dt) {
   s[4] = x; s[5] = y;
   return s;
 }
+
+/** The layers under each part, back to front, by the z they have now */
+function arrange(d, st, nodes, order) {
+  'worklet';
+  const z = (n) => d.parts[n[0]].z[0] + st.P[n[0]][12];
+  return nodes.slice().sort((a, b) => z(a) - z(b) || d.parts[a[0]].z[1] - d.parts[b[0]].z[1]).map((n) => { const kids = n[1].concat(n[2]), back = arrange(d, st, kids.filter((k) => z(k) < 0), order); order.push(n[0]); return [n[0], back, arrange(d, st, kids.filter((k) => z(k) >= 0), order)]; });
+}
+
+/** How much of what is drawn over a part shows: a gradient it is turning into */
+export function turned(d, st, i, k) { 'worklet'; const q = d.parts[i], x = q.ov[k], nv = q.v ? q.v.length - 1 : 0; return Math.min(1, Math.max(0, st.P[i][SLOTS + nv + (x[1] && q.f ? q.f.length - 1 : 0) + x[0] - 1])); }
 
 export function tick(d, st, dt) {
   'worklet';
@@ -244,8 +261,9 @@ export function tick(d, st, dt) {
     }
     const now = stateValues(d, layer.states[l.s], st.t - l.at);
     if (l.from) {
-      const f = l.mix ? (st.t - l.at) / l.mix : 1;
-      if (f >= 1) l.from = null; else { const e = ease(l.ease, f); for (let c = 0; c < now.length; c++) now[c] = l.from[c] + (now[c] - l.from[c]) * e; }
+      const far = st.t - l.at;
+      if (far >= l.end) l.from = null;
+      else { const e = ease(l.ease, l.mix ? (far - l.wait) / l.mix : far >= l.wait ? 1 : 0); for (let c = 0; c < now.length; c++) { const o = l.own && l.own[c]; now[c] = l.from[c] + (now[c] - l.from[c]) * (o ? ease(o[1], o[0] ? (far - o[2]) / o[0] : far >= o[2] ? 1 : 0) : e); } }
     }
     l.vals = now;
   }
@@ -317,6 +335,11 @@ export function tick(d, st, dt) {
     st.o[i] = q.show && !holds(st, [q.show], 0, false) ? 0 : Math.min(1, Math.max(0, (q.o === undefined ? 1 : q.o) + P[7]));
     st.a[i] = st.o[i] * (q.p < 0 ? 1 : st.a[q.p]);
   }
+  // what is in front of what, when that changes
+  if (d.zs) {
+    const key = st.P.map((P) => r2(P[12])).join();
+    if (key !== st.zkey) { st.zkey = key; st.order = []; st.tree = arrange(d, st, d.tree, st.order); }
+  }
   // outlines and colours
   for (let i = 0; i < d.parts.length; i++) {
     const q = d.parts[i], P = st.P[i];
@@ -364,7 +387,7 @@ export function start(d, opts) {
   'worklet';
   const st = {
     t: 0, seed: (opts && opts.seed) || 1, inp: [], now: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
-    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
+    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, tree: d.tree, order: d.order, zkey: '', blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
   };
   for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); if (i < 4) st.now.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
   for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null });
@@ -399,8 +422,8 @@ export function point(d, st, dx, dy, w, far) {
 /** The top part under a point that can be tapped or dragged, or -1. ponytail: by its box; by its outline if near misses ever matter. */
 export function hit(d, st, x, y, key) {
   'worklet';
-  for (let n = d.order.length - 1; n >= 0; n--) {
-    const i = d.order[n], b = d.parts[i].box, m = st.m[i], det = m[0] * m[3] - m[1] * m[2];
+  for (let n = st.order.length - 1; n >= 0; n--) {
+    const i = st.order[n], b = d.parts[i].box, m = st.m[i], det = m[0] * m[3] - m[1] * m[2];
     if (!b || !st.o[i] || Math.abs(det) < 1e-6) continue;
     const wx = x - m[4], wy = y - m[5], px = (m[3] * wx - m[2] * wy) / det, py = (m[0] * wy - m[1] * wx) / det, pad = 4;
     if (px < b[0] - pad || px > b[2] + pad || py < b[1] - pad || py > b[3] + pad) continue;
@@ -431,12 +454,14 @@ export function markup(d, st, o) {
   const clipOf = (i) => { const q = d.parts[i]; return `${q.mask >= 0 ? ` clip-path="url(#${id}-m${q.mask})"` : ''}`; };
   for (const i of d.masks) defs.push(`<clipPath id="${id}-m${i}"${clipOf(i)}><path data-p="${i}" data-r="m" d="${st.d[i]}" transform="${matrix(st.m[i])}"/></clipPath>`);
   for (const i of d.cuts) defs.push(`<clipPath id="${id}-c${i}"><path data-p="${i}" data-r="c" clip-rule="evenodd" d="${outside(d, st, i)}"/></clipPath>`);
-  const shape = (i, extra, r) => {
-    const q = d.parts[i], w = (q.lw || 0) + (extra ? extra[0] * 2 : 0);
+  const shape = (i, extra, r, by) => {
+    const q = d.parts[i], w = (q.lw || 0) + (extra ? extra[0] * 2 * st.P[by][11] : 0);
     const dash = !extra && st.k[i] ? ` stroke-dasharray="${st.k[i][0].join(' ')}" stroke-dashoffset="${num(st.k[i][1])}"` : '';
-    return `<path data-p="${i}" data-r="${r}" d="${st.d[i]}" transform="${matrix(st.m[i])}" fill="${extra ? (q.f ? extra[1] : 'none') : url(st.f[i]) || 'none'}"${w ? ` stroke="${extra ? extra[1] : url(st.l[i])}" stroke-width="${num(w)}" stroke-linecap="${q.cap || 'round'}" stroke-linejoin="round"${dash}` : ''}${extra && st.a[i] < 1 ? ` opacity="${num(st.a[i])}"` : ''}/>`;
+    return `<path data-p="${i}" data-r="${r}"${extra ? ` data-o="${by}" data-w="${num(extra[0])}"${st.P[by][11] < 0.01 ? ' display="none"' : ''}` : ''} d="${st.d[i]}" transform="${matrix(st.m[i])}" fill="${extra ? (q.f ? extra[1] : 'none') : url(st.f[i]) || 'none'}"${w ? ` stroke="${extra ? extra[1] : url(st.l[i])}" stroke-width="${num(w)}" stroke-linecap="${q.cap || 'round'}" stroke-linejoin="round"${dash}` : ''}${extra && st.a[i] < 1 ? ` opacity="${num(st.a[i])}"` : ''}/>`;
   };
   const drawn = (i) => d.parts[i].d !== undefined || d.parts[i].v || d.parts[i].hose;
+  // what it is turning into, where colours cannot be mixed: drawn over it, as much as it is that already
+  const overs = (i) => (d.parts[i].ov || []).map((x, k) => { const q = d.parts[i], c = st.cols[(x[1] ? q.l : q.f)[x[0]]], col = Array.isArray(c) ? css(c) : `url(#${id}-${(x[1] ? q.l : q.f)[x[0]]})`; return `<path data-p="${i}" data-r="o${k}" d="${st.d[i]}" transform="${matrix(st.m[i])}" opacity="${num(turned(d, st, i, k))}" fill="${x[1] ? 'none' : col}"${x[1] ? ` stroke="${col}" stroke-width="${num(q.lw || 0)}" stroke-linecap="${q.cap || 'round'}" stroke-linejoin="round"` : ''}/>`; }).join('');
   const under = (n, top) => (d.parts[n[0]].mask >= 0 && !top ? [] : [...n[1].flatMap((x) => under(x)), ...(drawn(n[0]) ? [n[0]] : []), ...n[2].flatMap((x) => under(x))]);
   const node = (n) => {
     const i = n[0], q = d.parts[i], has = q.f || q.l;
@@ -444,16 +469,16 @@ export function markup(d, st, o) {
     if (q.cut >= 0) g += `<g clip-path="url(#${id}-c${q.cut})">`;
     if (q.st) {
       const all = under(n, true);
-      if (q.st[2]) { const c = rgba(q.st[2]); g += `<g opacity="${num(c[3])}" transform="translate(0 ${num(q.st[0] * 0.55)})">${all.map((j) => shape(j, [q.st[0] + 1, css([c[0], c[1], c[2], 1])], 'h')).join('')}</g>`; }
-      g += all.map((j) => shape(j, [q.st[0], q.st[1]], 'h')).join('');
+      if (q.st[2]) { const c = rgba(q.st[2]); g += `<g opacity="${num(c[3])}" transform="translate(0 ${num(q.st[0] * 0.55)})">${all.map((j) => shape(j, [q.st[0] + 1, css([c[0], c[1], c[2], 1])], 'h', i)).join('')}</g>`; }
+      g += all.map((j) => shape(j, [q.st[0], q.st[1]], 'h', i)).join('');
     }
-    g += n[1].map(node).join('') + (drawn(i) && has ? shape(i, null, 's') : '') + n[2].map(node).join('');
+    g += n[1].map(node).join('') + (drawn(i) && has ? shape(i, null, 's') + overs(i) : '') + n[2].map(node).join('');
     return `${g}${q.cut >= 0 ? '</g>' : ''}</g>`;
   };
   const b = (o && o.box) || [0, 0, d.w, d.h], bg = o && o.bg !== undefined ? o.bg : d.bg;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.map(num).join(' ')}" width="${num((o && o.width) || b[2])}" height="${num((o && o.height) || b[3])}">`);
   if (defs.length) out.push(`<defs>${defs.join('')}</defs>`);
   if (bg) out.push(`<rect x="${num(b[0])}" y="${num(b[1])}" width="${num(b[2])}" height="${num(b[3])}" fill="${bg}"/>`);
-  out.push(d.tree.map(node).join(''), (o && o.over) || '', '</svg>');
+  out.push(st.tree.map(node).join(''), (o && o.over) || '', '</svg>');
   return out.join('');
 }

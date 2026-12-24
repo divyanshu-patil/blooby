@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../../ui/bits';
 import { CHARACTERS } from '../characters';
 import { getKey, RULES, type Part, type Puppet } from '../doc';
-import { addLines, addSvg, baseOf, duplicatePart, movePart, partOf, removePart, renamePart, under } from '../edit';
+import { addLines, addSvg, baseOf, duplicatePart, movePart, partOf, removePart, renamePart, under, faceOf, kitLine } from '../edit';
 import { KITS } from '../kits';
 import { Picture } from '../Picture';
 import { apply, shapePath } from '../shape';
@@ -104,7 +104,7 @@ export function remove() {
 const KIT_LOOKS = Object.entries(KITS).map(([id, k]) => ({ id, help: k.help, text: `puppet k 200 bg=none\nface group\n  use ${id}${'y' in k.with ? ' y=0' : ''}${id === 'shut' ? '\npose p shut*.o=1\nstate a pose=p' : ''}` }));
 
 function Library() {
-  const { puppet } = usePuppet(), sel = useStudio((s) => s.sel), base = baseOf(puppet, sel[0]), onto = base && !base.mirrored ? base.part.id : undefined, file = useRef<HTMLInputElement>(null), [note, setNote] = useState('');
+  const { puppet } = usePuppet(), sel = useStudio((s) => s.sel), base = baseOf(puppet, sel[0]), onto = base && !base.mirrored ? faceOf(puppet, base.part.id) : undefined, file = useRef<HTMLInputElement>(null), [note, setNote] = useState('');
   const took = (ids: string[] | null) => { if (ids?.length) { select([ids[0]]); setNote(''); } else setNote('There was no shape in that file to use.'); };
   const setPuppet = useEditor((s) => s.setPuppet);
   return (
@@ -113,7 +113,7 @@ function Library() {
       <h4>Shapes</h4>
       <div className="px-grid px-grid-s">{DRAWN.map((k) => <button key={k} title={`Draw one on the stage: ${k}`} onClick={() => ui({ tool: k, page: 'draw', live: false })}><ShapeIcon kind={k} size={22} /></button>)}</div>
       <h4>Ready-made parts</h4>
-      <div className="px-grid">{KIT_LOOKS.map((k) => <button key={k.id} title={k.help} onClick={() => took(edit((p) => addLines(p, `use ${k.id}${k.id === 'badge' ? '' : ''}`, onto)))}><Picture text={k.text} size={64} crop ms={40} /><span>{k.id}</span></button>)}</div>
+      <div className="px-grid">{KIT_LOOKS.map((k) => <button key={k.id} title={k.help} onClick={() => took(edit((p) => addLines(p, kitLine(p, k.id, onto), onto)))}><Picture text={k.text} size={64} crop ms={40} /><span>{k.id}</span></button>)}</div>
       <h4>Your drawing</h4>
       <button className="btn tonal sm" data-act="svg" title="From Figma, Affinity or Illustrator: each named layer becomes a part, each group a joint" onClick={() => file.current?.click()}><Icon name="upload" size={14} />Import an SVG</button>
       <input ref={file} type="file" accept=".svg,image/svg+xml" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void f.text().then((t) => took(edit((p) => addSvg(p, t, onto)))); }} />

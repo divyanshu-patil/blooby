@@ -50,12 +50,19 @@ export function review(p: Puppet): string[] {
     if (q.smooth && on < 0 && from < 0 && !(s.open && (i === 0 || i === n.length - 1))) out.push(`${x.id}${v && `/${v}`}: the handle at ${q.x},${q.y} points back the way the line came, which makes a spike. Write it as ${q.x},${q.y}~${-ox},${-oy}.`);
   }
   for (const x of p.poses) for (const q of x.set) if (q.prop === 'o' && Number(q.value) === 0 && /^eye/i.test(q.target) && x.set.some((y) => y !== q && y.prop === 'o' && Number(y.value) === 1 && /shut|lid|joy|happy|closed/i.test(y.target))) out.push(`pose ${x.name}: ${q.target} fades out while a line fades in over it, and that shows. Let the eye itself curve shut: eyeL/happy arc 36x-17 thick=7 after the eye, then eye*.shape=happy.`);
+  // a pin inside its shape is a bone and one on the edge a handle; one outside pulls at the nearest corner, and pinches it
+  for (const [n, q] of d.parts.entries()) if (q.pins && q.v) {
+    const edge = q.v[0].map((s) => Array.from({ length: (s.length - 3) / 6 }, (_, i) => Array.from({ length: 8 }, (_, j) => { const t = j / 8, u = 1 - t, at = (k: number) => u * u * u * s[1 + i * 6 + k] + 3 * u * u * t * s[3 + i * 6 + k] + 3 * u * t * t * s[5 + i * 6 + k] + t * t * t * s[7 + i * 6 + k]; return [at(0), at(1)]; })).flat());
+    const own = d.parts.filter((x) => x.pin && x.p === n), inside = ([x, y]: number[]) => edge.reduce((k, e) => k + e.filter(([ax, ay], i) => { const [bx, by] = e[(i + 1) % e.length]; return ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax; }).length, 0) % 2 === 1;
+    for (const x of own) { const [far, a, b] = edge.flat().map(([a, b]) => [Math.hypot(a - x.at[0], b - x.at[1]), a, b]).sort((a, b) => a[0] - b[0])[0]; if (far > 14 && !inside(x.at)) out.push(`the pin ${x.id} is ${Math.round(far)}px outside ${q.id}, so it pinches it. The nearest point of its outline is at=${Math.round(a)},${Math.round(b)}.`); }
+    if (own.every((x) => x.on) && (q.look || q.lag || q.swing || q.move || d.ch.some(([i, s]) => i === n && s < 7))) out.push(`${q.id} is told to move, but every one of its pins is held to another part (on=), so its outline stays. Leave on= out on at least one pin.`);
+  }
   if (!states.length && p.parts.length) out.push('there is no state, so nothing can change. Add: state idle');
   // now run it
   const slack = new Map<number, number>(), outside = new Map<number, [number, string]>(), short = new Map<number, [number, string]>(), seen = new Set<number>(), names = states.length ? states.map(({ s }) => s.name) : [undefined];
   for (const state of names) {
     // to the end of what it plays: a long scene can go wrong late
-    const plays = states.find(({ s }) => s.name === state)?.s.play ?? [], long = Math.min(12000, Math.max(1800, ...p.clips.filter((c) => plays.includes(c.name) && !c.loop).map((c) => c.ms))), times = Array.from({ length: Math.ceil(long / 60) + 1 }, (_, i) => i * 60);
+    const plays = states.find(({ s }) => s.name === state)?.s.play ?? [], long = Math.min(12000, Math.max(1800, ...p.clips.filter((c) => plays.includes(c.name)).map((c) => c.ms))), times = Array.from({ length: Math.ceil(long / 60) + 1 }, (_, i) => i * 60);
     const film = watch(d, { state }, times, (st) => ({ far: d.parts.map((q, i) => (q.hose ? stretchOf(st, i, q.hose) + q.hose[3] : 0)), m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q, i) => (q.ik ? gapOf(st, q.ik) : q.hose && stretchOf(st, i, q.hose) > q.hose[3] * 0.3 ? stretchOf(st, i, q.hose) : 0)) }));
     // an arm that is much longer than it needs while nothing happens looks endless once it stretches out
     if (state === names[0]) d.parts.forEach((q, i) => { if (q.hose && Math.abs(q.hose[4]) > 1) { const far = Math.max(...film.map((f) => f.far[i])); if (far < q.hose[3] * 0.76) slack.set(i, Math.round(far / 0.9)); } });
@@ -78,7 +85,9 @@ export function review(p: Puppet): string[] {
   const alive = d.parts.some((q) => /eye|pupil|face|head/i.test(q.id));
   if (alive && !d.parts.some((q) => q.blink)) out.push('nothing blinks. Use eyes or dots, or give the eye a shape /shut and blink=shut.');
   if (alive && !d.parts.some((q) => q.look)) out.push('nothing follows the gaze. Put look=6,4 on the face and look=12,9 on the pupils.');
-  return out;
+  // a line "// fine: cut off" at the top of the file says that is how it is meant to be
+  const fine = [...(p.about ?? '').matchAll(/^fine:\s*(.+)$/gm)].map((m) => m[1].trim().toLowerCase());
+  return out.filter((x) => !fine.some((f) => x.toLowerCase().includes(f)));
 }
 
 /** Numbers instead of pictures: where parts are, moment by moment. */

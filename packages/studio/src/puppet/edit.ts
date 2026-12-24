@@ -1,5 +1,7 @@
 import { asName, isGaze, names, numeric, ownHand, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { pathBounds } from '../core/path';
 import { fromSvg } from './import';
+import { KITS } from './kits';
 import { ease } from './runtime';
 import { handles, matched, shapePath, type Node, type Shape } from './shape';
 
@@ -40,6 +42,20 @@ export function addPart(p: Puppet, part: Part): string {
   return id;
 }
 
+const FACE = new Set(Object.values(KITS).flatMap((k) => [...k.text.matchAll(/^(\w+) /gm)].map((m) => m[1])));
+/** Where a ready-made part belongs when this one is selected: a smile goes on the head, not on the eye that was added before it. */
+export function faceOf(p: Puppet, id?: string): string | undefined {
+  let x = id === undefined ? undefined : partOf(p, id);
+  while (x && FACE.has(x.id.replace(/\d+$/, ''))) x = x.parent === undefined ? undefined : partOf(p, x.parent);
+  return x?.id;
+}
+/** A ready-made part as big as what it goes on asks for: the kits are drawn for a head 230 wide. */
+export function kitLine(p: Puppet, kit: string, parent?: string): string {
+  const s = parent === undefined ? undefined : partOf(p, parent)?.shape, b = s && s.kind !== 'hose' ? pathBounds(shapePath(s)) : null, k = b && kit !== 'badge' ? Math.min(3, Math.max(0.15, Math.min(b.x1 - b.x0, (b.y1 - b.y0) * 1.15) / 230)) : 1;
+  const says = Math.abs(k - 1) < 0.08 ? [] : Object.entries(KITS[kit].with).filter(([n, v]) => ['x', 'y', 'size', 'gap', 'w', 'h', 'width'].includes(n) && +v).map(([n, v]) => `${n}=${Math.round(+v * k * 10) / 10}`);
+  return ['use', kit, ...says].join(' ');
+}
+
 /** Whole lines of the format — a kit, something copied — put on a part. Names already taken get a number. */
 export function addLines(p: Puppet, text: string, parent?: string): string[] {
   const { puppet: q } = parse(`puppet x 100\n${text}`), renamed = new Map<string, string>(), out: string[] = [];
@@ -66,6 +82,8 @@ export function removePart(p: Puppet, id: string) {
   p.parts = p.parts.filter((x) => !gone.has(x.id));
   forget(p);
 }
+/** every `mix.part=` there is, on a state or on the way to one */
+const mixes = (p: Puppet) => p.layers.flatMap((l) => [...l.states, ...l.moves]).flatMap((x) => (x.mix?.parts ? [x.mix] : []));
 /** Lets go of names that are not there any more, a twin's included. */
 function forget(p: Puppet) {
   const all = names(p), left = new Set(all.map((x) => x.id)), lost = (id?: string) => id !== undefined && id !== '^' && !left.has(id);
@@ -76,6 +94,7 @@ function forget(p: Puppet) {
   const lives = (target: string) => isGaze(target, 'x') || targets(all, target).length > 0;
   for (const x of p.poses) x.set = x.set.filter((s) => lives(s.target));
   for (const c of p.clips) c.tracks = c.tracks.filter((t) => lives(t.target));
+  for (const m of mixes(p)) m.parts = m.parts!.filter((x) => lives(x.target));
 }
 const refer = (x: Part, to: (id: string) => string) => {
   if (x.mask) x.mask = to(x.mask);
@@ -96,6 +115,7 @@ export function renamePart(p: Puppet, id: string, want: string): string {
   for (const x of p.parts) refer(x, to);
   for (const x of p.poses) for (const s of x.set) s.target = say(s.target);
   for (const c of p.clips) for (const t of c.tracks) t.target = say(t.target);
+  for (const m of mixes(p)) for (const x of m.parts!) x.target = say(x.target);
   return called;
 }
 
@@ -222,7 +242,7 @@ export function nearestOn(nodes: Node[], x: number, y: number, closed: boolean):
 /** Every colour said anywhere, through a function: to rename one, or put another in its place. */
 export function mapColors(p: Puppet, f: (c: string) => string) {
   for (const x of p.parts) {
-    for (const q of [x.fill, x.line] as ({ color?: string; linear?: { stops: string[] }; radial?: string[] } | undefined)[]) { if (q?.color) q.color = f(q.color); if (q?.linear) q.linear.stops = q.linear.stops.map(f); if (q?.radial) q.radial = q.radial.map(f); }
+    for (const q of [x.fill, x.line, x.outline] as ({ color?: string; linear?: { stops: string[] }; radial?: string[] } | undefined)[]) { if (q?.color) q.color = f(q.color); if (q?.linear) q.linear.stops = q.linear.stops.map(f); if (q?.radial) q.radial = q.radial.map(f); }
     if (x.sticker) { x.sticker.color = f(x.sticker.color); if (x.sticker.edge) x.sticker.edge = f(x.sticker.edge); }
   }
   const prop = (k: string) => k.replace(/^(fill|line)\/(.+)$/, (_, a: string, c: string) => `${a}/${f(c)}`), is = (k: string) => k === 'fill' || k === 'line';
