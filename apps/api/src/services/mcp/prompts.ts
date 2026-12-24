@@ -96,7 +96,7 @@ the way it does (anticipation, overshoot, squash, holds). Suggest at most three 
   {
     name: 'prepare_for_export', title: 'Prepare for export',
     description: 'Check an animation is ready to ship as Lottie / dotLottie, then export it.',
-    arguments: [{ name: 'format', description: 'lottie, dotlottie, or runtime for a character alive in a web page' }],
+    arguments: [{ name: 'format', description: 'lottie, dotlottie, or for a character that is alive: runtime for a web page, blooby for React Native and NitroUI' }],
     build: (a) => `Prepare the open project for export as ${a.format ?? 'lottie'}.
 Check: every loop closes on its first frame (evaluate first and last frame), states and the state machine make sense
 (editor_get_state { level: "full" }), nothing important relies on effects Lottie cannot carry (export warnings list them).

@@ -568,10 +568,11 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
     description: 'What export_start can produce here, and what only the editor can — GIF and MP4 render on the person\'s own device, so those are a link, not a file.',
     inputSchema: obj({}),
     handler: async () => ({
-      summary: '5 formats', data: {
+      summary: `${FILE_FORMATS.length} formats`, data: {
         lottie: 'Lottie JSON of the active state (fromMs/toMs to trim) — plays in any Lottie player',
         dotlottie: '.lottie with EVERY state and the state machine — the interactive mascot',
         runtime: 'a character (.bloobypuppet) alive in a web page: one JavaScript file, or target html for a page that opens by itself',
+        blooby: 'a character for React Native and NitroUI: a few KB, alive, played by blooby-native',
         png: 'one frame (atMs) as a PNG at 2× the composition',
         svg: 'one frame (atMs) as SVG',
         notSupportedHere: 'GIF and MP4 are encoded in the browser, not here. project_current gives the project\'s `url`: send the person there and the editor\'s Export menu makes them.',

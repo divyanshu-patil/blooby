@@ -117,7 +117,8 @@ If something really cannot be made, make the closest thing, say so, and report i
 |---|---|---|
 | `web`, `script` | alive: one ES module; the same for a plain `<script>`, also from disk | nothing |
 | `html` | a page that opens by itself, with a button for each thing | nothing |
+| `blooby` | alive in React Native and NitroUI, a few KB | `blooby-native` |
 | `dotlottie`, `lottie` | states and triggers without the gaze; one state or `--clip` | a player |
 | `mp4` `webm` `gif` | a film; `--do` plays with it on the way | ffmpeg |
 
-`import nori from './nori.js'; const m = nori(element, { onState: (name) => … })`, `m.set('mood', 'asleep')`, `m.set('wave')`, `m.go('happy')`, `m.state`, `m.set('look', [x, y])` with each -1 to 1 aims its eyes, `m.pointer(false)` takes no notice of the mouse, `m.seek(ms, 'idle')`, `m.pause()`, `m.play()`. In a framework, call it once the element is on the page and `m.stop()` when it goes. An app that is not a web page plays the `.lottie` or the `.json`.
+`import nori from './nori.js'; const m = nori(element, { onState: (name) => … })`, `m.set('mood', 'asleep')`, `m.set('wave')`, `m.go('happy')`, `m.state`, `m.set('look', [x, y])` with each -1 to 1 aims its eyes, `m.pointer(false)` takes no notice of the mouse, `m.seek(ms, 'idle')`, `m.pause()`, `m.play()`. In a framework, call it once the element is on the page and `m.stop()` when it goes. A React Native or NitroUI app takes `blooby`; any other that is not a web page plays the `.lottie` or the `.json`.

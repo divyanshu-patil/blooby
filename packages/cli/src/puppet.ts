@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import {
   activeTimeline, CapabilityError, cast, CHARACTERS, compOf, groupBox, markup, parsePuppet, printPuppet, puppetFromSvg, puppetValues, readCues, reviewPuppet, sheetSvg, showing,
-  type Project, puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toScript, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
+  type Project, puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toBlooby, toScript, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
 } from '@blooby/studio/engine';
 import { COMPONENTS, PUT_AWAY } from '@blooby/studio/components';
 import { appOf } from './describe';
@@ -216,6 +216,7 @@ export async function exportPuppet(path: string, format: string, out: string | u
     return save(`${name}-${Math.round(at)}ms.${format}`, format === 'svg' ? svg : png(svg, (a.width as number | undefined) ?? p.size[0] * 2), [], { atMs: at });
   }
   if (format === 'lottie') { const f = puppetToLottie(p, { ...shot, fps: a.fps as number | undefined, background: a.background as string | undefined }); return save(f.filename, f.text, f.warnings, { bytes: Buffer.byteLength(f.text) }); }
+  if (format === 'blooby') { const f = await toBlooby(p); return save(f.filename, f.bytes, f.warnings, { bytes: f.bytes.length, ...apiOf(p) }); }
   if (format === 'dotlottie') { const f = await puppetToDotLottie(p, { fps: a.fps as number | undefined, background: a.background as string | undefined }), bytes = new Uint8Array(await f.blob.arrayBuffer()); return save(f.filename, bytes, f.warnings, { bytes: bytes.length }); }
   const { encode, VIDEO } = await import('./video');
   if (VIDEO.includes(format)) {

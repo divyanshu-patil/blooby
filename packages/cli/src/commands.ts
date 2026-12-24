@@ -81,6 +81,7 @@ const MORE: Record<string, string> = {
   a character:     ${PUPPET_FORMATS.join(' ')}
   the flat Blooby: ${FORMATS.join(' ')}
   web is one JavaScript file that is alive, nothing to install. script is the same for a plain <script>, also from disk
+  blooby is the same for React Native and NitroUI: a few KB that blooby-native plays on iOS and Android
   --state <name>, --clip <name>, --do "<what happens on the way>" for the ones that show one thing
   mp4 webm gif: --fps 60 --width 1080 or --scale 2, --from --to, --background transparent (webm only). They need ffmpeg
   png svg: --at 420ms
