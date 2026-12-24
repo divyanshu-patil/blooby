@@ -93,10 +93,16 @@ export function toggleBone(p: Puppet, id: string, bone: string) {
   if (under(p, id).some((y) => y.id === bone)) { let r = partOf(p, bone)!; while (r.parent !== id) r = partOf(p, r.parent)!; const m = now(p)(r.id); movePart(p, r.id, { parent: x.parent, before: id }); if (m) settle(p, r.id, m); }
   x.skin = { ...x.skin, bones: [...has, bone] };
 }
-/** Binds a shape to the bones that lie in it, or asks for them. ponytail: in its box, not its outline; what is too much is one click to take out */
-function bind(id: string) {
-  const doc = scene(current(), 'rig', null), st = start(doc), i = indexOf(doc, id), b = doc.parts[i]?.box;
+/** The bones that lie in a shape. Those on the same body come before what is only behind or in front of it, such as the other leg. ponytail: in its box, not its outline; what is too much is one click to take out */
+export function bonesIn(p: Puppet, doc: Doc, id: string): string[] {
+  const st = start(doc), i = indexOf(doc, id), b = doc.parts[i]?.box;
   const inside = b ? doc.parts.flatMap((q, j) => (q.bone && [0.1, 0.3, 0.5, 0.7, 0.9].filter((t) => { const [x, y] = undo(st.m[i], ...tipOf(st, j, q.bone! * t)); return x > b[0] && x < b[2] && y > b[1] && y < b[3]; }).length > 2 ? [q.id] : [])) : [];
+  const parent = partOf(p, id)?.parent, body = parent ? under(p, parent).map((x) => x.id) : [], own = inside.filter((x) => body.includes(x));
+  return own.length ? own : inside;
+}
+/** Binds a shape to the bones in it, or asks for them. */
+function bind(id: string) {
+  const inside = bonesIn(current(), scene(current(), 'rig', null), id);
   if (inside.length) edit((p) => inside.forEach((x) => toggleBone(p, id, x))); else ui({ tool: 'bind' });
 }
 

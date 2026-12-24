@@ -7,7 +7,7 @@ import { review } from './review';
 import { hit, start, tick, type Doc, type St } from './runtime';
 import { cubics } from './shape';
 import { duplicatePart, partOf, removePart, renamePart, under } from './edit';
-import { addReach, setShare, sharesOf, toggleBone } from './studio/Bones';
+import { addReach, bonesIn, setShare, sharesOf, toggleBone } from './studio/Bones';
 
 const check = (ok: unknown, detail?: unknown) => expect(!!ok, JSON.stringify(detail)?.slice(0, 400)).toBe(true);
 const read = (text: string) => { const r = parse(text); check(!r.problems.length, r.problems); return r.puppet; };
@@ -122,4 +122,11 @@ it('the Studio binds, shares out and reaches without anything moving on the stag
   const two = duplicatePart(p, 'body')!, copy = under(p, two).find((x) => x.skin)!; check(copy.skin!.bones.every((b) => under(p, two).some((x) => x.id === b)), copy.skin); expect(says(print(p))).toBe('');
   removePart(p, 'low'); expect([partOf(p, 'sleeve')!.skin!.bones, partOf(p, 'sleeve')!.weights]).toEqual([['upper'], undefined]); expect(says(print(p))).toBe('');
   toggleBone(p, 'sleeve', 'upper'); expect(partOf(p, 'sleeve')!.skin).toBeUndefined();
+});
+
+it('binds to its own leg, not the one behind; and to that one too, wherever it is in the file', () => {
+  // the far leg goes along with the body, so it waits for it; a shape on the body that bends with the far leg waits for that
+  const text = (skin: string) => `puppet T 400\nfar group copy=body,y\n  b1 bone 60 at=0,-60 rot=90\nbody group\n  leg rect 30x120 r=15${skin}\n  f1 bone 60 at=0,-60 rot=90\n    f2 bone 60\n`;
+  const p = read(text('')); expect(bonesIn(p, compile(p), 'leg')).toEqual(['f1', 'f2']);
+  const d = compile(read(text(' skin=f1,f2,b1'))), st = start(d), xy = line(d, st, 'leg').map((q) => q[1]); check(near([Math.min(...xy), Math.max(...xy)], [-60, 60], 1), xy);
 });

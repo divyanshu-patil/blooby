@@ -118,9 +118,11 @@ export function compile(p: Puppet): Doc {
     if (!x.pin && x.parent !== undefined) kidsOf(x.parent).filter((y) => y.pin).forEach(visit);
     before(x.on); before(x.aim?.part); before(chains.get(x.id)?.at(-1)!.ik!.part);
     x.skin?.bones.forEach(before); x.copy?.forEach((c) => before(c.part));
-    sorted.push(x); kidsOf(x.id).forEach(visit);
+    sorted.push(x);
   };
-  kidsOf(undefined).forEach(visit);
+  // what is needed first is the part, not all it carries: that may be waiting for the one who asked
+  const walk = (x: Full) => { visit(x); kidsOf(x.id).forEach(walk); };
+  kidsOf(undefined).forEach(walk);
   const index = new Map(sorted.map((x, i) => [x.id, i])), order: number[] = [];
   const node = (x: Full): DocNode => { const k = kidsOf(x.id), back = k.filter((y) => (y.z ?? 0) < 0).map(node); order.push(index.get(x.id)!); return [index.get(x.id)!, back, k.filter((y) => (y.z ?? 0) >= 0).map(node)]; };
   const tree = kidsOf(undefined).map(node);
