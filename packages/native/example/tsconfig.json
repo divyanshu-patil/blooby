@@ -1,0 +1,1 @@
+{ "extends": "@react-native/typescript-config", "compilerOptions": { "types": ["@divyanshu-patil/blooby-native/assets"] }, "include": ["src"] }
