@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.bloobynative.BloobyCanvas
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.callAndForget
 import com.margelo.nitro.renderer.AndroidHost
 import com.margelo.nitro.renderer.NativeView
 import com.margelo.nitro.renderer.ViewOperations

@@ -578,10 +578,9 @@ Verified, each by a test in `packages/native/test`:
 - Metal, and the Android renderer on this Mac's OpenGL, draw what CoreGraphics draws, to a few levels at edges. The exception is where long dashed outlines end (Pip, Lotl): CoreGraphics is the one that drifts there, by up to a pixel.
 - A broken file is refused and never read past its end (sanitizers, 36,000 of them).
 
-Seen, not tested by a machine: both example apps in the iOS simulator, which draws with CoreGraphics and not with Metal.
+Seen, not tested by a machine: both example apps in the iOS simulator, which draws with CoreGraphics; and the iPhone's own view, Metal and display link, in a window on a Mac (`test/window.mm`), at the 60 Hz its screen has.
 
 Known to be unverified:
 
-- Any real phone: frame rate, memory, Metal inside an app, one maker's OpenGL driver.
-- Its tests on Linux (CI): they have only run on a Mac.
+- Any real phone: frame rate, 120 Hz, memory, one maker's OpenGL driver. Both Android apps build; neither has been run.
 - React Native below 0.89, and Expo.

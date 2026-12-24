@@ -44,8 +44,8 @@ in `app.json`. For TypeScript, in either: `/// <reference types="blooby-native/a
 |---|---|---|---|
 | React Native | 0.82, not tried below 0.89 | 0.89.0 | iOS simulator |
 | NitroUI | 0.7 | 0.7.0, Nitro 1.0.0-alpha nightly 137 | iOS simulator |
-| iOS | 15.1 | Xcode 27 | |
-| Android | API 24 (NitroUI: 26), OpenGL ES 3.0 | NDK 27.1, API 36 | see [benchmarks](docs/BENCHMARKS.md) |
+| iOS | 15.1 | Xcode 27 | simulator, and its Metal view [in a window on a Mac](docs/BENCHMARKS.md) |
+| Android | API 24 (NitroUI: 26), OpenGL ES 3.0 | NDK 27.1 (NitroUI: 29), API 36 | not yet: both apps build |
 
 ## When something is wrong
 
