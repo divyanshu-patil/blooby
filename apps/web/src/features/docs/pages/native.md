@@ -113,7 +113,7 @@ A prop you take away goes back to how the character was made.
 | `onLoop(state, round)` | A state begins another round |
 | `onInterrupt(state)` | It left a state before its end |
 | `onEvent(name)` | A state says something with `emit` |
-| `onTap(part)` | A part that can be tapped was |
+| `onTap(part)` | A finger came down on a part that can be tapped. A scroll that starts there counts too: in a list, `pointer={false}` leaves the finger to the list |
 | `onPlay`, `onPause`, `onStop` | Somebody asked for it |
 | `onProgress({ state, ms, progress })` | Every frame. The only one that costs JavaScript while it plays |
 

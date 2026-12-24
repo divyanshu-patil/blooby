@@ -53,7 +53,7 @@ function One() {
         {(['forward', 'reverse', 'bounce', 'reverse-bounce'] as const).map((mode) => <Chip key={mode} on={(how.mode ?? 'forward') === mode} press={() => setHow((h) => ({ ...h, mode }))}>{mode}</Chip>)}
       </Row>
       <Row title="Part, mix and where it is">
-        {([undefined, [0, 400], [400, 900]] as const).map((segment) => <Chip key={String(segment)} on={how.segment === segment} press={() => setHow((h) => ({ ...h, segment }))}>{segment ? `${segment[0]}–${segment[1]} ms` : 'all of it'}</Chip>)}
+        {([undefined, [0, 400], [400, 900]] as const).map((segment) => <Chip key={String(segment)} on={String(how.segment) === String(segment)} press={() => setHow((h) => ({ ...h, segment }))}>{segment ? `${segment[0]}–${segment[1]} ms` : 'all of it'}</Chip>)}
         {([undefined, 0, 1500] as const).map((mix) => <Chip key={`mix${mix}`} on={how.mix === mix} press={() => setHow((h) => ({ ...h, mix }))}>{mix === undefined ? 'mix as made' : `mix ${mix}`}</Chip>)}
         <Chip on={where !== undefined} press={() => setWhere((w) => (w === undefined ? 0 : undefined))}>{where === undefined ? 'follow' : `${Math.round(where * 100)}%`}</Chip>
       </Row>
