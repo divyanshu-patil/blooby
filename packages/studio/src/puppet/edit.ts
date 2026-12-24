@@ -1,4 +1,4 @@
-import { asName, isGaze, names, numeric, ownHand, parse, pointsOf, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { reaching, asName, isGaze, names, numeric, ownHand, parse, pointsOf, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
 import { pathBounds } from '../core/path';
 import { fromSvg } from './import';
 import { KITS } from './kits';
@@ -91,7 +91,7 @@ function forget(p: Puppet) {
   // an arm with nothing left to reach for cannot be drawn
   const arm = p.parts.find((x) => lost(x.shape?.target));
   if (arm) return removePart(p, arm.id);
-  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (lost(x.on)) delete x.on;
+  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (x.ik?.bones) { const n = reaching(p.parts, x).length; if (n < x.ik.bones) x.ik.bones = n; } if (lost(x.on)) delete x.on;
     if (x.copy) { x.copy = x.copy.filter((c) => !lost(c.part) && !under(p, x.id).some((y) => y.id === c.part)); if (!x.copy.length) delete x.copy; }
     // the shares of a skin are one for each of its bones, so without one of them they are worked out again
     const kept = x.skin?.bones.filter((b) => !lost(b) && !under(p, x.id).some((y) => y.id === b)); if (kept && kept.length < x.skin!.bones.length) { delete x.weights; if (kept.length) x.skin!.bones = kept; else delete x.skin; } }

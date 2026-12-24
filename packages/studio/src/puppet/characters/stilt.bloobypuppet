@@ -1,0 +1,197 @@
+// fine: .dash starts at
+// Stilt, a stork who brings the parcel by bike. One thing turns: the crank. The wheels copy it, the pedals copy it backwards to stay level,
+// and ik= does the rest: feet on the pedals, wings on the bar, and a neck of three bones that keeps the head still while the body bobs.
+puppet Stilt 800x720
+colors cream=#fffaf0 shade=#e9dfcc ink=#2a2b47 beak=#ff7a3d beakD=#e05c20 sun=#ffc93d frame=#2f62e8 frameD=#2249b8 scarf=#ff4f6d kraft=#dba365 kraftD=#c1864a tape=#f6e2bf white=#ffffff
+
+ground ellipse 520x22 at=-52,322 fill=ink o=.16
+road path "M-380 0L380 0" at=0,328 line=ink,6 dash=52,32 o=0
+zip1 path "M-90 0L90 0" at=-250,-150 line=white,8 dash=70,50 o=0
+zip2 path "M-70 0L70 0" at=-300,-40 line=white,8 dash=46,40 o=0
+zip3 path "M-80 0L80 0" at=-290,96 line=white,8 dash=58,46 o=0
+stilt group at=-52,0 pivot=165,320 tap=hello
+  crankB group at=-15,232 copy=crank,rot
+    armB rect 44x10 r=5 at=-19,0 fill=#7d86a8
+    pedalB group at=-38,0 copy=crank,rot,-1
+      treadB rect 40x11 r=4 at=0,4 fill=#565d80
+      footB group at=-6,-17
+        shoeB rect 62x26 r=12,14,6,6 at=12,8 fill=scarf
+          soleB rect 70x9 r=0 at=0,10 fill=shade mask=^
+  farLeg group at=-30,-8 copy=torso,x;torso,y;torso,rot pivot=0,60
+    legB pen -24.9,53~ 9.2,98.8~ 34.4,136.8~ 37.8,138.5~ 33.3,143.8~ 1.1,180.9~ -34.1,218.2~ -23.9,227.8~ 11.3,190.5~ 46.4,156.2~ 60.6,141.7~ 50.6,125~ 22.1,89.3~ -11.1,43~ fill=beakD skin=thighB,shinB
+    thighB bone 114 at=-18,48 rot=53.9
+      feathersB ellipse 96x56 at=24,0 fill=shade
+      shinB bone 114 rot=79.5 ik=footB
+  wheelB group at=-165,225 copy=crank,rot,2
+    wheelBRim ellipse 158x158 fill=#ffffff30 line=#e9edf5,8
+    wheelBS0 rect 5x160 r=2 rot=0 fill=#cfd6e4
+    wheelBS1 rect 5x160 r=2 rot=36 fill=#cfd6e4
+    wheelBS2 rect 5x160 r=2 rot=72 fill=#cfd6e4
+    wheelBS3 rect 5x160 r=2 rot=108 fill=#cfd6e4
+    wheelBS4 rect 5x160 r=2 rot=144 fill=#cfd6e4
+    wheelBTyre ellipse 176x176 fill=none line=ink,14
+    wheelBHub ellipse 30x30 fill=frame
+    wheelBRef rect 26x12 r=5 at=0,-52 fill=sun
+  wheelF group at=165,225 copy=crank,rot,2
+    wheelFRim ellipse 158x158 fill=#ffffff30 line=#e9edf5,8
+    wheelFS0 rect 5x160 r=2 rot=0 fill=#cfd6e4
+    wheelFS1 rect 5x160 r=2 rot=36 fill=#cfd6e4
+    wheelFS2 rect 5x160 r=2 rot=72 fill=#cfd6e4
+    wheelFS3 rect 5x160 r=2 rot=108 fill=#cfd6e4
+    wheelFS4 rect 5x160 r=2 rot=144 fill=#cfd6e4
+    wheelFTyre ellipse 176x176 fill=none line=ink,14
+    wheelFHub ellipse 30x30 fill=frame
+    wheelFRef rect 26x12 r=5 at=0,-52 fill=sun
+  bike group
+    stays pen -165,225 -15,232 -78,70 open line=frameD,11
+    seatStay pen -165,225 -76,78 open line=frameD,9
+    tubes pen -15,232 -80,60 open line=frame,15
+    down pen -15,232 126,84 -72,86 open line=frame,15
+    fork pen 165,225 150,150~-6,-30 122,62 open line=frame,13
+    stem pen 122,62 114,30 132,30~8,0 138,46 open line=ink,12
+    saddle pen -120,46~4,-10 -84,42 -44,48~10,2 -60,60~-20,2 -112,62~-10,-4 fill=ink
+  crank group at=-15,232
+    ring ellipse 58x58 fill=ink
+      ringIn ellipse 34x34 fill=frame
+    armF rect 46x12 r=6 at=19,0 fill=#aab2cc
+    pedalF group at=38,0 copy=crank,rot,-1
+      treadF rect 42x12 r=4 at=0,4 fill=#6f779c
+      footF group at=-6,-17
+        shoeF rect 66x28 r=13,15,6,6 at=13,7 fill=scarf
+          toeF rect 24x40 at=30,0 fill=white mask=^
+          soleF rect 76x9 r=0 at=0,11 fill=white mask=^
+          laceF rect 5x13 r=2 at=2,-9 rot=18 fill=white
+          laceG rect 5x13 r=2 at=-8,-9 rot=18 fill=white
+  torso group at=-30,-8 pivot=0,60
+    armFar bone 78 at=64,-36 rot=73.2 z=-2
+      foreFar bone 78 rot=-66.3 ik=gripB
+    wingB pen 46.9,-40.6~ 50.7,-7.5~ 59.7,22.3~ 75.1,53.8~ 111.6,58.8~ 142.8,60.6~ 162.4,60.9~ 165.6,35.1~ 146.4,30.8~ 115.7,25.1~ 98,23.5~ 99.9,10.2~ 90.9,-19.7~ 75.7,-49.3~ fill=#d7cbb4 skin=armFar,foreFar z=-2
+    tail pen -66,18~-10,-14 -128,2~-10,4 -112,20 -138,28~-6,8 -108,38 -122,54~2,8 -62,48~16,-6 fill=ink z=-1 lag=170,14,10
+    belly ellipse 176x124 rot=-26 fill=cream
+      bellyS ellipse 190x70 at=-6,52 fill=shade mask=^ o=.8
+    legF pen -34.8,57.6~ 13.7,87.5~ 51,113.9~ 54.8,115.1~ 54.3,122.4~ 48.4,171.2~ 39.6,221.7~ 54.4,224.3~ 63.2,173.7~ 74,125.9~ 78.2,106.3~ 62.7,95.3~ 22.8,73.1~ -25.2,42.4~ fill=beak skin=thighF,shinF
+    thighF bone 114 at=-30,50 rot=32.2
+      feathersF ellipse 108x62 at=26,0 fill=cream
+      shinF bone 114 rot=67.7 ik=footF
+    neck1 bone 62.3 at=74,-48 rot=-95.5
+      neck2 bone 59.1 rot=29.5
+        neck3 bone 52.8 rot=28.7 ik=head,bones:3,soft:10
+    neck pen 70,-19.3~ 87.6,-33.9~ 94,-79~ 89.7,-106.6~ 99.2,-128.5~ 107.9,-151.8~ 125.1,-164.1~ 146.4,-179~ 157.6,-186.5~ 134.4,-221.5~ 121.6,-213~ 100.9,-195.9~ 76.1,-176.2~ 60.8,-145.5~ 46.3,-113.4~ 48,-79~ 48.4,-42.1~ 50,-32.7~ fill=cream skin=neck1,neck2,neck3,blend:1.4 z=-1
+    scarfT group at=26,-70 pivot=0,0 z=1 swing=70,6,30
+      tail1 pen 0,-10 0,12 -46,26~-14,2 -92,16~-6,2 -84,4 -96,-6~14,4 -44,2~14,2 fill=#e23a58 rot=8 pivot=0,0 move=rot,6,2.3
+      tail2 pen 2,-12 2,10 -40,8~-14,-2 -78,-8~-6,0 -70,-18 -80,-28~14,4 -38,-14~14,2 fill=scarf rot=6 pivot=0,0 move=rot,7,2.9,.3
+    scarfN rect 78x30 r=15 at=64,-62 rot=12 fill=scarf z=1
+    arm bone 78 at=52,-32 rot=71.9 z=2
+      fore bone 78 rot=-67.6 ik=gripF
+        hand group at=78,0
+          fea1 rect 40x15 r=7 at=8,-9 rot=-14 fill=ink
+          fea2 rect 44x15 r=7 at=11,1 fill=ink
+          fea3 rect 38x15 r=7 at=7,11 rot=14 fill=ink
+    wing pen 32,-35.3~ 32.7,-1.1~ 43.3,28.3~ 63,60.9~ 102,63.1~ 133.4,62.5~ 153,61~ 155,35~ 135.8,30.6~ 104.9,25.2~ 89.5,23.3~ 94.6,11.5~ 85.9,-18.5~ 66.2,-46.5~ fill=shade skin=arm,fore z=2
+  gripB group at=134,40
+  gripF group at=124,40
+  head group at=104,-204 pivot=0,0 look=4,3,4
+    helmet group at=10,-84 z=1 look=-2,-1
+      shell rect 138x74 r=68,68,18,18 rot=-6 at=0,-6 fill=sun
+        s1 rect 10x90 r=5 at=-26,-6 rot=-14 fill=ink mask=^ o=.85
+        s2 rect 10x90 r=5 at=4,-10 fill=ink mask=^ o=.85
+        s3 rect 10x90 r=5 at=34,-6 rot=14 fill=ink mask=^ o=.85
+      peak rect 62x14 r=7 at=52,25 rot=4 fill=#e8a91c
+    beakG group at=68,-20 pivot=0,0 look=3,2
+      beakLow pen -10,0 0,6 128,12~6,4 90,24~-30,4 -4,22 fill=beakD
+      beakUp pen -10,-14 10,-18~30,2 134,10~4,3 126,16~-40,-2 -8,10 fill=beak
+      tip group at=112,12
+        parcel group at=0,0 pivot=0,0 swing=110,6,24
+          string pen 0,0 -44,64 open line=white,4
+          string2 pen 0,0 44,64 open line=white,4
+          knot ellipse 14x14 fill=white
+          box rect 116x92 r=10 at=0,108 fill=kraft
+            boxS rect 116x22 at=0,38 fill=kraftD mask=^
+            tapeV rect 22x92 at=0,0 fill=tape mask=^
+            label rect 54x44 r=8 at=22,6 rot=-4 fill=cream
+              lb1 rect 9x18 r=4.5 at=-7,-1 rot=12 fill=ink
+              lb2 rect 8x16 r=4 at=8,3 rot=12 fill=ink
+    skull ellipse 128x118 at=16,-38 fill=cream
+      cheek ellipse 34x22 at=-10,30 fill=#ff9d8a o=.7 look=6,3
+    eye rect 30x42 r=15 at=32,-36 fill=ink look=6,5 blink=.1
+      eye/happy arc 40x-24 thick=9
+      glint ellipse 11x12 at=5,-9 fill=white
+    strap pen -46,-60 -36,-6~4,16 -2,19 open line=ink,5
+gift group at=273,322 pivot=0,0 o=0
+  gbox rect 116x92 r=10 at=0,-46 fill=kraft
+    gboxS rect 116x22 at=0,38 fill=kraftD mask=^
+    gtape rect 22x92 fill=tape mask=^
+    glabel rect 54x44 r=8 at=22,6 rot=-4 fill=cream
+      g1 rect 9x18 r=4.5 at=-7,-1 rot=12 fill=ink blink=.1
+      g2 rect 8x16 r=4 at=8,3 rot=12 fill=ink blink=.1
+
+input progress 0..100
+input hello trigger
+blink every=2..4.5
+
+pose riding road.o=.5
+pose fast road.o=.5 zip*.o=.9 torso.rot=9 torso.x=10 head.x=34 head.y=44 eye.sy=.72 scarfT.rot=10
+pose glad eye.shape=happy glint.o=0 gift.o=1 parcel.o=0
+
+clip pedal 1000 loop
+  crank.rot=0@0,360@1000/linear
+clip sprint 520 loop
+  crank.rot=0@0,360@520/linear
+clip bob 500 loop
+  torso.y=0@0,7@250,0@500
+  torso.rot=0@0,1.6@250,0@500
+  parcel.rot=-4@0,4@250,-4@500
+clip road 1000 loop
+  road.dash=0@0,-1260@1000/linear
+clip rush 520 loop
+  road.dash=0@0,-1260@520/linear
+  zip1.dash=0@0,-840@520/linear
+  zip2.dash=0@0,-688@520/linear
+  zip3.dash=0@0,-728@520/linear
+  torso.y=0@0,6@130,0@260,6@390,0@520
+  parcel.rot=14@0,20@260,14@520
+clip balance 2600 loop
+  crank.rot=0@0,-16@700,6@1500,0@2600
+  stilt.rot=0@0,-1.6@700,1.2@1500,0@2600
+  torso.y=0@0,5@1300,0@2600
+  look.x=0@0,-.8@500/out,-.8@1100,.9@1500/out,.9@2100,0@2600
+  parcel.rot=0@0,3@900,-3@1900,0@2600
+clip deliver 2300
+  crank.rot=0@0,90@400/out,90@2300
+  stilt.rot=0@0,7@220/out,0@620/back,0@2300
+  torso.rot=0@0,8@300/out,14@900,14@1300,0@1800,0@2300
+  torso.y=0@0,6@900,6@1300,0@1800,0@2300
+  head.x=0@0,14@250/out,47@950/io,47@1250,-6@1800/out,0@2300
+  head.y=0@0,10@250/out,178@950/io,178@1250,-10@1800/out,0@2300
+  head.rot=0@0,8@250,0@600,0@950,0@1250,-6@1800,0@2300
+  parcel.rot=0@0,-14@300/out,6@620,0@900,0@2300
+  parcel.o=1@0,0@1100/hold,0@2300/hold
+  gift.o=0@0,1@1100/hold,1@2300/hold
+  gift.x=16@0,16@1100,0@1500,0@2300
+  gift.y=-206@0,-206@1100,0@1660/bounce,0@2300
+  gift.rot=-9@0,-9@1100,0@1400,0@2300
+clip wave 1500
+  fore.ik=1@0,0@260/io,0@1200,1@1500/io
+  arm.rot=0@0,166@340/back,166@1180,0@1500
+  fore.rot=0@0,120@340,70@520,122@700,70@880,122@1060,0@1500
+  head.rot=0@0,-6@320,-6@1200,0@1500
+clip proud 1600 loop
+  gift.q=1@0,.9@120,1.08@320,1@520,1@1600
+  gift.y=0@0,0@140,-26@340/out,0@540/in,0@1600
+  torso.y=0@0,6@140,-5@340,0@540,0@1600
+  head.rot=0@0,5@400,-4@900,0@1600
+use burst x=273 y=240 shape="heart 26x26" wide=96 high=190 a=#ff4f6d b=#ffc93d c=#2f62e8
+
+state waiting play=balance mix=300
+state riding pose=riding play=pedal,bob,road mix=260
+state sprinting pose=riding,fast play=sprint,rush mix=320
+state arriving play=deliver then=delivered mix=240
+state delivered pose=glad play=proud,burst mix=80 emit=delivered
+on progress>=100 in waiting|riding|sprinting -> arriving
+on progress>=80 & progress<100 in waiting|riding|arriving|delivered -> sprinting
+on progress>0 & progress<80 in waiting|sprinting|arriving|delivered -> riding
+on progress<=0 in riding|sprinting|arriving|delivered -> waiting
+layer greeting
+state hands
+state hello play=wave then=hands
+on hello -> hello
