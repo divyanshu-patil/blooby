@@ -2,3 +2,5 @@
 lib/
 nitrogen/
 *.tgz
+android/build/
+android/.cxx/

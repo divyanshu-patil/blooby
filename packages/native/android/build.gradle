@@ -1,0 +1,25 @@
+// For React Native. NitroUI takes nitro-ui.gradle
+apply plugin: "com.android.library"
+if (project.extensions.findByName("kotlin") == null) apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+def of = { name, otherwise -> rootProject.ext.has(name) ? rootProject.ext.get(name) : otherwise }
+
+android {
+  namespace "com.bloobynative"
+  compileSdkVersion of("compileSdkVersion", 36)
+  if (rootProject.ext.has("ndkVersion")) ndkVersion rootProject.ext.ndkVersion
+
+  defaultConfig {
+    minSdkVersion of("minSdkVersion", 24)
+    consumerProguardFiles "consumer-rules.pro"
+    ndk { abiFilters(*(project.findProperty("reactNativeArchitectures")?.split(",") ?: ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"])) }
+    externalNativeBuild { cmake { arguments "-DANDROID_STL=c++_static" } }
+  }
+  externalNativeBuild { cmake { path "src/main/cpp/CMakeLists.txt" } }
+  // src/main/java is NitroUI's view
+  sourceSets { main { java.setSrcDirs(["src/shared/java", "src/react/java"]) } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation "com.facebook.react:react-android" }

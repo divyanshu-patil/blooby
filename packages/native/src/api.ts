@@ -29,7 +29,7 @@ export interface BloobyInfo {
 }
 
 export interface BloobyError {
-  code: 'not-found' | 'not-blooby' | 'too-new' | 'too-large' | 'damaged';
+  code: 'not-found' | 'not-blooby' | 'too-new' | 'too-large' | 'damaged' | 'unsupported';
   message: string;
 }
 

@@ -1,0 +1,11 @@
+# For React Native. NitroUI builds the same files into its runtime (android/nitro-ui.cmake)
+cmake_minimum_required(VERSION 3.22)
+project(blooby CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+file(GLOB ENGINE CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/../../../../cpp/*.cpp" "${CMAKE_CURRENT_LIST_DIR}/*.cpp")
+add_library(blooby SHARED ${ENGINE})
+# no fused steps, or its numbers would not be the web's
+target_compile_options(blooby PRIVATE -O2 -ffp-contract=off -Wall -Wextra -fvisibility=hidden -ffunction-sections -fdata-sections)
+target_link_options(blooby PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+target_link_libraries(blooby android log EGL GLESv3 z)

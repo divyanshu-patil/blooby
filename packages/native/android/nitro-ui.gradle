@@ -1,0 +1,3 @@
+// NitroUI applies this to its runtime in place of build.gradle, which is React Native's. The view is shared by both
+android.sourceSets.main.java.srcDir("${buildscript.sourceFile.parent}/src/shared/java")
+android.defaultConfig.consumerProguardFiles("${buildscript.sourceFile.parent}/consumer-rules.pro")
