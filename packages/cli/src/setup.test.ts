@@ -15,6 +15,9 @@ it('says what is left to do in the app it exported into', async () => {
   expect(nextSteps('lottie', at('app/assets/m.json')).join()).toContain("require('./assets/m.json')");
   expect(nextSteps('lottie', at('app/assets/m.json')).join()).not.toContain('install');
   expect(nextSteps('dotlottie', at('app/assets/m.lottie'))[0]).toContain('npx expo install @lottiefiles/dotlottie-react-native');
+  // ./Pip is pip.js on a disk that ignores case, so a component called like the character never loads
+  await mkdir(at('site')); await writeFile(at('site/package.json'), JSON.stringify({ dependencies: { react: '19' } }));
+  expect(nextSteps('puppet:web', at('site/src/pip.js'), { canvas: '1x1' }).join('\n')).toMatch(/file Pip: .*pip\.js\nimport mascot from '\.\/src\/pip\.js'/);
 });
 
 it('init installs the skill for every agent and never edits what is there', async () => {

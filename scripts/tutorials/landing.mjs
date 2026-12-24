@@ -26,7 +26,7 @@ export const clips = {
     await part(b, 'carry'); await b.drag(await at(246, 526), [10, -150, 'by'], { ms: 1200, after: 300 }); await b.drag(await at(253, 429), [60, 90, 'by'], { ms: 900, after: 500 }); await b.press('Meta+z', { after: 200 }); await b.press('Meta+z', { after: 500 });
   } },
   'studio-animate': { seed: { Volt }, start: async (b) => { await on(b, 'Volt', 3); await b.click(tab('toss')); await part(b, 'battery'); await b.press('Home'); }, async play({ b }) {
-    await b.press(' ', { after: 2100 }); await b.press('Home', { after: 200 }); await b.press(' ', { after: 520 }); await b.press(' ', { after: 200 }); await b.click('text=Onion skin', { after: 1100 }); await b.press('g', { after: 900 });
+    await b.press(' ', { after: 2100 }); await b.press(' '); await b.press('Home', { after: 200 }); await b.press(' ', { after: 520 }); await b.press(' ', { after: 200 }); await b.click('text=Onion skin', { after: 1100 }); await b.press('g', { after: 900 });
     await b.press('g', { after: 300 }); await b.click('text=Onion skin'); await b.click(tab('walk'), { after: 200 }); await b.press(' ', { after: 2600 }); await b.press(' ');
   } },
   'studio-states': { seed: { Volt }, start: (b) => on(b, 'Volt', 4), async play({ b }) {
@@ -50,8 +50,8 @@ export const clips = {
   input: { crop: [0, 44, 880, 550], seed: { Volt }, start: async (b) => { await on(b, 'Volt', 4); await b.pinch([694, 330], 0.4); }, async play({ b }) {
     await sleep(400); await b.drag(bar, [52, 0, 'by'], { dx: 0.06, ms: 1500, after: 700 }); await b.drag(bar, [-30, 0, 'by'], { dx: 0.6, ms: 900, after: 700 }); await b.drag(bar, [44, 0, 'by'], { dx: 0.28, ms: 1100, after: 700 }); await b.click(bar, { dx: 0.02, after: 1100 });
   } },
-  live: { crop: [300, 50, 800, 500], seed: { Mika }, start: async (b) => { await on(b, 'Mika', 2); await b.press('l'); await b.pinch([694, 330], 0.25); }, async play({ b }) {
-    for (const p of [[420, 180], [980, 200], [1010, 470], [560, 500], [380, 330], [700, 120], [960, 420], [694, 300]]) await b.move(p, { ms: 620 }); await sleep(500);
+  live: { crop: [294, 190, 800, 500], seed: { Mika }, start: async (b) => { await on(b, 'Mika', 2); await b.press('l'); }, async play({ b }) {
+    for (const p of [[420, 260], [980, 260], [1010, 600], [560, 640], [380, 430], [700, 220], [960, 520], [694, 420]]) await b.move(p, { ms: 620 }); await sleep(500);
   } },
 };
 export const make = (name) => ({ out, root }) => { const c = clips[name]; return studio(name, { root, out, seed: c.seed, strip: false, crop: c.crop, start: c.start }, c.play); };

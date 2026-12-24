@@ -66,13 +66,13 @@ function steps(format: string, file: string, info: Record<string, unknown> = {})
     const lacks = names.filter((x) => !app?.deps[x]);
     return lacks.length ? [`install in the app: ${app?.deps.expo ? 'npx expo install' : 'npm install'} ${lacks.join(' ')}`] : [];
   };
-  const src = (app ? `./${relative(app.dir, file)}` : file).replaceAll('\\', '/');
+  const src = `./${relative(app?.dir ?? process.cwd(), file)}`.replaceAll('\\', '/');
   const name = src.split('/').at(-1)!.replace(/\.\w+$/, '');
   const own = /export const (\w+) = forwardRef/.exec(existsSync(file) && /^puppet:react/.test(format) ? readFileSync(file, 'utf8') : '')?.[1] ?? name;
   switch (format) {
     case 'puppet:react-native': return [apiLine(info), ...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the finger; off screen pass playing={false}. Do not read the file, it is long and generated`];
     case 'puppet:react': return [apiLine(info), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the mouse; reduced motion and resting off screen are handled. Do not read the file, it is long and generated`];
-    case 'puppet:web': return [apiLine(info), ...(native ? ['this file is for web pages. In React Native play --format dotlottie or lottie instead'] : react ? ['in a component: call it in an effect with the element of a ref, and m.stop() in the cleanup'] : []), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
+    case 'puppet:web': return [apiLine(info), ...(native ? ['this file is for web pages. In React Native play --format dotlottie or lottie instead'] : react ? [`in a component: call it in an effect with the element of a ref, and m.stop() in the cleanup. Do not call the component's file ${name[0].toUpperCase()}${name.slice(1)}: on a Mac an import of it finds ${name}.js`] : []), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
     case 'puppet:script': return [apiLine(info), `<script src="${src}"></script> then const m = ${camel(name)}(element); the same calls as --format web. It works from a page opened from disk`];
     case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native
