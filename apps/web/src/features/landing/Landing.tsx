@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, LiveCharacter, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
 import { Answers, Crowd, Scenes, useInView, type Place } from './Cast';
+import { Ride, WatchFilm } from './Ride';
 import WORDMARK from './wordmark.bloobypuppet?raw';
 
 /**
@@ -137,7 +138,7 @@ export function Landing() {
             </p>
             <div className="lp-actions">
               <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
-              <Link className="lp-btn lp-btn-outline" to="/docs/start" title="Two minutes, in your terminal, with your coding agent, or in the browser">Read the docs</Link>
+              <WatchFilm className="lp-btn-outline">Watch the film</WatchFilm>
             </div>
             <p className="lp-get">Or get the command line. No account needed.</p>
             <Command text={INSTALL} />
@@ -187,6 +188,9 @@ export function Landing() {
         <p className="lp-lead lp-center">Six seconds with a beginning, a middle and an end, started by one line.</p>
         <Scenes />
       </section>
+
+      {/* one of them from the inside: IK, live, and the film about it */}
+      <Ride />
 
       {/* 4 — the Studio, a page at a time */}
       <section id="workflow" className="lp-wrap lp-chapter">
@@ -273,7 +277,7 @@ export function Landing() {
             blooby is free and runs in your browser. <Link to="/login?mode=signup">Create an account</Link> and your projects save to the cloud as you work.
           </Faq>
           <Faq q="Will the animation work in my app?">
-            Yes. A character exports as one live JavaScript file for any web page, 55 to 75 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
+            Yes. A character exports as one live JavaScript file for any web page, 50 to 80 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
           </Faq>
           <Faq q="Where do I get the command line?">
             From npm: <code>{INSTALL}</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>

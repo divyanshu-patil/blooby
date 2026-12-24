@@ -38,6 +38,8 @@ describe.each(DOCS)('$id', ({ id, title, film }) => {
     for (const [, name] of page(id).matchAll(/npx (?:-y )?(?:@divyanshu-patil\/)?blooby(?:@latest)? ([a-z]+)/g)) expect(commands, `${id}: blooby ${name}`).toMatch(new RegExp(`async ${name}\\(|^  ${name}: `, 'm'));
   });
 
+  it('shows code people can use: the component exports are put away', () => expect(page(id)).not.toMatch(/\.fire\(|from 'react|<[A-Z]\w+ [^>]*\/>/));
+
   if (film) it('has its film, with steps in order', () => {
     for (const x of ['mp4', 'jpg']) expect(existsSync(`${repo}apps/web/public/docs/${film}.${x}`), `${film}.${x}`).toBe(true);
     const { seconds, steps } = JSON.parse(read(`apps/web/src/features/docs/films/${film}.json`)) as { seconds: number; steps: { t: number; text: string }[] };

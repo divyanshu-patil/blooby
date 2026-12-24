@@ -170,7 +170,7 @@ that touches the skill, a command or the `.bloobypuppet` format, do it at once a
 
 `Landing.tsx` is the page, `Cast.tsx` the characters on it: the Studio's own examples, alive (`LiveCharacter`), with what each can do in one table
 (`CAST`). A crowd is a list of places on a 1440×560 stage. Off screen and with reduced motion they rest by themselves.
-The big name in the footer is a character too: `wordmark.bloobypuppet`.
+The big name in the footer is a character too: `wordmark.bloobypuppet`. `Ride.tsx` is Stilt on the road, with his bones read from the live player, and the film.
 
 ### Docs (`apps/web/src/features/docs/`)
 

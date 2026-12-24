@@ -297,7 +297,7 @@
 .lp-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 56px; margin-top: 40px; }
 .lp-doors article { display: flex; flex-direction: column; align-items: flex-start; }
 .lp-doors .lp-command { margin-top: 10px; }
-.lp-doors article > a, .lp-inline, .lp-q p a { text-decoration: underline; text-underline-offset: 3px; }
+.lp-doors article > a, .landing .lp-inline, .lp-q p a { text-decoration: underline; text-underline-offset: 3px; }
 .lp-doors article > a { margin-top: 14px; font: 500 15px/22px var(--sans); }
 .lp-q code { font: 400 .9em ui-monospace, Menlo, monospace; }
 @media (max-width: 760px) {
@@ -305,4 +305,42 @@
   /* the command on one line, and a whole row to press */
   .lp-command[data-main] { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 9px 9px; }
   .lp-command[data-main] code { font-size: min(13.5px, 3.3vw); text-align: center; }
+}
+
+/* --- Stilt, on a road as wide as the page. With his bones showing it is night, so that they are what you see --------- */
+.lp-ride { position: relative; margin-top: 120px; padding: 84px 0 150px; overflow: hidden; background: #8fd3ee; transition: background-color .5s var(--ease), color .5s var(--ease); }
+.lp-ride > .lp-wrap { position: relative; z-index: 2; pointer-events: none; }
+.lp-ride-copy { max-width: 430px; pointer-events: auto; }
+.lp-ride .lp-heading { text-align: left; color: inherit; }
+.lp-ride .lp-lead { margin: 20px 0 26px; color: inherit; }
+.lp-ride .lp-slide input { accent-color: currentColor; }
+.lp-ride .lp-code { color: inherit; }
+.lp-ride .lp-presses { margin: 22px 0 18px; }
+.lp-ride .lp-presses > button { flex: 1; min-height: 46px; }
+.lp-ride .lp-press { color: inherit; border-color: currentColor; }
+.lp-land > * { position: absolute; left: 0; bottom: 96px; width: calc(100% + 1920px); height: 300px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='300' fill='%23b7e3c3'%3E%3Cellipse cx='260' cy='300' rx='420' ry='190'/%3E%3Cellipse cx='2180' cy='300' rx='420' ry='190'/%3E%3Cellipse cx='900' cy='300' rx='520' ry='270'/%3E%3Cellipse cx='-360' cy='300' rx='460' ry='160'/%3E%3Cellipse cx='1560' cy='300' rx='460' ry='160'/%3E%3C/svg%3E") repeat-x; transition: opacity .5s var(--ease); will-change: transform; }
+.lp-land > :nth-child(2) { height: 170px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1920' height='170' fill='%237cc98f'%3E%3Cellipse cx='100' cy='170' rx='340' ry='90'/%3E%3Cellipse cx='2020' cy='170' rx='340' ry='90'/%3E%3Cellipse cx='760' cy='170' rx='460' ry='140'/%3E%3Cellipse cx='1420' cy='170' rx='420' ry='100'/%3E%3Cellipse cx='-80' cy='170' rx='300' ry='115'/%3E%3Cellipse cx='1840' cy='170' rx='300' ry='115'/%3E%3C/svg%3E"); }
+.lp-land > :nth-child(3) { bottom: 26px; height: 9px; width: calc(100% + 210px); background: repeating-linear-gradient(90deg, #ffffffbf 0 120px, transparent 120px 210px); }
+.lp-land::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 98px; background: #4a4c68; z-index: 1; }
+.lp-land > :nth-child(3) { z-index: 1; }
+.lp-ride-him { position: absolute; z-index: 1; left: max(47%, calc(50% - 60px)); bottom: 34px; height: min(600px, 43vw); aspect-ratio: 800 / 720; }
+.lp-ride-him > *, .lp-ride-him .live-character svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lp-ride-him .live-character { transition: opacity .5s var(--ease); }
+.lp-ride-him [data-p] { cursor: pointer; }
+.lp-ride-him > svg { overflow: visible; pointer-events: none; }
+.lp-ride[data-bones] { background: #16172c; color: var(--ivory); }
+.lp-ride[data-bones] .live-character { opacity: .2; }
+.lp-ride[data-bones] .lp-land > :not(:nth-child(3)) { opacity: .1; }
+.lp-ride[data-bones] .lp-btn { background: var(--ivory); color: var(--ink) !important; }
+.lp-btn { cursor: pointer; }
+.lp-btn small { font: 500 13px/20px var(--sans); opacity: .65; font-variant-numeric: tabular-nums; }
+.lp-film { width: min(1240px, 94vw, 158vh); max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: visible; }
+.lp-film::backdrop { background: rgba(13, 13, 13, .86); }
+.lp-film video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: #000; }
+.lp-film > button { display: block; min-height: 44px; margin: 10px auto 0; padding: 0 20px; border: 1px solid #ffffff66; border-radius: 9999px; background: none; color: #fff; font: 500 15px/20px var(--sans); cursor: pointer; }
+@media (max-width: 991px) {
+  .lp-ride { margin-top: 80px; padding: 56px 0 34px; }
+  .lp-ride-copy { max-width: 560px; }
+  .lp-hero .lp-btn small { display: none; }
+  .lp-ride-him { position: relative; left: auto; bottom: auto; height: auto; width: min(620px, 112vw); margin: 0 0 0 50%; transform: translateX(-50%); }
 }

@@ -35,7 +35,7 @@ npx @divyanshu-patil/blooby export cat.bloobypuppet --format web -o src/
 
 | `--format` | What you get |
 |---|---|
-| `web`, `script` | One JavaScript file, 55 to 75 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and your app sets its inputs. `script` is for a plain `<script>` tag |
+| `web`, `script` | One JavaScript file, 50 to 80 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and your app sets its inputs. `script` is for a plain `<script>` tag |
 | `html` | A page to try it on |
 | `dotlottie` | Its states, for a dotLottie player |
 | `lottie`, `mp4`, `webm`, `gif`, `png`, `svg` | One state or clip, with whatever `--do` does to it |

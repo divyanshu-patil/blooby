@@ -29,7 +29,7 @@ type Id = keyof typeof CAST;
 
 /** Volt's is the longest act that has to be ended by hand. */
 const ACT_MS = 5200;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const who = (id: Id): Member => CAST[id], about = (id: Id) => CHARACTERS.find((c) => c.id === id)!;
 const perform = (m: Mounted, [input, value = true, after]: Act) => { m.set(input, value); if (after !== undefined) setTimeout(() => m.set(input, after), ACT_MS); };
 
@@ -117,7 +117,7 @@ function Choice<T extends string>({ label, of, value, onPick }: { label: string;
   return <div className="lp-choice" role="group" aria-label={label}>{of.map((v) => <button key={v} aria-pressed={v === value} title={`${label}: ${v}`} onClick={() => onPick(v)}>{v}</button>)}</div>;
 }
 
-function Slide({ label, max, value, onSlide }: { label: string; max: number; value: number; onSlide: (n: number) => void }) {
+export function Slide({ label, max, value, onSlide }: { label: string; max: number; value: number; onSlide: (n: number) => void }) {
   return <label className="lp-slide"><span>{label}<b>{value}</b></span><input type="range" min={0} max={max} value={value} title={label} onChange={(e) => onSlide(+e.target.value)} /></label>;
 }
 
@@ -127,7 +127,7 @@ function SignIn() {
   const [email, setEmail] = useState(''), [word, setWord] = useState(''), [inWord, setInWord] = useState(false), [shown, setShown] = useState(false), [said, setSaid] = useState('Nothing you type here leaves this page.');
   const cover = inWord && !shown;
   return (
-    <Answer id="hoot" wide title="Hoot looks away from passwords" code={`<Hoot cover={${cover}} />`} inputs={{ cover }} onReady={(m) => { hoot.current = m; }}>
+    <Answer id="hoot" wide title="Hoot looks away from passwords" code={`hoot.set('cover', ${cover})`} inputs={{ cover }} onReady={(m) => { hoot.current = m; }}>
       <form className="lp-signin" onSubmit={(e) => {
         e.preventDefault(); (document.activeElement as HTMLElement).blur();
         const ok = word.length >= LONG_ENOUGH;
@@ -150,30 +150,30 @@ const MOODS = ['calm', 'happy', 'cross', 'sleepy'] as const, HATS = ['band', 'be
 /** Seven of them with the controls an app would have. */
 export function Answers() {
   const [battery, setBattery] = useState(40), [rating, setRating] = useState(8), [mood, setMood] = useState<(typeof MOODS)[number]>('happy');
-  const [locked, setLocked] = useState(true), [hat, setHat] = useState<(typeof HATS)[number]>('beret'), [glasses, setGlasses] = useState(true), [fired, setFired] = useState('');
+  const [locked, setLocked] = useState(true), [hat, setHat] = useState<(typeof HATS)[number]>('beret'), [glasses, setGlasses] = useState(true), [told, setTold] = useState("'hat', 'beret'");
   const coin = useRef<Mounted | null>(null), juno = useRef<Mounted | null>(null);
   return (
     <div className="lp-answers">
       <SignIn />
-      <Answer id="volt" title="Volt walks until the battery is full" code={`<Volt progress={${battery}} />`} inputs={{ progress: battery }}>
+      <Answer id="volt" title="Volt walks until the battery is full" code={`volt.set('progress', ${battery})`} inputs={{ progress: battery }}>
         <Slide label="Battery" max={100} value={battery} onSlide={setBattery} />
       </Answer>
-      <Answer id="otis" title="Otis takes reviews to heart" code={`<Otis mood={${rating}} />`} inputs={{ mood: rating }}>
+      <Answer id="otis" title="Otis takes reviews to heart" code={`otis.set('mood', ${rating})`} inputs={{ mood: rating }}>
         <Slide label="Rating" max={10} value={rating} onSlide={setRating} />
       </Answer>
-      <Answer id="bram" title="Bram has moods" code={`<Bram mood="${mood}" />`} inputs={{ mood }}>
+      <Answer id="bram" title="Bram has moods" code={`bram.set('mood', '${mood}')`} inputs={{ mood }}>
         <Choice label="Mood" of={MOODS} value={mood} onPick={setMood} />
       </Answer>
-      <Answer id="pip" title="Pip sleeps until it is earned" code={`<Pip locked={${locked}} />`} inputs={{ locked }}>
+      <Answer id="pip" title="Pip sleeps until it is earned" code={`pip.set('locked', ${locked})`} inputs={{ locked }}>
         <button className="lp-press" title={locked ? 'Unlock the badge' : 'Lock it again'} onClick={() => setLocked(!locked)}>{locked ? 'Unlock' : 'Lock again'}</button>
       </Answer>
-      <Answer id="streak" title="The fox has your streak on its back" code="streak.current.fire('flip')" onReady={(m) => { coin.current = m; }}>
+      <Answer id="streak" title="The fox has your streak on its back" code="streak.set('flip')" onReady={(m) => { coin.current = m; }}>
         <button className="lp-press" title="Turn the coin over" onClick={() => coin.current!.set('flip')}>Flip it</button>
       </Answer>
-      <Answer id="juno" wide title="Juno dresses up, and shows how she feels" code={fired ? `juno.current.fire('${fired}')` : `<Juno hat="${hat}" glasses={${glasses}} />`} inputs={{ hat, glasses }} onReady={(m) => { juno.current = m; }}>
-        <Choice label="Hat" of={HATS} value={hat} onPick={(v) => { setHat(v); setFired(''); }} />
-        <label className="lp-check"><input type="checkbox" checked={glasses} onChange={() => { setGlasses(!glasses); setFired(''); }} />Glasses</label>
-        <div className="lp-presses">{Object.entries(JUNO).map(([t, name]) => <button key={t} className="lp-press" title={`${name} once`} onClick={() => { juno.current!.set(t); setFired(t); }}>{name}</button>)}</div>
+      <Answer id="juno" wide title="Juno dresses up, and shows how she feels" code={`juno.set(${told})`} inputs={{ hat, glasses }} onReady={(m) => { juno.current = m; }}>
+        <Choice label="Hat" of={HATS} value={hat} onPick={(v) => { setHat(v); setTold(`'hat', '${v}'`); }} />
+        <label className="lp-check"><input type="checkbox" checked={glasses} onChange={() => { setGlasses(!glasses); setTold(`'glasses', ${!glasses}`); }} />Glasses</label>
+        <div className="lp-presses">{Object.entries(JUNO).map(([t, name]) => <button key={t} className="lp-press" title={`${name} once`} onClick={() => { juno.current!.set(t); setTold(`'${t}'`); }}>{name}</button>)}</div>
       </Answer>
     </div>
   );

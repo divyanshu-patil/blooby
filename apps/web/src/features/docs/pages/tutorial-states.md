@@ -14,11 +14,11 @@ So your app never says "play the hop". It says `poke`, and the character decides
 
 | Input | For | In your app |
 |---|---|---|
-| **Trigger** | Something happened | `it.current.fire('poke')` |
-| **On / off** | Something is so | `<Pico awake={open} />` |
-| **Number** | How much | `<Pico progress={0.4} />` |
-| **Choice** | One of a few | `<Pico mood="sad" />` |
-| **Stick** | A direction | `<Pico lean={[x, y]} />` |
+| **Trigger** | Something happened | `pico.set('poke')` |
+| **On / off** | Something is so | `pico.set('awake', true)` |
+| **Number** | How much | `pico.set('progress', 40)` |
+| **Choice** | One of a few | `pico.set('mood', 'sad')` |
+| **Stick** | A direction | `pico.set('lean', [0.5, -1])` |
 
 ## The keys in this one
 
@@ -31,19 +31,14 @@ So your app never says "play the hop". It says `poke`, and the character decides
 
 ## In your app
 
-```tsx
-import { useRef } from 'react';
-import { Pico } from './Pico';
-
-export function Empty() {
-  const it = useRef(null);
-  return (
-    <>
-      <Pico ref={it} style={{ width: 240 }} />
-      <button onClick={() => it.current.fire('poke')}>Say hello</button>
-    </>
-  );
-}
+```html
+<div id="pico" style="width: 240px"></div>
+<button id="hello">Say hello</button>
+<script type="module">
+  import mascot from './pico.js';
+  const pico = mascot(document.querySelector('#pico'));
+  document.querySelector('#hello').onclick = () => pico.set('poke');
+</script>
 ```
 
 Other platforms, and what a Lottie file can and cannot do: [In your app](/docs/app).

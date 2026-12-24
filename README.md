@@ -122,7 +122,7 @@ the same thing, so you can take over from your agent at any point, and it from y
 <img src="docs/readme/film-pointer.webp" width="100%" alt="Four characters watch one cursor cross the frame. It clicks each of them: Bram laughs, Juno winks, the axolotl waves and the fox coin flips over." />
 
 The exported file is live. It follows the pointer, answers taps and drags, rests when it is off screen and holds still for people who
-ask for reduced motion. One file of 55 to 75 KB (about 20 KB zipped) for any web page, with nothing to install.
+ask for reduced motion. One file of 50 to 80 KB (about 20 KB zipped) for any web page, with nothing to install.
 
 ### They have states
 
@@ -216,7 +216,7 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 | | |
 |---|---|
 | **Characters** | Several mascots per project, each a body, a **face** layer, eyes and rubber-hose hands and legs that keep their length. Pin a foot or a hand in the world and the limb bends around it. One-click poses, saved mascot templates, roles for any layer |
-| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for the web, 55 to 75 KB (about 20 KB zipped). Twelve finished ones to take apart |
+| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for the web, 50 to 80 KB (about 20 KB zipped). Twelve finished ones to take apart |
 | **Motion** | Keyframes on every property with Bézier easing and a value graph, squash & stretch, anchor points, procedural shake / float / pendulum / **walk cycle** / follow-through / **jelly** |
 | **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
 | **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |
