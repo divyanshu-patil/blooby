@@ -25,7 +25,7 @@ bool BloobyMetal::open() {
   if (!device_) return false;
   queue_ = [device_ newCommandQueue];
   NSError* error = nil;
-  id<MTLLibrary> library = [device_ newLibraryWithSource:BloobyShaders options:nil error:&error];
+  id<MTLLibrary> library = [device_ newLibraryWithSource:[NSString stringWithFormat:@"%@%s%@", BloobyFirst, BloobyShade, BloobyLast] options:nil error:&error];
   if (!library) { NSLog(@"[blooby] %@", error); return false; }
   const auto pipeline = [&](NSString* vertex, NSString* fragment, int blend) {
     MTLRenderPipelineDescriptor* d = [MTLRenderPipelineDescriptor new];
@@ -41,7 +41,7 @@ bool BloobyMetal::open() {
     if (!made) NSLog(@"[blooby] %@: %@", fragment, why);
     return made;
   };
-  edge_ = pipeline(@"edgeQuad", @"edgeArea", 1); line_ = pipeline(@"lineQuad", @"lineArea", 2); cover_ = pipeline(@"coverQuad", @"cover", 0);
+  edge_ = pipeline(@"edgeQuad", @"edgePixel", 1); line_ = pipeline(@"lineQuad", @"linePixel", 2); cover_ = pipeline(@"coverQuad", @"cover", 0);
   free_ = dispatch_semaphore_create(3);
   return edge_ && line_ && cover_;
 }

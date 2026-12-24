@@ -31,8 +31,11 @@ void Mesh::learn(const std::vector<int32_t>& updates) {
       Gradient& g = gradients_[id];
       g.kind = static_cast<uint32_t>(c.cell());
       for (float& v : g.axis) v = c.f();
-      g.stops = static_cast<uint32_t>(c.cell()); g.stop = static_cast<uint32_t>(stops.size());
-      for (uint32_t k = 0; k < g.stops; k++) { const float at = c.f(), r = c.f(), gr = c.f(), b = c.f(), a = c.f(); stops.push_back({at, r, gr, b, a}); }
+      const uint32_t n = static_cast<uint32_t>(c.cell());
+      // one that changes keeps its place: a colour on its way to another is a new gradient on every frame
+      if (n > g.stops) { g.stop = static_cast<uint32_t>(stops.size()); stops.resize(stops.size() + n); }
+      g.stops = n;
+      for (uint32_t k = 0; k < n; k++) { Stop& s = stops[g.stop + k]; s.at = c.f(); s.r = c.f(); s.g = c.f(); s.b = c.f(); s.a = c.f(); }
     }
   }
 }

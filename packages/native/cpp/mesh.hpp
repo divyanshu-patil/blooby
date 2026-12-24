@@ -6,7 +6,7 @@
 #include "scene.hpp"
 
 /// `Scene`, made ready for a GPU: every outline as straight pieces and every step as a box of pixels. Nothing in it is any one
-/// platform's: ios/shared/BloobyMetal.mm draws it, and another GPU can do the same.
+/// platform's: ios/shared/BloobyMetal.mm draws it, and android/src/main/cpp/BloobyGL.cpp does.
 ///
 /// A pixel keeps, besides its colour: how much of it the outline being drawn covers; four clips; four layers.
 /// The quads are drawn in order. An `edge` adds the exact area of each pixel to its right, a `line` keeps the most any piece of
@@ -37,7 +37,7 @@ class Mesh {
  public:
   void learn(const std::vector<int32_t>& updates);
   void build(const std::vector<int32_t>& ops, const Mat& view, double width, double height);
-  void forget() { paths_.clear(); gradients_.clear(); }
+  void forget() { paths_.clear(); gradients_.clear(); stops.clear(); }
 
   std::vector<Piece> pieces;
   std::vector<Draw> draws;
@@ -53,7 +53,7 @@ class Mesh {
     float x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     double scale = -1; std::vector<float> points; std::vector<Sub> subs;   ///< as straight pieces, fine enough for this scale
   };
-  struct Gradient { uint32_t kind, stop, stops; float axis[4]; };
+  struct Gradient { uint32_t kind = 0, stop = 0, stops = 0; float axis[4] = {}; };
   using Box = std::array<float, 4>;
   struct Level { bool layer; size_t clips; int32_t clip; uint32_t into; size_t draw; Box seen; };
 
