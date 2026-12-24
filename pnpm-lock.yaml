@@ -246,6 +246,9 @@ importers:
       '@blooby/studio':
         specifier: workspace:*
         version: link:../studio
+      '@react-native/codegen':
+        specifier: 0.89.0
+        version: 0.89.0(@babel/core@7.29.21)
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -535,11 +538,6 @@ packages:
 
   '@babel/parser@7.29.21':
     resolution: {integrity: sha512-PBD4t1z/yythmTKxpfqMBzoILri96GfWiGk/oB9N6D9dRdX+8MRgv7SWuS2JKGMgqzPv8OmCRjQndxa0y9km7Q==}
-    engines: {node: '>=6.0.0'}
-    hasBin: true
-
-  '@babel/parser@7.29.8':
-    resolution: {integrity: sha512-E8lTAYNB1KW+FH+VGJuZM1ioAx2E6oVlvQFRrf5P8ZZmsiJXYAD9vTFV7yyEURNzgh1dFqMZuO6tUwcARbqFCA==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -4511,7 +4509,7 @@ snapshots:
 
   '@babel/code-frame@7.29.7':
     dependencies:
-      '@babel/helper-validator-identifier': 7.29.7
+      '@babel/helper-validator-identifier': 7.29.20
       js-tokens: 4.0.0
       picocolors: 1.1.1
 
@@ -4671,10 +4669,6 @@ snapshots:
   '@babel/parser@7.29.21':
     dependencies:
       '@babel/types': 7.29.20
-
-  '@babel/parser@7.29.8':
-    dependencies:
-      '@babel/types': 7.29.8
 
   '@babel/plugin-bugfix-firefox-class-in-computed-class-key@7.29.17(@babel/core@7.29.21)':
     dependencies:
@@ -5222,7 +5216,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.21
       '@babel/helper-plugin-utils': 7.29.17
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
       esutils: 2.0.3
 
   '@babel/preset-react@7.29.17(@babel/core@7.29.21)':
@@ -5933,24 +5927,24 @@ snapshots:
 
   '@types/babel__core@7.20.5':
     dependencies:
-      '@babel/parser': 7.29.8
-      '@babel/types': 7.29.8
+      '@babel/parser': 7.29.21
+      '@babel/types': 7.29.20
       '@types/babel__generator': 7.27.1
       '@types/babel__template': 7.4.4
       '@types/babel__traverse': 7.28.0
 
   '@types/babel__generator@7.27.1':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
 
   '@types/babel__template@7.4.4':
     dependencies:
-      '@babel/parser': 7.29.8
-      '@babel/types': 7.29.8
+      '@babel/parser': 7.29.21
+      '@babel/types': 7.29.20
 
   '@types/babel__traverse@7.28.0':
     dependencies:
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
 
   '@types/body-parser@1.19.6':
     dependencies:
@@ -7273,7 +7267,7 @@ snapshots:
 
   magicast@0.5.4:
     dependencies:
-      '@babel/parser': 7.29.8
+      '@babel/parser': 7.29.21
       '@babel/types': 7.29.8
       source-map-js: 1.2.1
 
@@ -7304,7 +7298,7 @@ snapshots:
   metro-babel-transformer@0.88.2:
     dependencies:
       '@babel/core': 7.29.21
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
       '@types/babel__core': 7.20.5
       flow-enums-runtime: 0.0.6
       flow-parser: 0.340.0
@@ -7403,7 +7397,7 @@ snapshots:
       '@babel/generator': 7.29.21
       '@babel/template': 7.29.17
       '@babel/traverse': 7.29.20
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
       '@types/babel__core': 7.20.5
       '@types/babel__traverse': 7.28.0
       flow-enums-runtime: 0.0.6
@@ -7416,7 +7410,7 @@ snapshots:
       '@babel/core': 7.29.21
       '@babel/generator': 7.29.21
       '@babel/parser': 7.29.21
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
       '@jridgewell/sourcemap-codec': 1.5.5
       flow-enums-runtime: 0.0.6
       metro: 0.88.2
@@ -7440,7 +7434,7 @@ snapshots:
       '@babel/parser': 7.29.21
       '@babel/template': 7.29.17
       '@babel/traverse': 7.29.20
-      '@babel/types': 7.29.8
+      '@babel/types': 7.29.20
       '@types/babel__core': 7.20.5
       '@types/babel__traverse': 7.28.0
       '@types/connect': 3.4.38
