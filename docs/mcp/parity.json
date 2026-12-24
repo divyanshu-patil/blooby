@@ -1,6 +1,6 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-24T08:28:36.695Z",
+  "generatedAt": "2026-12-24T13:19:28.868Z",
   "summary": {
     "capabilities": 255,
     "byKind": {
@@ -1754,6 +1754,7 @@
               "lottie",
               "dotlottie",
               "runtime",
+              "blooby",
               "png",
               "svg"
             ]

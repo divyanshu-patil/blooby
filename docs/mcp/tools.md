@@ -464,7 +464,7 @@ Arguments: _no arguments_
 
 Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)
 
-Arguments: `format` — one of `lottie`, `dotlottie`, `runtime`, `png`, `svg` · `fromMs`? (number) · `toMs`? (number) · `atMs`? (number) · `background`? (string) · `target`? — one of `web`, `html` · `state`? (string) · `clip`? (string) · `do`? (string) · `wait`? (boolean)
+Arguments: `format` — one of `lottie`, `dotlottie`, `runtime`, `blooby`, `png`, `svg` · `fromMs`? (number) · `toMs`? (number) · `atMs`? (number) · `background`? (string) · `target`? — one of `web`, `html` · `state`? (string) · `clip`? (string) · `do`? (string) · `wait`? (boolean)
 
 Example: `{"format":"lottie"}`
 
@@ -1059,7 +1059,7 @@ Arguments: `kind`? — one of `default`, `cute`, `blob`, `octopus`, `flower`, `s
 
 **Write or change a character** · `project:write` · changes the project, undoable · source: session
 
-Makes the project a rule-based character, or changes the one it has: layers with rules (gaze, lag, swing, limits, blinking, pins that stretch an outline), clips, poses and a state machine, all in one text. from: start with a ready one (buddy, bram, juno, mika, dex, suki, otis, pip, lotl, volt, hoot, streak). text: the whole text. edits: replace pieces of it, each find appearing exactly once — the cheap way to change something; new lines go in with the line they follow. Returns what does not read, or moves badly. The format is guide_get { topic: "character" }.
+Makes the project a rule-based character, or changes the one it has: layers with rules (gaze, lag, swing, limits, blinking, pins that stretch an outline), clips, poses and a state machine, all in one text. from: start with a ready one (buddy, bram, juno, mika, dex, suki, otis, pip, lotl, volt, stilt, hoot, streak). text: the whole text. edits: replace pieces of it, each find appearing exactly once — the cheap way to change something; new lines go in with the line they follow. Returns what does not read, or moves badly. The format is guide_get { topic: "character" }.
 
 Arguments: `from`? (string) · `text`? (string) · `edits`? (array)
 

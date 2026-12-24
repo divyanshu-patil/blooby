@@ -1,0 +1,12 @@
+{
+  "extends": "nitro-ui-cli/tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "blooby-native/assets"
+    ]
+  },
+  "include": [
+    "src",
+    "nitro-env.d.ts"
+  ]
+}

@@ -11,6 +11,7 @@ That is one JavaScript file with the character alive in it. In the Studio, the s
 | `web` | One JavaScript module | Nothing | Yes |
 | `script` | The same, for a plain `<script>` tag, also from a file on disk | Nothing | Yes |
 | `html` | A page that opens by itself, with a button for everything | Nothing | Yes |
+| `blooby` | `.blooby`, 3 to 10 KB, for [React Native and NitroUI](/docs/native) | Our player | Yes |
 | `dotlottie` | `.lottie`, with its states and triggers | A dotLottie player | Not to the pointer |
 | `lottie` | One state, as `.json` | Any Lottie player | No |
 | `mp4` `webm` `gif` | A film | ffmpeg, to make it | No |

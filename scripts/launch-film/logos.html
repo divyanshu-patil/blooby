@@ -1,0 +1,328 @@
+<!doctype html><meta charset="utf-8"><title>Blooby × NitroUI × React Native</title>
+<style>html,body{margin:0;height:100%;background:#fff;overflow:hidden}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style>
+<canvas id="c"></canvas>
+<!--
+  The announcement: three logos, in a white room, 17 seconds at 120 beats a minute. Open it to watch it roughly; logos.mjs photographs it.
+
+  The picture is a function of the second. `look(t)` says where every shape is; the shader draws them as solids in front of a white
+  wall, under one large soft light and a white sky. A frame is the average of many looks within half a frame, each through its own
+  point of the lens and towards its own point of the light, so the soft shadows, the motion blur, the depth of field and the edges
+  are one and the same thing, and a shadow under an orange bar is a little orange because light really came off the bar.
+
+  Why these three turn into each other:
+    Blooby    a ball with two capsules on it. Its two eyes are the same size: the logo is that ball, turned.
+    NitroUI   sixteen capsules in nine rows: a ball cut in nine, let go.
+    React     three circles in space seen from the front, and a ball: 16 = 3 × 5 + 1.
+-->
+<script id="fs" type="x-shader">#version 300 es
+precision highp float;
+#define MAX 40
+uniform vec2 res, jit; uniform int n; uniform float idx;
+uniform vec4 P[MAX * 6];      // six to a shape, see pack()
+uniform vec4 B[MAX];          // the ball round each shape
+uniform vec3 T, X, Y, Z;      // what the camera is looking at, its right, up and forward
+uniform vec4 view;            // half height, 1 / distance, lens, how far in front of T it starts
+uniform vec4 sun;             // towards the light, and how wide the light is
+uniform vec4 mixes;           // light share, how lit the solids are, sheen, height of the sky's tint
+uniform mat3 turn;            // Blooby's head: its own front → the room
+uniform mat3 eyes[2];         // per eye: centre xy, axis xy, half width, half straight part, open
+uniform vec4 word;            // the wordmark: left, top, units per pixel, depth (0: none)
+uniform vec2 wordSize; uniform sampler2D ink; uniform vec3 inkColor;
+out vec4 o;
+
+/** the k-th number of this look at this pixel: an even sequence over the looks, shifted so that neighbours differ */
+float rnd(float k, float a, float i) { vec2 q = gl_FragCoord.xy + 5.588238 * k; return fract(52.9829189 * fract(dot(q, vec2(.06711056, .00583715))) + i * a); }
+const float R1 = .7548777, R2 = .5698403;
+vec2 disc(float u, float v) { float r = sqrt(u), a = 6.2831853 * v; return r * vec2(cos(a), sin(a)); }
+float lin(float s) { return s <= .04045 ? s / 12.92 : pow((s + .055) / 1.055, 2.4); }
+
+// --- the shapes: capsule 0 · arc of a tube 1 · Blooby's ball 2 · slice of that ball 3 ---
+float capsule(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float r) {
+  vec3 ba = pb - pa, oa = ro - pa; float bb = dot(ba, ba), bd = dot(ba, rd), bo = dot(ba, oa), dq = dot(rd, oa), oo = dot(oa, oa);
+  float a = bb - bd * bd, b = bb * dq - bo * bd, c = bb * oo - bo * bo - r * r * bb, h = b * b - a * c;
+  if (h < 0.) return -1.;
+  float t = (-b - sqrt(h)) / a, y = bo + t * bd;
+  if (y > 0. && y < bb) return t;
+  vec3 oc = y <= 0. ? oa : ro - pb; b = dot(rd, oc); c = dot(oc, oc) - r * r; h = b * b - c;
+  return h > 0. ? -b - sqrt(h) : -1.;
+}
+float arc(vec3 p, vec4 a, vec4 b, vec4 c, float r) {      // in the arc's own plane; b.w half angle, c.w radius
+  vec3 q = p - a.xyz, l = vec3(dot(q, b.xyz), abs(dot(q, c.xyz)), dot(q, cross(b.xyz, c.xyz)));
+  float s = sin(b.w), k = cos(b.w);
+  if (b.w > 3.1 || l.x * s > l.y * k && (b.w < 1.5708 || true) && atan(l.y, l.x) < b.w) return length(vec2(length(l.xy) - c.w, l.z)) - r;
+  return length(l - vec3(c.w * k, c.w * s, 0.)) - r;
+}
+float slice(vec3 p, vec4 a, vec4 b, vec4 c, vec4 d) {     // b: half length, round, half height, edge; c: ball centre, radius
+  vec3 q = p - a.xyz; float x = length(vec2(max(abs(q.x) - b.x, 0.), q.z)) - b.y;
+  vec2 w = vec2(x + b.w, abs(q.y) - b.z + b.w); float e = length(max(w, 0.)) + min(max(w.x, w.y), 0.) - b.w;
+  return max(e, length(p - c.xyz) - c.w);
+}
+float field(int i, vec3 p) { vec4 a = P[i * 6], b = P[i * 6 + 1], c = P[i * 6 + 2], d = P[i * 6 + 3]; return a.w < 1.5 ? arc(p, a, b, c, d.x) : slice(p, a, b, c, d); }
+
+float shape(int i, vec3 ro, vec3 rd, float far) {
+  vec3 q = ro - B[i].xyz; float b = dot(q, rd), h = b * b - dot(q, q) + B[i].w * B[i].w;
+  if (h < 0.) return -1.;
+  h = sqrt(h); float t = max(-b - h, 0.), end = min(-b + h, far);
+  if (t > end) return -1.;
+  vec4 a = P[i * 6];
+  if (a.w < .5) { vec4 s = P[i * 6 + 1]; float r = P[i * 6 + 3].x; vec3 e = ro + rd * t; if (s.w < .003) { vec3 oc = e - a.xyz; float bb = dot(rd, oc), hh = bb * bb - dot(oc, oc) + r * r; if (hh < 0.) return -1.; float u = t - bb - sqrt(hh); return u > 0. ? u : -1.; } float u = capsule(e, rd, a.xyz - s.xyz * s.w, a.xyz + s.xyz * s.w, r); return u < -.5 && u == -1. ? -1. : t + u > 0. ? t + u : -1.; }
+  if (a.w < 1.5 && P[i * 6 + 3].w > 0.) { vec3 s = vec3(1, 1, P[i * 6 + 3].w), e = a.xyz + (ro + rd * t - a.xyz) / s, d = rd / s; float m = length(d), u = 0., stop = (end - t) * m; d /= m; for (int k = 0; k < 72; k++) { float f = field(i, e + d * u); if (f < .0012) return t + u / m; u += f; if (u > stop) return -1.; } return -1.; }
+  if (a.w > 1.5 && a.w < 2.5) { vec3 s = P[i * 6 + 1].xyz, e = (ro - a.xyz) / s, d = rd / s; float A = dot(d, d), H = dot(e, d), C = dot(e, e) - 1., D = H * H - A * C; if (D < 0.) return -1.; float u = (-H - sqrt(D)) / A; return u > 0. ? u : -1.; }
+  for (int k = 0; k < 72; k++) { float f = field(i, ro + rd * t); if (f < .0012) return t; t += f; if (t > end) return -1.; }
+  return -1.;
+}
+/** the wordmark is a sheet: how much ink is there */
+float inkAt(vec3 p) { vec2 uv = vec2(p.x - word.x, word.y - p.y) / word.z / wordSize; return any(lessThan(uv, vec2(0))) || any(greaterThan(uv, vec2(1))) ? 0. : textureLod(ink, uv, 0.).a; }
+
+float first(vec3 ro, vec3 rd, float far, float u, out int id) {
+  float t = far; id = -1;
+  for (int i = 0; i < n; i++) { float h = shape(i, ro, rd, t); if (h > 0. && h < t) { t = h; id = i; } }
+  if (word.w > 0. && abs(rd.z) > 1e-4) { float h = (word.w - ro.z) / rd.z; if (h > 1e-3 && h < t && inkAt(ro + rd * h) > u) { t = h; id = 99; } }
+  return t;
+}
+
+// --- Blooby: brand/exports/blooby-icon-2176-dark.png, measured ---
+float eyeAt(vec2 p, mat3 e) { vec2 q = p - e[0].xy, ax = vec2(e[0].z, e[1].x); return length(vec2(dot(q, vec2(ax.y, -ax.x)), max(abs(dot(q, ax)) / e[2].x - e[1].z, 0.))) - e[1].y; }      // closed, it is a line as wide as the eye
+vec3 blooby(vec3 q, float grown, float twist) {
+  float c = cos(twist), s = sin(twist); vec3 k = vec3(c * q.x - s * q.z, q.y, s * q.x + c * q.z) * turn;   // the point, on its own front
+  float body = mix(2.5, 14., smoothstep(-.95, .1, q.y)), r = length(q.xy), a = atan(q.y, q.x) - 2.35619, g = .5 + .5 * cos(2. * a);
+  float rim = (cos(a) > 0. ? mix(30., 156., g) : mix(22., 112., g)) * clamp((r - .9575) / .0425, 0., 1.);
+  vec3 col = vec3(lin(max(body, rim) / 255.));
+  if (grown > 0. && k.z > 0. && (eyeAt(k.xy * grown, eyes[0]) < 0. || eyeAt(k.xy * grown, eyes[1]) < 0.)) { float y = q.y; col = vec3(lin(clamp(215.5 + 66. * y - 23. * y * y, 150., 250.) / 255.)); }
+  return col;
+}
+
+const vec3 SL = vec3(-.2169, .6507, .7276), SU = vec3(.9583, 0., .2857), SV = vec3(-.1859, -.7592, .6236);      // the softbox, as a reflection sees it
+void main() {
+  float i1 = mod(idx * 27., 64.) + floor(idx / 64.) * 64., i2 = mod(idx * 45. + 7., 64.) + floor(idx / 64.) * 64.;
+  vec2 xy = ((gl_FragCoord.xy + jit) / res * 2. - 1.) * vec2(res.x / res.y, 1.) * view.x;
+  vec2 lens = disc(rnd(0., R1, i2), rnd(1., R2, i2)) * view.z;
+  vec3 at = T + X * xy.x + Y * xy.y, rd = normalize(Z + (X * xy.x + Y * xy.y) * view.y - X * lens.x - Y * lens.y), ro = at - rd * view.w;
+  float u = rnd(2., .6180340, idx); int id; float wall = -ro.z / rd.z, t = first(ro, rd, wall, u, id);
+  vec3 p = ro + rd * t, nn = vec3(0, 0, 1), col = vec3(1), glow = vec3(0); float lit = 1.; bool own = false;
+  if (id == 99) { col = inkColor; lit = 0.; }
+  else if (id >= 0) {
+    int k = id * 6; vec4 a = P[k], b = P[k + 1], c = P[k + 2], d = P[k + 3], ca = P[k + 4], cb = P[k + 5]; float along = 0.;
+    if (a.w < .5) { along = clamp(dot(p - a.xyz, b.xyz), -b.w, b.w); nn = normalize(p - a.xyz - b.xyz * along); }
+    else if (a.w < 1.5) { vec3 q = p - a.xyz, sq = vec3(1, 1, d.w > 0. ? d.w : 1.); q /= sq; float ang = atan(dot(q, c.xyz), dot(q, b.xyz)), e = clamp(ang, -b.w, b.w); nn = normalize((q - c.w * (b.xyz * cos(e) + c.xyz * sin(e))) / sq); along = e * c.w; }
+    else if (a.w < 2.5) nn = normalize((p - a.xyz) / (b.xyz * b.xyz));
+    else { vec2 e = vec2(.002, -.002); nn = normalize(e.xyy * field(id, p + e.xyy) + e.yyx * field(id, p + e.yyx) + e.yxy * field(id, p + e.yxy) + e.xxx * field(id, p + e.xxx)); }
+    col = mix(ca.rgb, cb.rgb, smoothstep(-.5, .5, (d.y - along) / max(d.z, 1e-3))); lit = mixes.y * ca.w;
+    if (a.w > 1.5) { vec3 q = a.w < 2.5 ? (p - a.xyz) / b.xyz : (p - c.xyz) / c.w; vec3 f = blooby(q, cb.w > .2 && a.w > 2.5 ? -1. : d.w, a.w < 2.5 ? 0. : d.x); col = mix(f, col, cb.w); own = cb.w < .5; }
+  }
+  // one ray to the light, one to the sky
+  vec3 L = normalize(sun.xyz), U = normalize(cross(L, vec3(1, 0, 0))), V = cross(L, U); vec2 s = disc(rnd(3., R1, idx), rnd(4., R2, idx)) * sun.w; L = normalize(L + U * s.x + V * s.y);
+  vec3 from = p + nn * .004; int hit; float key = 0., facing = max(dot(nn, L), 0.) / L.z;
+  if (id < 0 || lit > .01) {
+    if (facing > 0.) { first(from, L, 60., rnd(5., .6180340, i1), hit); key = hit < 0 ? 1. : 0.; }
+    vec2 h = disc(rnd(6., R1, i1), rnd(7., R2, i1)); vec3 a = normalize(cross(nn, abs(nn.x) < .9 ? vec3(1, 0, 0) : vec3(0, 1, 0))), b = cross(nn, a), D = a * h.x + b * h.y + nn * sqrt(max(0., 1. - dot(h, h)));
+    float far = D.z < -1e-3 ? -from.z / D.z : 60.; first(from, D, far, rnd(5., .6180340, i1), hit);
+    vec3 sky = vec3(D.z < 0. ? .93 : id < 0 ? 1. : 1. + mixes.w * D.y);
+    if (hit == 99) sky = inkColor * .6; else if (hit >= 0) sky = (P[hit * 6].w > 1.5 && P[hit * 6 + 5].w < .5 ? vec3(.01) : mix(P[hit * 6 + 4].rgb, P[hit * 6 + 5].rgb, step(0., P[hit * 6 + 3].y))) * .62;
+    vec3 E = mixes.x * key * facing + (1. - mixes.x) * sky;
+    col *= id < 0 ? E : mix(vec3(1), E, lit);
+  }
+  if (id >= 0 && id != 99) { vec3 r = reflect(rd, nn); float f = pow(1. - max(dot(-rd, nn), 0.), 4.), up = dot(r, SL); vec2 q = vec2(dot(r, SU), dot(r, SV)) / max(up, .05); float box = up <= 0. ? 0. : smoothstep(1.1, .4, abs(q.x)) * smoothstep(.75, .15, abs(q.y)) * (.7 - .5 * q.y); col += mixes.z * P[id * 6 + 4].w * (box * .26 + f * (own ? .10 : .22) * (.6 + .4 * r.y)); }
+  o = vec4(min(col, vec3(4)), id < 0 ? 1 : 0);
+}
+</script>
+<script id="end" type="x-shader">#version 300 es
+precision highp float; uniform sampler2D sum; uniform float count, down; out vec4 o;
+void main() { ivec2 s = textureSize(sum, 0), p = ivec2(gl_FragCoord.xy); if (down > .5) p.y = s.y - 1 - p.y;
+  vec4 m = texelFetch(sum, p, 0); if (m.a > count - .5) { vec3 add = vec3(0); float w = 0.; for (int y = -5; y <= 5; y++) for (int x = -5; x <= 5; x++) { vec4 q = texelFetch(sum, clamp(p + ivec2(x, y), ivec2(0), s - 1), 0); if (q.a > count - .5) { float k = exp(-float(x * x + y * y) / 11.); add += q.rgb * k; w += k; } } m.rgb = add / w; }   // nothing but wall here: the shadow is smooth, so its grain is averaged away
+  vec3 c = clamp(m.rgb / count, 0., 1.); c = mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
+  vec2 q = vec2(p); float a = fract(52.9829189 * fract(dot(q, vec2(.06711056, .00583715)))), b = fract(52.9829189 * fract(dot(q + 47.3, vec2(.00583715, .06711056))));   // eight bits, without steps
+  o = vec4(c + (a + b - 1.) / 255. * step(c, vec3(.9995)), 1); }
+</script>
+<script>
+// --- time, as in stage.ts -----------------------------------------------------------------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, k) => a + (b - a) * k, inv = (t, a, b) => clamp((t - a) / (b - a));
+const io = (k) => (k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2), sm = (k) => k * k * (3 - 2 * k), TAU = Math.PI * 2;
+/** 0 → 1 on a spring let go at `a`: `f` turns a second, `z` how soon it is still */
+const sp = (t, a, f = 2, z = .72) => { const x = t - a; if (x <= 0) return 0; const w = TAU * f, q = Math.min(z, .999), d = w * Math.sqrt(1 - q * q); return 1 - Math.exp(-q * w * x) * (Math.cos(d * x) + ((q * w) / d) * Math.sin(d * x)); };
+/** a value sent somewhere else by a spring each time: [when, where, f, z]… */
+const seq = (t, v, ...to) => { let was = v, out = v; for (const [a, b, f, z] of to) { out += (b - was) * sp(t, a, f, z); was = b; } return out; };
+const blink = (t, ...at) => at.reduce((k, a) => k * (1 - Math.max(0, 1 - Math.abs(t - a - .075) / .075)), 1);
+const hash = (i) => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+// --- three numbers at a time ----------------------------------------------------------------
+const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map((v) => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), unit = (a) => mul(a, 1 / (len(a) || 1)), mix3 = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const Rx = (a) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], Ry = (a) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]], Rz = (a) => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]];
+const on = (m, v) => m.map((r) => dot(r, v)), mm = (a, b) => a.map((r) => [0, 1, 2].map((j) => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j])), tr = (m) => [0, 1, 2].map((j) => m.map((r) => r[j]));
+const rgb = (h) => [1, 3, 5].map((i) => { const s = parseInt(h.slice(i, i + 2), 16) / 255; return s <= .04045 ? s / 12.92 : ((s + .055) / 1.055) ** 2.4; });
+
+// --- the logos, from their owners -----------------------------------------------------------
+/** brand/geometry.txt: a circle and two rounded rectangles turned 21° about their corners → in radii of the circle, y up */
+const TILT = 21.0472 * Math.PI / 180, EYES = [[2293.68, 1094, 722, 1486], [3602.03, 1689.49, 574.157, 1346.14]].map(([x, y, w, h]) => { const c = Math.cos(TILT), s = Math.sin(TILT); return { x: (x + c * w / 2 - s * h / 2 - 2293.58) / 2088, y: -(y + s * w / 2 + c * h / 2 - 2356.58) / 2088, r: w / 2 / 2088, st: (h - w) / 2 / 2088 }; });
+/** github.com/margelo/nitro-ui docs/components/site/logo.tsx (MIT, © 2026 Margelo): the sixteen bars as [x, y, width], 12.7527 thick, and the wordmark beside them */
+const ORANGE = rgb('#ff5a0b'), BROWN = '#3b2720', BAR = 12.7527, BARS = [[136.82, 0, 104.315], [316.725, 0, 58.9607], [101.291, 20.4023, 282.709], [67.2754, 40.8086, 268.347], [353.762, 40.8086, 24.189], [0, 61.2148, 95.2442], [136.82, 61.2148, 53.6694], [212.408, 61.2148, 99.0238], [113.387, 81.6172, 55.9371], [228.283, 81.6172, 61.9843], [141.354, 102.023, 49.1339], [216.945, 102.023, 55.1812], [164.033, 122.426, 26.4567], [200.314, 122.426, 44.5985], [142.865, 142.828, 74.0788], [121.701, 163.234, 38.5512]];
+const ROW = BARS.map((b) => Math.round(b[1] / 20.4));
+const WORDMARK = 'M455.359 224.537L359.666 109.437C359.794 116.227 359.858 122.888 359.858 129.421C359.986 135.826 360.114 142.552 360.243 149.597C360.371 156.643 360.435 164.457 360.435 173.04C360.563 181.495 360.627 191.231 360.627 202.247C360.627 205.962 361.011 208.845 361.78 210.894C362.676 212.944 364.214 214.417 366.391 215.314C368.697 216.211 371.836 216.787 375.807 217.043L379.842 217.235V223H334.11V217.235L338.145 216.851C341.732 216.467 344.486 215.826 346.408 214.93C348.329 213.905 349.61 212.432 350.251 210.51C351.019 208.46 351.403 205.706 351.403 202.247L351.98 109.245C351.98 103.993 350.955 100.406 348.905 98.4845C346.984 96.4349 343.077 95.1539 337.184 94.6415L333.149 94.2572V88.4925H365.239L452.861 193.601C452.732 184.89 452.604 177.203 452.476 170.542C452.348 163.881 452.22 157.604 452.092 151.711C452.092 145.69 452.092 139.477 452.092 133.072C452.092 126.667 452.092 119.365 452.092 111.167C452.092 106.811 451.644 103.481 450.747 101.175C449.978 98.8688 448.505 97.2035 446.327 96.1787C444.15 95.1539 441.011 94.5774 436.912 94.4493L432.877 94.2572V88.4925H478.609V94.2572L474.574 94.6415C470.987 95.0258 468.233 95.7303 466.311 96.7552C464.39 97.6519 463.045 99.2532 462.276 101.559C461.636 103.737 461.315 106.939 461.315 111.167L460.739 224.537H455.359ZM485.243 223V217.235L491.008 216.275C494.851 215.634 497.413 214.609 498.694 213.2C499.975 211.663 500.615 208.909 500.615 204.938V147.676C500.615 143.577 499.718 140.694 497.925 139.029C496.132 137.235 492.032 135.954 485.627 135.186V130.382L515.219 121.927H517.909V204.938C517.909 208.909 518.549 211.663 519.831 213.2C521.112 214.609 523.674 215.634 527.517 216.275L533.281 217.235V223H485.243ZM507.341 107.131C504.138 107.131 501.448 106.107 499.27 104.057C497.092 101.879 496.003 99.125 496.003 95.7944C496.003 92.4637 497.092 89.7736 499.27 87.7239C501.448 85.6743 504.138 84.6495 507.341 84.6495C510.415 84.6495 513.041 85.6743 515.219 87.7239C517.397 89.7736 518.485 92.4637 518.485 95.7944C518.485 99.125 517.397 101.879 515.219 104.057C513.041 106.107 510.415 107.131 507.341 107.131ZM576.729 224.922C568.787 224.922 562.446 222.872 557.706 218.773C552.966 214.673 550.596 208.012 550.596 198.789V134.609H538.49V128.845C548.482 123.336 556.425 116.035 562.317 106.939H568.082V122.696V128.268V193.601C568.082 198.597 568.915 202.376 570.58 204.938C572.245 207.5 574.487 209.229 577.305 210.126C580.252 210.894 583.39 211.279 586.721 211.279C591.076 211.279 594.855 210.638 598.058 209.357C601.261 208.076 604.271 206.603 607.089 204.938L610.548 208.973C606.577 213.072 601.773 216.787 596.136 220.118C590.5 223.32 584.031 224.922 576.729 224.922ZM559.627 134.609V123.08H608.242V125.962L603.246 134.609H559.627ZM611.629 223V217.235L617.393 216.275C621.365 215.634 623.927 214.609 625.08 213.2C626.361 211.663 627.001 208.909 627.001 204.938V147.676C627.001 143.32 625.976 140.374 623.927 138.837C622.005 137.171 618.034 135.954 612.013 135.186V130.382L641.028 121.927H643.719V137.3H645.448C648.65 132.688 652.558 128.909 657.169 125.962C661.909 123.016 667.289 121.543 673.31 121.543C677.922 121.543 681.381 122.504 683.686 124.425C686.12 126.347 687.337 128.845 687.337 131.919C687.337 133.969 686.505 135.826 684.839 137.492C683.302 139.157 681.445 140.31 679.267 140.95C677.089 141.463 674.975 141.143 672.926 139.99L663.702 134.609C662.165 133.713 660.308 133.841 658.13 134.994C655.952 136.147 653.775 137.684 651.597 139.605C649.547 141.399 647.818 143.192 646.409 144.986C645 146.651 644.295 147.612 644.295 147.868V204.938C644.295 208.909 644.935 211.663 646.216 213.2C647.498 214.609 650.06 215.57 653.903 216.082L663.51 217.235V223H611.629ZM737.838 224.922C727.589 224.922 718.558 222.744 710.744 218.388C702.93 214.033 696.845 207.948 692.489 200.134C688.134 192.319 685.956 183.288 685.956 173.04C685.956 163.304 688.134 154.529 692.489 146.715C696.845 138.901 702.866 132.688 710.552 128.076C718.366 123.464 727.461 121.159 737.838 121.159C748.214 121.159 757.309 123.336 765.123 127.692C772.938 132.047 779.023 138.132 783.378 145.946C787.734 153.633 789.911 162.6 789.911 172.848C789.911 182.584 787.734 191.423 783.378 199.365C779.023 207.179 772.938 213.392 765.123 218.004C757.437 222.616 748.342 224.922 737.838 224.922ZM740.912 217.428C749.623 217.428 756.861 214.161 762.625 207.628C768.39 201.094 771.272 191.231 771.272 178.036C771.272 169.325 769.863 161.255 767.045 153.825C764.355 146.267 760.32 140.182 754.939 135.57C749.559 130.958 742.898 128.653 734.955 128.653C726.244 128.653 719.007 131.919 713.242 138.452C707.477 144.986 704.595 154.914 704.595 168.236C704.595 176.819 705.94 184.89 708.63 192.448C711.449 199.878 715.548 205.898 720.928 210.51C726.308 215.122 732.97 217.428 740.912 217.428ZM863.329 224.922C827.588 224.922 809.718 205.77 809.718 167.468V109.245C809.718 103.865 808.757 100.086 806.836 97.9081C804.914 95.7303 801.456 94.5774 796.46 94.4493L792.424 94.2572V88.4925H845.074V94.2572L841.039 94.4493C836.043 94.5774 832.584 95.7303 830.663 97.9081C828.741 100.086 827.781 103.865 827.781 109.245V164.393C827.781 198.468 841.231 215.506 868.133 215.506C881.455 215.506 891.255 210.958 897.532 201.863C903.937 192.768 907.14 178.613 907.14 159.397V109.245C907.14 103.865 906.115 100.15 904.065 98.1002C902.144 95.9225 898.493 94.7055 893.113 94.4493L889.077 94.2572V88.4925H933.273V94.2572L929.238 94.4493C924.242 94.5774 920.783 95.7303 918.861 97.9081C916.94 100.086 915.979 103.865 915.979 109.245V161.895C915.979 183.544 911.752 199.493 903.297 209.741C894.842 219.861 881.519 224.922 863.329 224.922ZM941.043 223V217.235L948.921 216.467C952.124 216.082 954.494 215.378 956.031 214.353C957.696 213.328 958.785 211.919 959.298 210.126C959.938 208.332 960.258 206.09 960.258 203.4V108.092C960.258 105.402 959.938 103.16 959.298 101.367C958.785 99.5734 957.696 98.1643 956.031 97.1395C954.494 95.9865 952.124 95.282 948.921 95.0258L941.043 94.2572V88.4925H997.536V94.2572L989.658 95.0258C986.583 95.282 984.214 95.9865 982.548 97.1395C980.883 98.1643 979.73 99.5734 979.089 101.367C978.577 103.16 978.321 105.402 978.321 108.092V203.4C978.321 206.09 978.577 208.332 979.089 210.126C979.73 211.919 980.883 213.328 982.548 214.353C984.214 215.378 986.583 216.082 989.658 216.467L997.536 217.235V223H941.043Z';
+/** two names no logo file has, as outlines, a letter each: Geist SemiBold and Geist Mono Medium (github.com/vercel/geist-font, SIL Open Font License 1.1) */
+const REACT = ['M71.4 88.5L15.2 88.5L15.2 223L40 223L40 172.2L67.6 172.2C84.7 172.2 91.5 176.2 92.4 187.8L95.3 223L120.3 223L116.9 184.2C115.6 170 109.5 162.9 95.7 160.9C108.9 157.1 119.2 145.5 119.2 129C119.2 103.3 99.5 88.5 71.4 88.5M40 150.6L40 110.3L68.8 110.3C84.7 110.3 93.4 117.5 93.4 130.6C93.4 143.4 84.7 150.6 68.8 150.6', 'M135.1 172.8C135.1 204.6 154.8 225.3 184.7 225.3C206.5 225.3 224.7 213.3 230.5 194L205.5 192.1C201.9 200.8 193.8 206 184.7 206C170.5 206 161.8 196.1 160.6 179.4L232.1 179.4L231.9 173.4C231.5 137.8 210.5 120.3 184.7 120.3C154.8 120.3 135.1 141 135.1 172.8M161 163.1C162.9 148.6 171.4 139.6 184.7 139.6C195.3 139.6 204.8 146.1 206.7 163.1', 'M250.6 153.1L275.6 154.6C278.1 143.6 284.9 137.9 295.5 137.9C308.6 137.9 315 145.3 315.2 160.5L287 166.2C263.5 170.9 249.1 177.2 249.1 196.7C249.1 214.5 265 225.3 285.1 225.3C302.5 225.3 313.9 217.7 318.4 207.8C320.3 223.4 336.4 223.2 344.2 223.2L349.9 223L349.9 205.2L346.1 205.2C342.3 205.2 339.8 203.7 339.8 197.8L339.8 163.5C339.8 135.3 324.5 120.3 295.5 120.3C270.9 120.3 254.6 132.4 250.6 153.1M274.3 195.9C274.3 184.4 284 183 296.7 180.6L315.6 177.2L315.6 178.3C315.6 198.2 305.4 208 291.7 208C280 208 274.3 202.7 274.3 195.9', 'M433.1 159.5L458.2 158.2C455.6 134.7 435.7 120.3 411.6 120.3C381.7 120.3 362 141 362 172.8C362 204.6 381.7 225.3 411.6 225.3C436.5 225.3 456.2 210.3 459 186.1L433.6 184.9C431.7 198.4 422.8 205.4 411.6 205.4C396.1 205.4 387.2 193.4 387.2 172.8C387.2 152.2 396.1 140.2 411.6 140.2C422.3 140.2 431.2 147 433.1 159.5', 'M484.2 99.9L484.2 122.6L468.5 122.6L468.5 141.5L484.2 141.5L484.2 192.1C484.2 212.6 495.4 223 516 223L535.3 223L535.3 203.9L520.2 203.9C512.6 203.9 508.8 199.9 508.8 192.1L508.8 141.5L535.3 141.5L535.3 122.6L508.8 122.6L508.8 99.9', 'M601.5 88.5L601.5 223L626.3 223L626.3 126.2L682.2 223L712.3 223L712.3 88.5L687.5 88.5L687.5 188.1L630.4 88.5', 'M736 153.1L761 154.6C763.4 143.6 770.2 137.9 780.9 137.9C793.9 137.9 800.4 145.3 800.6 160.5L772.3 166.2C748.8 170.9 734.4 177.2 734.4 196.7C734.4 214.5 750.4 225.3 770.4 225.3C787.9 225.3 799.2 217.7 803.8 207.8C805.7 223.4 821.8 223.2 829.5 223.2L835.2 223L835.2 205.2L831.4 205.2C827.6 205.2 825.2 203.7 825.2 197.8L825.2 163.5C825.2 135.3 809.8 120.3 780.9 120.3C756.2 120.3 739.9 132.4 736 153.1M759.6 195.9C759.6 184.4 769.3 183 782 180.6L800.9 177.2L800.9 178.3C800.9 198.2 790.7 208 777.1 208C765.3 208 759.6 202.7 759.6 195.9', 'M857 99.9L857 122.6L841.3 122.6L841.3 141.5L857 141.5L857 192.1C857 212.6 868.2 223 888.8 223L908.2 223L908.2 203.9L893 203.9C885.4 203.9 881.6 199.9 881.6 192.1L881.6 141.5L908.2 141.5L908.2 122.6L881.6 122.6L881.6 99.9', 'M927.7 122.6L927.7 223L952.3 223L952.3 122.6M927.3 108.6L952.7 108.6L952.7 88.5L927.3 88.5', 'M1072.6 122.6L1047 122.6L1021.1 198.2L994.9 122.6L969.5 122.6L1006.7 223L1035.5 223', 'M1079.6 172.8C1079.6 204.6 1099.3 225.3 1129.2 225.3C1151 225.3 1169.2 213.3 1175.1 194L1150.1 192.1C1146.5 200.8 1138.3 206 1129.2 206C1115 206 1106.3 196.1 1105.2 179.4L1176.6 179.4L1176.4 173.4C1176 137.8 1155 120.3 1129.2 120.3C1099.3 120.3 1079.6 141 1079.6 172.8M1105.6 163.1C1107.4 148.6 1116 139.6 1129.2 139.6C1139.8 139.6 1149.3 146.1 1151.2 163.1'], PACK = ['M56.4 152Q49.2 152 43.4 149.5Q37.6 147 33.7 142.4Q31.2 139.6 29.5 136.3L29 150L13.5 150L13.5 32.8L30.2 32.8L30.2 74.6Q31.7 72.1 33.8 69.6Q37.6 65.5 43.5 62.9Q49.3 60.2 56.4 60.2Q67.7 60.2 75.9 65.8Q84.2 71.3 88.6 81.6Q93.1 91.9 93.1 106.1Q93.1 120.3 88.6 130.6Q84.2 140.9 75.9 146.5Q67.7 152 56.4 152M53.6 136.6Q64 136.6 69.8 128.5Q75.6 120.3 75.6 106.1Q75.6 91.8 69.8 83.7Q64 75.6 54 75.6Q46.5 75.6 41.3 79.2Q36 82.8 33.1 89.6Q30.2 96.4 30.2 106.1Q30.2 115.5 33.1 122.4Q36 129.2 41.2 132.9Q46.4 136.6 53.6 136.6', 'M188.8 150L108.2 150L108.2 136L142.6 136L142.6 57.8Q142.6 52.6 139.7 49.8Q136.8 46.9 131.7 46.9L111.5 46.9L111.5 32.8L133.5 32.8Q146.2 32.8 152.7 39.4Q159.2 45.9 159.2 58.6L159.2 136L188.8 136', 'M247.5 152Q235.3 152 226.1 146.4Q217 140.8 211.9 130.4Q206.9 120 206.9 106.1Q206.9 92.1 211.9 81.8Q217 71.5 226.1 65.8Q235.3 60.2 247.5 60.2Q259.7 60.2 268.9 65.8Q278 71.5 283.1 81.8Q288.1 92.1 288.1 106.1Q288.1 120 283.1 130.4Q278 140.8 268.9 146.4Q259.7 152 247.5 152M247.5 136.6Q258.6 136.6 264.6 128.6Q270.6 120.5 270.6 106.1Q270.6 91.8 264.6 83.7Q258.6 75.6 247.5 75.6Q236.4 75.6 230.4 83.7Q224.4 91.8 224.4 106.1Q224.4 120.5 230.4 128.6Q236.4 136.6 247.5 136.6', 'M346.5 152Q334.3 152 325.1 146.4Q316 140.8 310.9 130.4Q305.9 120 305.9 106.1Q305.9 92.1 310.9 81.8Q316 71.5 325.1 65.8Q334.3 60.2 346.5 60.2Q358.7 60.2 367.9 65.8Q377 71.5 382.1 81.8Q387.1 92.1 387.1 106.1Q387.1 120 382.1 130.4Q377 140.8 367.9 146.4Q358.7 152 346.5 152M346.5 136.6Q357.6 136.6 363.6 128.6Q369.6 120.5 369.6 106.1Q369.6 91.8 363.6 83.7Q357.6 75.6 346.5 75.6Q335.4 75.6 329.4 83.7Q323.4 91.8 323.4 106.1Q323.4 120.5 329.4 128.6Q335.4 136.6 346.5 136.6', 'M452.4 152Q445.2 152 439.4 149.5Q433.6 147 429.7 142.4Q427.2 139.6 425.5 136.3L425 150L409.5 150L409.5 32.8L426.2 32.8L426.2 74.6Q427.7 72.1 429.8 69.6Q433.6 65.5 439.5 62.9Q445.3 60.2 452.4 60.2Q463.6 60.2 471.9 65.8Q480.1 71.3 484.6 81.6Q489.1 91.9 489.1 106.1Q489.1 120.3 484.6 130.6Q480.1 140.9 471.9 146.5Q463.6 152 452.4 152M449.6 136.6Q460 136.6 465.8 128.5Q471.6 120.3 471.6 106.1Q471.6 91.8 465.8 83.7Q460 75.6 450 75.6Q442.5 75.6 437.3 79.2Q432 82.8 429.1 89.6Q426.2 96.4 426.2 106.1Q426.2 115.5 429.1 122.4Q432 129.2 437.2 132.9Q442.4 136.6 449.6 136.6', 'M528.7 174.8L516.3 174.8L516.3 160.7L527 160.7Q531.5 160.7 533.8 159.3Q536.1 157.9 537.2 154.8L540 147L534.6 147L502.6 62.2L520.4 62.2L545.3 131.4L568.6 62.2L586.4 62.2L551.4 159.9Q548.8 167.8 543.3 171.3Q537.9 174.8 528.7 174.8', 'M673.5 109.6L613.5 109.6L613.5 94.2L673.5 94.2', 'M722.9 150L706.2 150L706.2 62.2L721.5 62.2L721.9 78.1Q723.5 73.8 726.2 70.5Q730.3 65.4 736.4 62.8Q742.5 60.2 749.4 60.2Q759.3 60.2 765.8 64.6Q772.2 69 775.5 76.5Q778.8 84 778.8 93.4L778.8 150L762.1 150L762.1 97.7Q762.1 86.3 757.8 80.5Q753.4 74.8 744.6 74.8Q738.5 74.8 733.7 77.4Q728.8 80 725.8 85.2Q722.9 90.4 722.9 98', 'M829.6 152Q821.4 152 814.8 149Q808.2 146 804.3 140.6Q800.4 135.2 800.4 127.9Q800.4 116.7 807.3 110.4Q814.1 104.1 828 101.5L856.4 95.5Q856.4 85.3 851.9 80.2Q847.4 75.1 838.5 75.1Q830.3 75.1 825.7 78.9Q821 82.7 819.4 89.4L801.9 88.3Q804.4 75.8 813.9 68Q823.5 60.2 838.5 60.2Q855.4 60.2 864.2 69.8Q873 79.4 873 96.2L873 130.9Q873 133.8 874.3 135.1Q875.7 136.3 878.1 136.3L883.1 136.3L883.1 150Q882.1 150.2 879.9 150.3Q877.6 150.5 875.5 150.5Q869.5 150.5 865.4 148.5Q861.3 146.5 859.3 142.2Q858.2 140.1 857.5 137.5Q856.4 139.9 854.4 142.1Q850.2 146.7 843.8 149.3Q837.4 152 829.6 152M832.1 138.3Q840 138.3 845.5 135.5Q850.9 132.7 853.6 127.6Q856.4 122.4 856.4 115.5L856.4 108.8L831.9 113.7Q824 115.2 820.9 118.3Q817.7 121.5 817.7 126.6Q817.7 132 821.5 135.2Q825.3 138.3 832.1 138.3', 'M977.5 150L953 150Q939.7 150 933.2 143.8Q926.6 137.6 926.6 124.8L926.6 76.2L898.9 76.2L898.9 62.2L926.6 62.2L926.6 41.6L943.3 41.6L943.3 62.2L977.5 62.2L977.5 76.2L943.3 76.2L943.3 123.9Q943.3 130 946.2 133Q949.1 136 954.9 136L977.5 136', 'M1083.1 150L1002.5 150L1002.5 136L1036.9 136L1036.9 76.2L1004.2 76.2L1004.2 62.2L1053.7 62.2L1053.7 136L1083.1 136L1083.1 150M1053 49.5L1035.9 49.5L1035.9 32.2L1053 32.2', 'M1148.9 150L1128.1 150L1096.4 62.2L1114.4 62.2L1138.5 132.3L1162.6 62.2L1180.6 62.2', 'M1238.3 152Q1226 152 1216.8 146.4Q1207.6 140.8 1202.6 130.4Q1197.6 120 1197.6 106.1Q1197.6 92.3 1202.6 82Q1207.6 71.8 1216.6 66Q1225.6 60.2 1237.8 60.2Q1249.4 60.2 1258.4 65.8Q1267.4 71.3 1272.4 81.6Q1277.4 91.9 1277.4 106.4L1277.4 111.1L1214.9 111.1Q1215.7 123.6 1221.9 130.1Q1228.1 136.6 1238.5 136.6Q1246.2 136.6 1251.4 132.9Q1256.5 129.2 1258.5 123.3L1275.8 124.4Q1272 137 1262.3 144.5Q1252.5 152 1238.3 152M1215.1 97.7L1259.3 97.7Q1258.5 86.5 1252.5 81Q1246.6 75.6 1237.7 75.6Q1228.4 75.6 1222.6 81.2Q1216.7 86.8 1215.1 97.7'], INK = '#1d1d1f';
+/** reactnative.dev/img/header_logo.svg: ellipses of 53.333 × 24 with a 5.333 stroke, 60° apart, round a ball of 10.667. An ellipse is a circle, leaning. */
+const CYAN = rgb('#61dafb'), RN = { R: 53.333, lean: Math.acos(24 / 53.333), tube: 5.333 / 2, core: 10.667 };
+
+// --- shapes for the shader --------------------------------------------------------------------
+const WHITE = [1, 1, 1], NIGHT = rgb('#0e0e0e'), GREY = rgb('#a1a1a6');
+let S = [];
+const cap = (c, axis, h, r, color, o = {}) => S.push({ k: 0, a: c, b: [...unit(axis), Math.max(0, h)], c: [0, 0, 0, 0], d: [r, o.cut ?? 1e3, o.soft ?? .3, 0], A: color, B: o.to ?? color, lit: o.lit ?? 1, w: 1, box: h + r });
+const ring = (c, u, v, R, h, r, color, o = {}) => S.push({ k: 1, a: c, b: [...u, h], c: [...v, R], d: [r, o.cut ?? 1e3, o.soft ?? .3, o.thin ?? 0], A: color, B: o.to ?? color, lit: o.lit ?? 1, w: 1, at: h < 1.5 ? add(c, u, R * Math.cos(h)) : c, box: (h < 1.5 ? Math.max(R * Math.sin(h), R * (1 - Math.cos(h))) : R) + r });
+const ball = (c, s, grown = 1, lit = 1) => S.push({ k: 2, a: c, b: [...s, 0], c: [0, 0, 0, 0], d: [0, 1e3, 1, grown], A: NIGHT, B: NIGHT, lit, w: 0, box: Math.max(...s) });
+/** part of the ball: a disc lying down, that can become a bar */
+const slab = (c, h, round, half, edge, at, R, twist, color, w, o = {}) => S.push({ k: 3, a: c, b: [h, round, half, edge], c: [...at, R], d: [twist, o.cut ?? 1e3, o.soft ?? .3, 1], A: color, B: o.to ?? color, lit: 1, w, box: Math.hypot(h + round, half) });
+/** a tube through three points: the piece of a circle they lie on */
+function bend(a, m, b, r, color, o) {
+  const p = sub(a, m), q = sub(b, m), n = cross(p, q), nn = dot(n, n), L = (len(p) + len(q)) / 2;
+  if (Math.sqrt(nn) < 2e-3 * L * L) return cap(m, sub(b, a), L, r, color, o);
+  const c = add(m, mul(cross(sub(mul(q, dot(p, p)), mul(p, dot(q, q))), n), 1 / (2 * nn)).map((v) => v)), C = add(m, sub(c, m)), u = unit(sub(m, C)), R = len(sub(m, C)), w = unit(cross(u, sub(b, C))), v = cross(w, u);
+  ring(C, u, v, R, (Math.acos(clamp(dot(unit(sub(b, C)), u), -1, 1)) + Math.acos(clamp(dot(unit(sub(a, C)), u), -1, 1))) / 2, r, color, o);
+}
+
+// --- Blooby's head ------------------------------------------------------------------------------
+const DIR = EYES.map((e) => [e.x, e.y, Math.sqrt(1 - e.x ** 2 - e.y ** 2)]), AX = DIR.map((d) => unit([Math.sin(TILT), Math.cos(TILT), -(d[0] * Math.sin(TILT) + d[1] * Math.cos(TILT)) / d[2]]));
+/** the turn that makes the logo's face look straight at us, and the logo as a turn away from that: `REST` yaw, pitch, roll */
+const AHEAD = (() => { const f = unit(add(DIR[0], DIR[1])), k = unit(cross(f, [0, 0, 1])), a = Math.acos(f[2]), rod = (v) => add(add(mul(v, Math.cos(a)), cross(k, v), Math.sin(a)), k, dot(k, v) * (1 - Math.cos(a))), A = tr([rod([1, 0, 0]), rod([0, 1, 0]), rod([0, 0, 1])]), up = add(on(A, AX[0]), on(A, AX[1])); return mm(Rz(Math.atan2(up[0], up[1])), A); })();
+const REST = (() => { const m = tr(AHEAD); return [Math.atan2(m[0][2], m[2][2]), Math.asin(m[1][2]), Math.atan2(m[1][0], m[1][1])]; })();
+const head = (yaw, pitch, roll) => mm(mm(Ry(yaw), Rx(-pitch)), mm(Rz(roll), AHEAD));
+
+// --- what is heard, and when: [second, what, how loud, where −1..1, or from → to]; logos_sound.py plays it ----------
+const row = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const CUES = [[.0, 'float', 1, 0], [.575, 'blink', 1, -.1], [.825, 'blink', .9, .1], [1.5, 'swell', 1, 0], [1.52, 'bloom', 1, 0], [2.3, 'turn', 1, [.2, -.5]], [2.85, 'turn', 1.1, [-.4, .4]], [3.575, 'blink', .9, .15], [4.05, 'turn', .9, [.3, -.4]],
+  [4.1, 'wind', 1, [-.4, .3]], ...row(9, (i) => [4.62 + i * .045, 'slice', .7 + .04 * i, -.6 + i * .15]), [5.24, 'launch', 1.1, [-.5, .9]], ...row(9, (i) => [5.32 + i * .062, 'pass', .6 + .4 * hash(i), [-1, 1]]), ...row(9, (i) => [5.85 + i * .017, 'land', .8, -.5 + .1 * i]), [6, 'hit', 1, 0], ...row(7, (i) => [6.46 + i * .05, 'letter', 1, -.1 + i * .1]),
+  [8.18, 'suck', 1, [.1, -.5]], [8.34, 'launch', .8, [-.5, .8]], [8.3, 'orbit', 1, [.7, -.3]], ...row(15, (j) => [9.12 + j * .036, 'cool', .6 + .4 * hash(j), .8 * Math.sin(j * 2.4)]), [9.88, 'core', 1, 0], [10, 'hit', .9, 0],
+  [12.12, 'launch', .9, [0, .8]], ...row(16, (i) => [12.55 + ROW[i] * .035 + hash(i + 5) * .05, 'land', .6, .5 - .5 * BARS[i][0] / 384]), [12.42, 'roll', 1, [-1, -.5]], [12.94, 'bump', .9, -.55], [13.5, 'snick', 1, -.35], [13.75, 'snick', 1, .35], [14, 'swell', .8, 0], [14, 'bloom', 1.15, 0], [15.325, 'blink', .8, -.5],
+  [10.25, 'name', 1, [-.3, .5]], [14.5, 'pack', 1, [-.35, .35]]];
+const END = 17;
+
+// --- the film ---------------------------------------------------------------------------------------
+let wide = true;
+/** where on each of the three orbits the bars go in, one after another: where the turn from their straight way is gentlest */
+const ENTER = [6.218, 4.123, 2.88], REST16 = BARS.map((_, i) => i).filter((i) => i !== 4);      // the shortest bar is the nucleus
+/** where a bar of the NitroUI mark is when the logo's corner is at x, y and a unit of it is s wide */
+const nitro = (i, x, y, s, z) => [x + (BARS[i][0] + BARS[i][2] / 2) * s, y - (BARS[i][1] + BAR / 2) * s, z];
+
+function look(t) {
+  S = [];
+  const K = wide ? .0134 : .0093, aside = 1 - sp(t, 6.28, 1.25, .8), HERO = { x: -1004 * K / 2 + 310 * K * aside, y: (118.5 - 30 * aside) * K, z: .42 };
+  const at = wide ? { b: [-5.97, 0], rb: 1.55, n: [-.17, 0], kn: .0112, r: [5.8, 0], kr: .0307, x: [[-3.37, 0], [3.03, 0]] } : { b: [0, 2.15], rb: 1.62, n: [-2.45, -2.35], kn: .0104, r: [2.55, -2.35], kr: .0292, x: [[0, -.62]] };
+  const by = wide ? { c: [-5.75, 0], k: .0232, x: -3.95, y: 0, s: .0093 } : { c: [0, 1.35], k: .0385, x: -4.62, y: -2.35, s: .0078 };
+  let turn = head(...REST), open = [1, 1], text = null;
+  const R0 = 2.45;
+
+  // 0 – 5: two capsules, a ball behind them, a face
+  if (t < 5.4) {
+    const yaw = seq(t, 0, [.95, -.16, 2, .8], [1.2, .14, 2, .8], [1.45, 0, 2.2, .8], [2.25, -.62, 1.5, .8], [2.75, REST[0], 1.35, .62], [4, -.75, 1.25, .9]), pitch = seq(t, 0, [2.25, .12, 1.5, .8], [2.75, REST[1], 1.35, .62], [4, -.1, 1.25, .9]), roll = seq(t, 0, [2.25, .1, 1.5, .8], [2.75, REST[2], 1.35, .62], [4, .12, 1.25, .9]);
+    const spin = TAU * 3.2 * inv(t, 4.35, 5.35) ** 2.6;
+    turn = head(yaw + spin, pitch * (1 - inv(t, 4.35, 4.9)), roll * (1 - inv(t, 4.35, 4.9)));
+    const o = blink(t, .5, .75, 3.5), kb = sp(t, 1.5, 1.45, .56), R = R0 * kb, z = .5 + Math.max(R, 0);
+    open = [o, o];
+    if (t < 1.75) EYES.forEach((e, i) => {
+      const c = mul(on(turn, DIR[i]), R0), r = e.r * R0 / DIR[i][2] ** .5, up = seq(t, -.55, [-.32 + i * .06, .72, 1.05, .74]), d = Math.hypot(c[0], c[1]), front = R > d ? z + Math.sqrt(R * R - d * d) : 0;
+      const at = [c[0], c[1], Math.max(up, front + r * .25)], up3 = on(turn, AX[i]), tall = o * (.228 * R0 + r);
+      if (tall > r) cap(at, up3, tall - r, r, WHITE); else cap(at, cross(up3, on(turn, DIR[i])), r - tall, tall, WHITE);
+    });
+    const pull = sm(inv(t, 4, 4.35)) * (1 - inv(t, 4.35, 4.6)), fast = inv(t, 4.4, 4.9);
+    if (R > .02 && t < 4.6) ball([0, 0, z], [R * (1 - .05 * pull + .04 * fast), R * (1 + .04 * pull - .03 * fast), R], t < 1.75 ? -1 : R / R0);
+    // 4.6 – 5.25: cut in nine, each spinning a little apart from the next
+    if (t >= 4.6) BARS.forEach((b, i) => {
+      if (t >= 5.16 + ROW[i] * .012) return;
+      const row = ROW[i], g = io(inv(t, 4.6, 5.02)), go = inv(t, 5 + row * .012, 5.16 + row * .012), k = sm(go), pitchY = 2 * R0 / 9, y = (4 - row) * mix(pitchY, pitchY * 1.16, g), half = pitchY / 2 * mix(1.001, .72, g), rad = Math.sqrt(Math.max(.05, R0 * R0 - (Math.max(0, Math.abs(4 - row) - .5) * pitchY) ** 2)), sway = .55 * Math.sin((t - 4.6) * 9 + row * .7) * g * (1 - k), r = BAR / 2 * K;
+      const c = [sway - .95 * k, mix(y, y * 1.05, k), z - .4 * k], span = mix(rad, b[2] * K / 2 + 1.1, k);
+      slab(c, mix(0, span - r, k), mix(rad, r, k), mix(half, r, k), mix(.002 + .16 * g, r, k), [c[0], c[1] - (4 - row) * pitchY, z], mix(R0, 30, k ** 3 + (g > .5 ? .02 * k : 0)), (row - 4) * .5 * g, ORANGE, inv(t, 4.98 + row * .012, 5.12 + row * .012));
+    });
+  }
+
+  // 5 – 8: they go by, twice, and stop as the NitroUI mark
+  const path = (i, t) => {
+    const row = ROW[i], a = 5.16 + row * .012, home = nitro(i, HERO.x, HERO.y, K, HERO.z), d = 5.44 + row * .016 + hash(i) * .05;
+    if (t < d) { const u = (t - a) / .2; return [mix(-.95, 15, Math.max(0, u) ** 2), (4 - row) * .663, mix(2.55, 2.2, u)]; }
+    const k = sp(t, d, 1.4, .74), q = sp(t, d, 1.6, .86);
+    return [home[0] - 19 * (1 - k), mix((4 - row) * 1.05, home[1], q), mix(.4 + hash(i + 70) * 5, home[2], q)];
+  };
+  if (t >= 5.16 && t < 8.02) BARS.forEach((b, i) => { if (t < 5.16 + ROW[i] * .012) return; const p = path(i, t), q = path(i, t + .001), v = p[0] > 11 ? 0 : clamp((q[0] - p[0]) / .001, -260, 260), more = Math.max(Math.min(2.8, Math.abs(v) * .012), 1.1 * (1 - inv(t, 5.16 + ROW[i] * .012, 5.3))); if (p[0] > 14) return; cap(add(p, [-more * Math.sign(v) * .5, 0, 0]), [1, 0, 0], (b[2] - BAR) * K / 2 + more, BAR / 2 * K, ORANGE); });
+  if (t > 5.2 && t < 6.1) for (let j = 0; j < 40; j++) { const u = (t - 5.2 - .5 * (j + hash(j)) / 40) / (.2 + .12 * hash(j + 3)), near = hash(j + 20) ** 1.5; if (u > 0 && u < 1 && S.length < 40) cap([mix(-17, 19, u), (((j * .618) % 1) - .5) * 10.6, mix(.5, 9, near)], [1, 0, 0], .8 + 2.4 * hash(j + 60), BAR / 2 * K * mix(.9, 1.6, near), ORANGE, { lit: .4 }); }
+  if (t >= 6 && t < 8.75) text = { x: HERO.x, y: HERO.y, s: K, z: HERO.z - .08, glyph: (i) => { const k = sp(t, 6.36 + i * .05, 1.7, .8), q = inv(t, 8.2 + i * .035, 8.42 + i * .035); return { x: -120 * (1 - k) + 520 * q ** 2, o: clamp(k * 1.3) * (1 - q) ** 1.5, skew: -.35 * (1 - k) - .3 * q }; } };
+
+  // 8 – 12: three times five of them round, and one in the middle: React Native
+  const kr = .0553, away = sp(t, 12, .82, .78), name = sp(t, 10.12, 1.25, .8), ks = mix(mix(kr, by.k, name), at.kr, away), thin = mix(1, .26, Math.max(sm(inv(t, 10.35, 11.2)) * (1 - sm(inv(t, 12, 12.35))), sm(inv(t, 13.1, 14.1)))), Ac = [mix(by.c[0] * name, at.r[0], away), mix(by.c[1] * name, at.r[1], away), RN.R * ks * thin + .36];
+  const tumble = 1 - sp(t, 8.55, .52, .80), over = away - 1, T3 = mm(Ry(2.3 * tumble + (t > 12 ? TAU * over : 0)), Rx(-1.1 * tumble + (t > 12 ? .5 * Math.sin(Math.PI * clamp(away)) : 0)));
+  const orbit = (k, a, c = Ac, s = ks) => { const f = k * TAU / 3, l = RN.lean, p = [Math.cos(a), Math.sin(a) * Math.cos(l), Math.sin(a) * Math.sin(l)]; return add(c, on(T3, [p[0] * Math.cos(f) - p[1] * Math.sin(f), p[0] * Math.sin(f) + p[1] * Math.cos(f), p[2]]), RN.R * s); };
+  if (t >= 8.02 && t < 10.3) REST16.forEach((i, j) => {
+    const k = j % 3, slot = 4 - Math.floor(j / 3), s0 = ENTER[k], last = s0 + TAU * (1.2 + slot / 5), all = last - s0, e0 = 8.18 + (4 - slot) * .045 + k * .012, u = inv(t, e0, 10.25), back = .16 * Math.sin(Math.PI * inv(t, 8.02, e0 + .1)) , s = last - all * (1 - (1 - (1 - u) ** 2.3) * sm(clamp(u * 5))) - back, home = nitro(i, HERO.x, HERO.y, K, HERO.z), R = RN.R * kr;
+    const track = (a) => mix3([home[0] + (a - s0) * R * 1.15, home[1], home[2]], orbit(k, a), sm(inv(a, s0 + .1, s0 + 2.1)));
+    const h = mix(mix((BARS[i][2] - BAR) * K / 2 / (R * 1.15), .36 + .16 * hash(j + 31), sm(inv(t, e0 + .02, e0 + .26))), Math.PI / 5 + .02, io(inv(t, 9.2, 10))), r = mix(BAR / 2 * K, RN.tube * kr, sm(inv(t, 8.6, 9.6))), w = sm(inv(t, 8.95 + j * .025, 9.3 + j * .025));
+    bend(track(s - h), track(s), track(s + h), r, ORANGE, { to: CYAN, cut: mix(-1, 1, w) * (h * R * 1.2 + .5), soft: .5 });
+  });
+  if (t >= 10.3) for (let k = 0; k < 3; k++) ring(Ac, unit(sub(orbit(k, 0), Ac)), unit(sub(orbit(k, Math.PI / 2), Ac)), RN.R * ks, Math.PI, RN.tube * ks, CYAN, { thin });
+  if (t >= 8.02) { const home = nitro(4, HERO.x, HERO.y, K, HERO.z), k = io(inv(t, 8.25, 9.3)), pop = sp(t, 9.82, 2.1, .5), r = t < 9.82 ? mix(BAR / 2 * K, .17, k) : mix(.17, RN.core * ks, pop); cap(add(mix3([home[0] - .5 * Math.sin(Math.PI * inv(t, 8.02, 8.5)), home[1], home[2]], Ac, k), [0, 1.6 * Math.sin(Math.PI * k), 0]), [1, 0, 0], (BARS[4][2] - BAR) * K / 2 * (1 - k), r, ORANGE, { to: CYAN, cut: mix(-1, 1, sm(inv(t, 9.72, 9.95))) * .9, soft: .3 }); }
+
+  // 12 – 17: the atom lets sixteen go again, the ball rolls in, and there they are
+  const lift = (d) => .55 * Math.sin(Math.PI * inv(t, 14 + d, 14.5 + d)) * (1 - inv(t, 14 + d, 14.5 + d));
+  if (t >= 12.05) BARS.forEach((b, i) => {
+    const k = i % 3, a = 12.05 + ROW[i] * .035 + hash(i + 5) * .05, home = nitro(i, at.n[0] - 192 * at.kn, at.n[1] + 88 * at.kn, at.kn, .42 + lift(.06)), g = sp(t, a, 1.12, .74), R = RN.R * at.kr, s0 = i * 1.3 + 2;
+    if (t < a) return;
+    const track = (q) => mix3(orbit(k, s0 + q * 3.2), [home[0] + (1 - q) * 6.5, home[1], home[2]], sm(clamp(q * 1.45))), h = mix(.02, 1, sm(inv(t, a, a + .4))), half = (b[2] - BAR) * at.kn / 2, e = .012, d = len(sub(track(g + e), track(g - e))) / (2 * e), v = g > .985 ? half : half * h;
+    if (g > .97) return cap(track(g), [1, 0, 0], half, BAR / 2 * at.kn, ORANGE);
+    const q = v / Math.max(d, .5); bend(track(g - q), track(g), track(g + q), BAR / 2 * at.kn, ORANGE);
+  });
+  if (t >= 12.4) {
+    const k = sp(t, 12.42, 1.0, .70), deep = mix(1, .62, sm(inv(t, 13, 14))), from = wide ? [-11.8, 0] : [0, 8], c = [mix(from[0], at.b[0], k), mix(from[1], at.b[1], k), at.rb * deep + .3 + lift(0)], go = sub(c, [...at.b, c[2]]), roll = len(go) / at.rb * -Math.sign(1 - k);
+    turn = mm(wide ? Ry(-Math.abs(go[0]) / at.rb * Math.sign(1 - k)) : Rx(-Math.abs(go[1]) / at.rb * Math.sign(1 - k)), head(...REST)); const o = blink(t, 13.72, 15.25); open = [o, o];
+    ball(c, [at.rb, at.rb, at.rb * deep], 1);
+  }
+  at.x.forEach((c, i) => { const a = 13.2 + i * .25, g = sp(t, a, 2.2, .56), w = sp(t, a + .08, 1.7, .5); if (t > a) for (const s of [-1, 1]) cap([c[0], c[1], .3 + .5 * Math.sin(Math.PI * inv(t, a, a + .5)) + s * .02 + lift(.03) * .5], [Math.cos(s * Math.PI / 4 * w), Math.sin(s * Math.PI / 4 * w), 0], .33 * Math.max(0, g), .05, GREY); });
+
+  // the two names: React Native beside its atom (under it, in the square), which takes it along when it goes; the package under them all
+  if (t >= 10.15 && t < 12.5) text = { of: REACT, ink: INK, x: by.x - 130 * by.s, y: by.y + 155.75 * by.s, s: by.s, z: .34, glyph: (i) => { const k = sp(t, 10.15 + i * .036, 1.7, .8), a = 12 + i * .017, q = inv(t, a, a + .2); return { x: 130 - 120 * (1 - k) + 260 * q ** 2, o: clamp(k * 1.3) * (1 - q) ** 1.5, skew: -.35 * (1 - k) - .3 * q }; } };
+  const room = sp(t, 14.3, .95, .85), em = wide ? .0067 : .0051;
+  if (t >= 14.42) text = { of: PACK, ink: INK, x: -643.5 * em, y: (wide ? -3.1 : -4.72) + 106 * em, s: em, z: .34 + .9 * (1 - sp(t, 14.42, 1, .85)), glyph: (i) => { const k = sp(t, 14.42 + i * .024, 1.8, .72); return { x: 0, y: 95 * (1 - k), o: clamp(k * 1.4), skew: 0 }; } };
+
+  // the camera, the light
+  const hold = (a, b) => sm(inv(t, a, b)), drift = (a, b) => 1 - (1 - inv(t, a, b)) ** 2;
+  const yaw = seq(t, -.16, [0, 0, .22, 1], [4, .1, .6, 1], [5.4, -.22, 1, 1], [5.9, 0, .4, 1], [8.1, .2, .7, 1], [9.6, 0, .42, 1], [12, -.16, .8, 1], [13, 0, .42, 1]), pitch = seq(t, .10, [0, 0, .25, 1], [8.1, -.1, .7, 1], [9.6, 0, .42, 1]);
+  const vh = seq(t, 5.6, [0, 6.1, .3, 1], [1.45, 10.8, 1.0, .85], [4, 10.2, .8, 1], [5, 11.4, 1.2, 1], [5.8, 10.8, .6, 1], [8.1, 11.6, .8, 1], [9.6, 10.6, .5, 1], [12, 11.8, .7, 1], [13.1, 10.9, .45, 1], [14.2, wide ? 10.5 : 10.8, .13, 1]);
+  const flat = Math.max(hold(2.4, 3.4) * (1 - hold(4, 4.5)), hold(6.2, 7) * (1 - hold(8, 8.4)), hold(10, 11) * (1 - hold(12, 12.4)), hold(13, 14)), far = mix(1 / 26, 0, flat);
+  return { turn, open, text, eyes: EYES, T: [0, (wide ? -.85 : -.62) * room, seq(t, .7, [1.5, 2.6, 1, 1], [5.2, .6, 1, 1], [8.3, 3, .8, 1], [12, 1, .8, 1])], yaw, pitch, vh, far, lens: mix(.028, 0, flat), lit: mix(1, .3, flat), sheen: mix(1, .0, flat), sun: [seq(t, -.55, [0, -.12, .2, 1], [4, .3, .6, 1], [5.8, -.12, .4, 1], [8.1, .35, .6, 1], [9.6, -.12, .4, 1], [12, -.4, .7, 1], [13, -.12, .4, 1]), .82, 1, .30] };
+}
+
+// --- drawing it ---------------------------------------------------------------------------------------
+const canvas = document.getElementById('c'), gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+if (!gl.getExtension('EXT_color_buffer_float') || !gl.getExtension('EXT_float_blend')) throw new Error('this film needs a GPU that can add up floating point pictures');
+const program = (fs) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0,1);}'], [gl.FRAGMENT_SHADER, fs]]) { const h = gl.createShader(k); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); const u = {}; return { p, u: (n) => (u[n] ??= gl.getUniformLocation(p, n)) }; };
+const scene = program(document.getElementById('fs').textContent.trim()), finish = program(document.getElementById('end').textContent.trim());
+const sum = gl.createTexture(), buffer = gl.createFramebuffer(), ink = gl.createTexture(); let W = 0, H = 0;
+function size(w, h) { W = canvas.width = w; H = canvas.height = h; wide = w > h * 1.2; gl.bindTexture(gl.TEXTURE_2D, sum); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, buffer); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sum, 0); }
+
+// a name as a picture of its ink, letter by letter
+const sheet = document.createElement('canvas'), SCALE = 2; sheet.width = 1500 * SCALE; sheet.height = 284 * SCALE; const pen = sheet.getContext('2d');
+const NITRO = (() => { const parts = WORDMARK.split(/(?=M)/); return [[0], [1, 2], [3, 4], [5], [6, 7], [8], [9]].map((g) => g.map((i) => parts[i]).join('')); })(), paths = new Map([NITRO, REACT, PACK].map((l) => [l, l.map((d) => new Path2D(d))]));
+let drawn = '';
+function write(text) {
+  const letters = paths.get(text.of ?? NITRO), g = letters.map((_, i) => text.glyph(i)), key = JSON.stringify(g); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, ink);
+  if (key === drawn) return; drawn = key; pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, sheet.width, sheet.height);
+  g.forEach((q, i) => { pen.setTransform(SCALE, 0, SCALE * q.skew, SCALE, SCALE * (q.x - q.skew * 223), SCALE * (q.y ?? 0)); pen.globalAlpha = clamp(q.o); pen.fill(letters[i]); });
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+}
+const P = new Float32Array(40 * 24), B = new Float32Array(40 * 4);
+function pass(t, i) {
+  const f = look(t), u = scene.u; if (S.length > 40) throw new Error(`${S.length} shapes at ${t}`);
+  S.forEach((s, j) => { P.set([...s.a, s.k, ...s.b, ...s.c, ...s.d, ...s.A, s.lit, ...s.B, s.w], j * 24); B.set([...(s.at ?? s.a), s.box * 1.002 + .002], j * 4); });
+  const Z = on(mm(Ry(f.yaw), Rx(f.pitch)), [0, 0, -1]), X = unit(cross(Z, [0, 1, 0])), Y = cross(X, Z), r2 = (a) => { const v = (i * a + .5) % 1; return v < .5 ? Math.sqrt(2 * v) - 1 : 1 - Math.sqrt(2 - 2 * v); };
+  gl.uniform4fv(u('P'), P); gl.uniform4fv(u('B'), B); gl.uniform1i(u('n'), S.length); gl.uniform1f(u('idx'), i); gl.uniform2f(u('res'), W, H); gl.uniform2f(u('jit'), r2(.7548777) * .85, r2(.5698403) * .85);
+  gl.uniform3fv(u('T'), f.T); gl.uniform3fv(u('X'), X); gl.uniform3fv(u('Y'), Y); gl.uniform3fv(u('Z'), Z); gl.uniform4f(u('view'), f.vh / 2 * (wide ? 1 : 1), f.far, f.lens, 12);
+  gl.uniform4f(u('sun'), ...unit(f.sun.slice(0, 3)), f.sun[3]); gl.uniform4f(u('mixes'), .42, f.lit, f.sheen, .28); gl.uniformMatrix3fv(u('turn'), false, tr(f.turn).flat());
+  gl.uniformMatrix3fv(u('eyes'), false, f.eyes.flatMap((e, k) => [e.x, e.y, Math.sin(TILT), Math.cos(TILT), e.r, e.st, Math.max(.07, f.open[k]), 0, 0]));
+  if (f.text) { write(f.text); gl.uniform4f(u('word'), f.text.x, f.text.y, f.text.s, f.text.z); } else gl.uniform4f(u('word'), 0, 0, 1, 0);
+  gl.uniform2f(u('wordSize'), 1500, 284); gl.uniform1i(u('ink'), 1); gl.uniform3fv(u('inkColor'), rgb(f.text?.ink ?? BROWN)); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+/** the frame that starts at `t`, from `n` looks within half a sixtieth of a second */
+function draw(t, n = 64, down = false, shutter = .5 / 60) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, buffer); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(scene.p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  for (let i = 0; i < n; i++) { pass(t + (i + .5) / n * shutter, i); if (i % 8 === 7) gl.flush(); }
+  gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(finish.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sum); gl.uniform1i(finish.u('sum'), 0); gl.uniform1f(finish.u('count'), n); gl.uniform1f(finish.u('down'), down ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+/** …sent to logos.mjs as bytes */
+async function send(t, n, to) { draw(t, n, true); const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); if (gl.isContextLost()) throw new Error('the GPU was taken away'); await fetch(to, { method: 'POST', body: b }); return true; }
+if (!location.hash) { size(960, 540); const from = performance.now(); const go = () => { draw(((performance.now() - from) / 1000) % END, 6); requestAnimationFrame(go); }; go(); }
+</script>

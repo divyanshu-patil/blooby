@@ -54,6 +54,7 @@ export function appOf(file: string): { dir: string; deps: Record<string, string>
 
 /** What is left to do in the app after an export: the packages it lacks, and the lines that show it. */
 /** An export is the last thing an agent does here, so it is where it is reminded. */
+const DOCS_NATIVE = 'https://blooby-editor.vercel.app/docs/native';
 const REMIND = 'did anything fail, or need a way round? blooby report "<the problem>" --goal "…" --description "…"';
 export const nextSteps = (format: string, file: string, info: Record<string, unknown> = {}) => [...steps(format, file, info), ...(process.env.BLOOBY_NO_REPORTS ? [] : [REMIND])];
 
@@ -72,8 +73,17 @@ function steps(format: string, file: string, info: Record<string, unknown> = {})
   switch (format) {
     case 'puppet:react-native': return [apiLine(info), ...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the finger; off screen pass playing={false}. Do not read the file, it is long and generated`];
     case 'puppet:react': return [apiLine(info), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the mouse; reduced motion and resting off screen are handled. Do not read the file, it is long and generated`];
-    case 'puppet:web': return [apiLine(info), ...(native ? ['this file is for web pages. In React Native play --format dotlottie or lottie instead'] : react ? [`in a component: call it in an effect with the element of a ref, and m.stop() in the cleanup. Do not call the component's file ${name[0].toUpperCase()}${name.slice(1)}: on a Mac an import of it finds ${name}.js`] : []), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
+    case 'puppet:web': return [apiLine(info), ...(native ? ['this file is for web pages. In React Native use --format blooby instead'] : react ? [`in a component: call it in an effect with the element of a ref, and m.stop() in the cleanup. Do not call the component's file ${name[0].toUpperCase()}${name.slice(1)}: on a Mac an import of it finds ${name}.js`] : []), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
     case 'puppet:script': return [apiLine(info), `<script src="${src}"></script> then const m = ${camel(name)}(element); the same calls as --format web. It works from a page opened from disk`];
+    case 'puppet:blooby': {
+      const nitro = !!app?.deps['nitro-ui-renderer'], fire = (info.triggers as string[] | undefined)?.[0];
+      return [
+        apiLine(info), ...install('blooby-native'),
+        nitro ? 'app.json: "bundler": { "plugins": ["blooby-native/nitro-ui-bundler"] }' : "metro.config.js: config.resolver.assetExts.push('blooby')",
+        `import { Blooby } from 'blooby-native'; <Blooby ref={it} source={${nitro ? camel(name) : `require('${src}')`}} inputs={{ … }} onState={(name) => {}} style={{ width: 240, height: 240 }} />   (${nitro ? `import ${camel(name)} from '${src}', ` : ''}path from the app root)`,
+        `it.current.set('${fire ?? '<input>'}'${fire ? '' : ', value'}); it.current.go('<state>'); also loop, speed, segment, progress, play(), pause(), seek(ms), onComplete: ${DOCS_NATIVE}`,
+      ];
+    }
     case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native
       ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]

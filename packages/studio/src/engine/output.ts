@@ -6,7 +6,7 @@ import { bakeLottie } from '../export/lottie';
 import { buildDotLottie } from '../export/dotlottie';
 import { buildRuntimePack } from '../export/runtime';
 import { sheetSvg } from '../export/frame';
-import { toPage, toReact, toReactNative, toWeb } from '../puppet/export';
+import { toBlooby, toPage, toReact, toReactNative, toWeb } from '../puppet/export';
 import { cast, film, readCues, showing, watch, type Shot } from '../puppet/frames';
 import { toDotLottie, toLottie } from '../puppet/lottie';
 import { markup } from '../puppet/runtime';
@@ -99,7 +99,7 @@ export async function renderSequence(s: EditorSession, a: Args, png: AnyRaster) 
 }
 
 /** What `exportFile` can build with no browser and no video encoder. runtime is a character that is alive. */
-export const FILE_FORMATS = ['lottie', 'dotlottie', 'runtime', 'png', 'svg'] as const;
+export const FILE_FORMATS = ['lottie', 'dotlottie', 'runtime', 'blooby', 'png', 'svg'] as const;
 
 export interface ExportedFile {
   filename: string; mimeType: string; bytes: Uint8Array<ArrayBuffer>;
@@ -117,10 +117,11 @@ export async function exportFile(s: EditorSession, a: Args, png: AnyRaster): Pro
   const base = (project.name || 'blooby').replace(/[^\w-]+/g, '-').toLowerCase();
   const background = (a.background as string | undefined) ?? null;
   const c = life(project, a), svgAt = async () => (c ? c.draw([at], background)[0] : s.frameSvg(at, { background }));
-  if (c && ['lottie', 'dotlottie', 'runtime'].includes(String(a.format))) {
+  if (c && ['lottie', 'dotlottie', 'runtime', 'blooby'].includes(String(a.format))) {
     const bad = film(project.puppet!).problems;
     if (bad.length) throw new CapabilityError('PUPPET_PROBLEMS', `The character has ${bad.length} problem(s), the first on line ${bad[0].line}: ${bad[0].message}`, { suggestion: 'character_get lists them; character_edit fixes them.' });
     if (a.format === 'dotlottie') { const f = await toDotLottie(c.p, { background }); return { filename: f.filename, mimeType: 'application/zip', bytes: await read(f.blob), warnings: f.warnings, info: { states: c.p.layers.flatMap((l) => l.states.map((x) => x.name)) } }; }
+    if (a.format === 'blooby') return { ...await toBlooby(c.p), mimeType: 'application/octet-stream', info: { states: c.p.layers.flatMap((l) => l.states.map((x) => x.name)) } };
     const target = String(a.target ?? (COMPONENTS ? 'react-native' : 'web')), make = ({ web: toWeb, html: toPage, ...(COMPONENTS ? { react: toReact, 'react-native': toReactNative } : {}) } as Record<string, typeof toWeb>)[target];
     if (a.format === 'runtime' && !make) throw new CapabilityError('INVALID_VALUE', PUT_AWAY, { field: 'target', suggestion: 'target web is one JavaScript file for any page; format dotlottie keeps its states for a player.' });
     const f = a.format === 'lottie' ? toLottie(c.p, { ...c.shot, background }) : make(c.p);
@@ -140,6 +141,7 @@ export async function exportFile(s: EditorSession, a: Args, png: AnyRaster): Pro
       const r = await buildRuntimePack(project, { background });
       return { filename: `${base}-react-native.zip`, mimeType: 'application/zip', bytes: await read(r.blob), warnings: r.warnings, info: {} };
     }
+    case 'blooby': throw new CapabilityError('INVALID_VALUE', 'A .blooby file is made from a character (.bloobypuppet), and this project is a round mascot.', { field: 'format', suggestion: 'dotlottie has every state and the state machine.' });
     case 'png':
       return { filename: `${base}-${Math.round(at)}ms.png`, mimeType: 'image/png', bytes: await png(await svgAt(), typeof a.width === 'number' ? a.width : compOf(project).width * 2), warnings: [], info: { atMs: at } };
     case 'svg':

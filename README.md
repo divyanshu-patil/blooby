@@ -231,6 +231,7 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 |---|---|
 | Lottie JSON | Baked per frame from the same scene the canvas draws. Guides are left out. Blend modes, trim offset, flicker, jitter, echo, depth, camera, particles and per-letter motion bake exactly. **Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks have no Lottie equivalent here**: they are drawn in the editor, GIF, MP4 and PNG, and the export lists which layers lost them |
 | `.lottie` | Every state in one composition, with markers and the state machine (`s/<id>.json`) |
+| `.blooby` | A character for React Native and NitroUI, a few KB: alive on iOS and Android, drawn by the GPU ([packages/native](packages/native/README.md)) |
 | GIF / MP4 / WebM / PNG | Rasterised in the browser. The video container depends on `MediaRecorder` support |
 
 ## Quick start
@@ -475,6 +476,7 @@ packages/studio/    the editor, renderer, exporters and copilot: nearly all the 
   src/copilot/      agent loop, tools, prompt, Ollama client
   src/cloud/        API clients, auth, splashscreen overlay
 packages/cli/       the `blooby` command, its local MCP server and the skill for coding agents
+packages/native/    `blooby-native`: characters in React Native and NitroUI on iOS and Android
 apps/web/           user-facing shell: auth, dashboard, community, cloud editor
 apps/admin/         overview, moderation, users, projects, official presets, splashscreens
 apps/api/           Express + Prisma + Supabase (routes → controllers → services → repositories)

@@ -4,6 +4,7 @@ import { defaultProject } from '../core/defaults';
 import { capabilities } from './registry';
 import { EditorSession } from './session';
 import { PUT_AWAY } from './components';
+import { fromBinary } from '../puppet/binary';
 import { exportFile, FILE_FORMATS, rasterizer, renderFrame, renderSequence } from './output';
 import { EVERYDAY, resultText, toTool } from './mcpTools';
 
@@ -38,9 +39,10 @@ const s = await EditorSession.open(defaultProject());
 
 // --- files ------------------------------------------------------------------------------
 {
-  const out = Object.fromEntries(await Promise.all(FILE_FORMATS.filter((f) => f !== 'runtime').map(async (format) => [format, await exportFile(s, { format }, png)] as const)));
+  const out = Object.fromEntries(await Promise.all(FILE_FORMATS.filter((f) => f !== 'runtime' && f !== 'blooby').map(async (format) => [format, await exportFile(s, { format }, png)] as const)));
   it('every format is named after the project', check(out.lottie.filename === 'untitled-mascot.json' && out.dotlottie.filename.endsWith('.lottie') && out.png.filename === 'untitled-mascot-0ms.png' && out.svg.filename.endsWith('.svg')));
   it('the React Native pack is put away, and says so', check((await exportFile(s, { format: 'runtime' }, png).catch((e) => e)).message === PUT_AWAY));
+  it('and a .blooby is made from a character', check((await exportFile(s, { format: 'blooby' }, png).catch((e) => e)).code === 'INVALID_VALUE'));
   await exportFile(s, { format: 'png', width: 512, atMs: 40 }, png);
   it('a png takes a width', check(asked.at(-1)!.width === 512));
   const cut = await exportFile(s, { format: 'lottie', fromMs: 0, toMs: 1000, background: '#fff' }, png);
@@ -112,8 +114,9 @@ const s = await EditorSession.open(defaultProject());
   it('a state it has not got is refused', check((await renderFrame(c, { state: 'nope' }, png).catch((e) => e)).code === 'INVALID_VALUE'));
   // a moment a year away is not a year of steps
   it('nor does a far moment run for ever', check((await renderFrame(c, { atMs: 3e10 }, png)).atMs === 3e10));
-  const files = await Promise.all([{ format: 'lottie', state }, { format: 'dotlottie' }, { format: 'runtime' }, { format: 'runtime', target: 'html' }, { format: 'svg' }].map((a) => exportFile(c, a, png)));
-  it('and leaves as every kind of file', check(files.map((f) => f.filename.split('.').pop()).join() === 'json,lottie,js,html,svg', files.map((f) => f.filename).join()));
+  const files = await Promise.all([{ format: 'lottie', state }, { format: 'dotlottie' }, { format: 'runtime' }, { format: 'runtime', target: 'html' }, { format: 'svg' }, { format: 'blooby' }].map((a) => exportFile(c, a, png)));
+  it('the one for phones is read again', check((await fromBinary(files[5].bytes)).n === files[5].filename.replace('.blooby', '').replace(/^./, (x) => x.toUpperCase()), files[5].filename));
+  it('and leaves as every kind of file', check(files.map((f) => f.filename.split('.').pop()).join() === 'json,lottie,js,html,svg,blooby', files.map((f) => f.filename).join()));
 }
 {
   const c = await EditorSession.open(defaultProject()), rev = async (id: string, a: Record<string, unknown>) => { const r = await c.invoke(id, a); return { revision: r.revision, changed: r.changed }; };

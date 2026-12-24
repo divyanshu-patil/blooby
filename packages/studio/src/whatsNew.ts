@@ -38,6 +38,18 @@ const step = (element: string, title: string, description: string): DriveStep =>
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.24.2',
+    date: '24 December 2026',
+    title: 'Characters in phone apps',
+    items: [
+      {
+        id: 'native-export', surface: 'editor',
+        title: 'Your character in React Native and NitroUI',
+        body: 'In a character, Deliver has one more download: a .blooby file, a few KB small, for apps on iOS and Android. There it is drawn by the GPU, with the same states, springs, gaze and taps as here. Open the card for the lines to paste. The docs have a page on it, with a table for those who come from Lottie.',
+      },
+    ],
+  },
+  {
     version: '2026.12.24',
     date: '24 December 2026',
     title: 'Bones, documentation, tutorials and Buddy',

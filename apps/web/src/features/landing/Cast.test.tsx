@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { Mounted } from '@blooby/studio';
 import { Landing } from './Landing';
-import { Answers, Crowd, Scenes, type Place } from './Cast';
+import { Answers, Crowd, Pocket, Scenes, type Place } from './Cast';
 import { Ride } from './Ride';
 
 /** Everything the page told a character, as `Dex drop=true`. The character itself is the real one. */
@@ -139,4 +139,14 @@ it('the ones at the bottom of the page cheer while you reach for the button', ()
   heard(); fireEvent.mouseEnter(last); later(600);
   expect(heard()).toEqual(expect.arrayContaining(['Lotl poke=true', 'Hoot joy=true', 'Juno cheer=true']));
   fireEvent.mouseLeave(last); fireEvent.focus(last); fireEvent.blur(last);
+});
+
+it('the phone app wakes Pip when the day is done, and its code says the same', () => {
+  const { container } = render(<Pocket />), code = () => container.querySelector('pre')!.textContent!;
+  expect(code()).toContain('progress: 1 / 3'); expect(code()).toContain('locked: true');
+  fireEvent.click(screen.getByLabelText('Walk outside')); heard();
+  fireEvent.click(screen.getByLabelText('Ten pages'));
+  expect(heard()).toContain('Pip locked=false');
+  expect(code()).toContain('progress: 3 / 3'); expect(code()).toContain('locked: false');
+  expect(screen.getByRole('status')).toHaveTextContent('Pip is yours');
 });

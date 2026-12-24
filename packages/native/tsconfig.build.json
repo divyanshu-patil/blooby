@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": "src" },
+  "exclude": ["src/nitro-ui.tsx", "src/specs", "src/assets.nitro-ui.d.ts"]
+}

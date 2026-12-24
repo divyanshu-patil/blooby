@@ -1,0 +1,31 @@
+{
+  "name": "blooby-native-example",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "sdk": "pnpm --dir .. run pack:here && npm install --no-save ../blooby-native.tgz",
+    "start": "react-native start",
+    "ios": "react-native run-ios",
+    "android": "react-native run-android",
+    "pods": "cd ios && pod install"
+  },
+  "dependencies": {
+    "blooby-native": "file:../blooby-native.tgz",
+    "react": "19.3.0",
+    "react-native": "0.89.0"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.25.2",
+    "@babel/preset-env": "^7.25.3",
+    "@babel/runtime": "^7.25.0",
+    "@react-native-community/cli": "21.1.2",
+    "@react-native-community/cli-platform-android": "21.1.2",
+    "@react-native-community/cli-platform-ios": "21.1.2",
+    "@react-native/babel-preset": "0.89.0",
+    "@react-native/community-cli-plugin": "0.89.0",
+    "@react-native/metro-config": "0.89.0",
+    "@react-native/typescript-config": "0.89.0",
+    "@types/react": "^19.2.0",
+    "typescript": "^6.0.3"
+  }
+}

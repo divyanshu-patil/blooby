@@ -38,7 +38,7 @@ export { default as PROJECT_TYPES_SOURCE } from './core/types.ts?raw';
 export { parse as parsePuppet, print as printPuppet, type Puppet, type Problem } from './puppet/doc';
 export { film, watch, cast, readCues, lengthOf, showing, type Shot, type Cue } from './puppet/frames';
 export { markup, type Doc as PuppetDoc, type InputValue } from './puppet/runtime';
-export { PLAYER, toWeb, toPage, toScript, toReact, toReactNative, type PuppetFile } from './puppet/export';
+export { PLAYER, toBlooby, toWeb, toPage, toScript, toReact, toReactNative, type PuppetFile } from './puppet/export';
 export { toLottie as puppetToLottie, toDotLottie as puppetToDotLottie } from './puppet/lottie';
 export { review as reviewPuppet, values as puppetValues, groupBox } from './puppet/review';
 export { fromSvg as puppetFromSvg } from './puppet/import';

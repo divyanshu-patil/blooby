@@ -1,0 +1,137 @@
+{
+  "name": "blooby-native",
+  "version": "0.1.0",
+  "description": "Blooby characters in React Native and NitroUI: state machine, taps, gaze and all, drawn by the GPU.",
+  "keywords": [
+    "react-native",
+    "nitro-ui",
+    "mascot",
+    "animation",
+    "character",
+    "state-machine",
+    "lottie-alternative",
+    "ios",
+    "android"
+  ],
+  "license": "MIT",
+  "author": "Divyanshu Patil",
+  "homepage": "https://blooby-editor.vercel.app/docs/native",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divyanshu-patil/blooby.git",
+    "directory": "packages/native"
+  },
+  "bugs": "https://github.com/divyanshu-patil/blooby/issues",
+  "type": "module",
+  "main": "./lib/module/index.js",
+  "types": "./lib/typescript/index.d.ts",
+  "exports": {
+    ".": {
+      "nitro-ui": "./src/nitro-ui.tsx",
+      "types": "./lib/typescript/index.d.ts",
+      "default": "./lib/module/index.js"
+    },
+    "./assets": {
+      "nitro-ui": {
+        "types": "./src/assets.nitro-ui.d.ts"
+      },
+      "types": "./src/assets.d.ts"
+    },
+    "./nitro-ui-bundler": "./nitro-ui-bundler.js",
+    "./package.json": "./package.json"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  },
+  "files": [
+    "src",
+    "lib",
+    "cpp",
+    "ios",
+    "android/src",
+    "android/build.gradle",
+    "android/consumer-rules.pro",
+    "android/nitro-ui.gradle",
+    "android/nitro-ui.cmake",
+    "docs",
+    "nitrogen/generated",
+    "nitro.json",
+    "nitro-ui-bundler.js",
+    "Package.swift",
+    "*.podspec"
+  ],
+  "scripts": {
+    "build": "bob build",
+    "prepack": "nitrogen && bob build",
+    "lint": "oxlint src test",
+    "typecheck": "nitrogen && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "pack:here": "pnpm pack --out blooby-native.tgz",
+    "characters": "tsx scripts/characters.ts",
+    "specs": "nitrogen"
+  },
+  "peerDependencies": {
+    "nitro-core": "*",
+    "nitro-ui-renderer": ">=0.7",
+    "react": ">=19",
+    "react-native": ">=0.82"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    },
+    "nitro-core": {
+      "optional": true
+    },
+    "nitro-ui-renderer": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@blooby/studio": "workspace:*",
+    "@react-native/codegen": "0.89.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/react": "^19.2.17",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-renderer": "0.7.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "react": "19.3.0",
+    "react-native": "0.89.0",
+    "react-native-builder-bob": "^0.44.2",
+    "typescript": "~6.0.2"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ],
+    "exclude": "**/{nitro-ui.tsx,specs/**}"
+  },
+  "codegenConfig": {
+    "name": "BloobyNativeSpec",
+    "type": "components",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.bloobynative"
+    },
+    "ios": {
+      "components": {
+        "BloobyView": {
+          "className": "BloobyView"
+        }
+      }
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { toBinary } from './binary';
 import { compile } from './compile';
 import type { Puppet } from './doc';
 import type { Doc } from './runtime';
@@ -50,6 +51,9 @@ export default (element, options) => mount(element, doc, options);
 `,
   };
 }
+
+/** For iOS and Android: the character as one small file, drawn by the GPU and alive, for packages/native to play */
+export const toBlooby = async (p: Puppet): Promise<{ filename: string; bytes: Uint8Array<ArrayBuffer>; warnings: string[] }> => ({ filename: `${slug(p.name)}.blooby`, bytes: await toBinary(compile(p)), warnings: [] });
 
 /** The same as a plain script, for a page opened from disk or one without modules: `<script src="miso.script.js"></script>`, then `miso(element)`. */
 export function toScript(p: Puppet): PuppetFile {

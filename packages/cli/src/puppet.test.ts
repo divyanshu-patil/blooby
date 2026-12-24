@@ -54,7 +54,7 @@ it('starts, looks at, measures, reviews, keeps and exports a character', async (
   await writeFile(at('bad.bloobypuppet'), 'puppet Bad 100\nhead rekt 40\n');
   expect(JSON.stringify(await go('critique', at('bad.bloobypuppet')))).toContain('line 2');
   expect((await go('export', at('bad.bloobypuppet'), '--format', 'lottie')).error.code).toBe('PUPPET_PROBLEMS');
-  for (const format of ['web', 'script', 'html', 'live', 'lottie', 'dotlottie', 'png', 'svg']) expect((await go('export', at('own'), '--format', format, '-o', at(`out/${format}/`))).files, format).toHaveLength(1);
+  for (const format of ['web', 'script', 'html', 'live', 'blooby', 'lottie', 'dotlottie', 'png', 'svg']) expect((await go('export', at('own'), '--format', format, '-o', at(`out/${format}/`))).files, format).toHaveLength(1);
   // an app's side of it is printed, so nobody opens the generated file for it
   expect((await run(['export', at('own'), '--format', 'web', '-o', at('out/')])).stdout).toMatch(/triggers: poke · states: idle, happy/);
   expect((await go('export', at('own'), '--format', 'react', '-o', at('out/'))).error.message).toContain('for now');

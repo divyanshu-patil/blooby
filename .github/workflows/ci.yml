@@ -35,6 +35,10 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # the native player's tests build its C++, which unpacks files with zlib
+      - name: zlib
+        run: sudo apt-get install -y --no-install-recommends zlib1g-dev
+
       # One turbo invocation so a failure in any package fails the job, and so the task
       # graph builds packages/studio before the apps that typecheck against it.
       - name: Lint, typecheck and test

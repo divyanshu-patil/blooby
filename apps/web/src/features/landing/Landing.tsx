@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, LiveCharacter, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
-import { Answers, Crowd, Scenes, useInView, type Place } from './Cast';
+import { Answers, Crowd, Pocket, Scenes, useInView, type Place } from './Cast';
 import { Ride, WatchFilm } from './Ride';
 import WORDMARK from './wordmark.bloobypuppet?raw';
 
@@ -79,7 +79,7 @@ const DOORS = [
   { title: 'In the browser', body: 'Draw and animate by hand in the Studio, from a ready character or an empty stage. Free, with an account.', run: [], to: '/docs/studio', link: 'Studio guide' },
 ];
 
-const FORMATS = ['JavaScript', 'Web page', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
+const FORMATS = ['JavaScript', 'Web page', '.blooby', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
 
 const STEP_MS = 5000;
 
@@ -192,6 +192,14 @@ export function Landing() {
       {/* one of them from the inside: IK, live, and the film about it */}
       <Ride />
 
+      {/* the same characters in a phone app */}
+      <section id="native" className="lp-wrap lp-chapter">
+        <h2 className="lp-heading">And in your phone app.</h2>
+        <p className="lp-lead lp-center">One component for React Native and NitroUI, on iOS and Android. A character is a few KB, the GPU draws it, and no JavaScript runs while it moves. Tick off the day and see.</p>
+        <Pocket />
+        <p className="lp-lead lp-center">It has the controls you know from a Lottie view, and states on top. <Link className="lp-inline" to="/docs/native">Read how to use it</Link>.</p>
+      </section>
+
       {/* 4 — the Studio, a page at a time */}
       <section id="workflow" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">From blank stage to shipped.</h2>
@@ -277,7 +285,7 @@ export function Landing() {
             blooby is free and runs in your browser. <Link to="/login?mode=signup">Create an account</Link> and your projects save to the cloud as you work.
           </Faq>
           <Faq q="Will the animation work in my app?">
-            Yes. A character exports as one live JavaScript file for any web page, 50 to 80 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
+            Yes. A character exports as one live JavaScript file for any web page, 50 to 80 KB, and your code sets its inputs. For React Native and NitroUI it exports as a .blooby file of a few KB, drawn by the GPU on iOS and Android. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
           </Faq>
           <Faq q="Where do I get the command line?">
             From npm: <code>{INSTALL}</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>
@@ -304,7 +312,7 @@ export function Landing() {
         <div className="lp-foot-cols">
           <div><BloobyMark size={30} /></div>
           <div><h4>Product</h4><a href="#characters">Characters</a><a href="#workflow">How it works</a><a href="#features">Features</a><a href="#presets">Presets</a></div>
-          <div><h4>Build</h4><Link to="/docs/start">Start here</Link><Link to="/docs/cli">Command line</Link><Link to="/docs/agents">Coding agents</Link><Link to="/docs/mcp">MCP</Link><Link to="/docs/tutorials">Tutorials</Link><a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+          <div><h4>Build</h4><Link to="/docs/start">Start here</Link><Link to="/docs/cli">Command line</Link><Link to="/docs/agents">Coding agents</Link><Link to="/docs/mcp">MCP</Link><Link to="/docs/native">React Native and NitroUI</Link><Link to="/docs/tutorials">Tutorials</Link><a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noopener noreferrer">GitHub</a></div>
           <div><h4>Account</h4><Link to="/login?mode=signup">Create an account</Link><Link to="/login">Sign in</Link></div>
           <div><h4>Legal</h4><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a></div>
         </div>

@@ -37,6 +37,7 @@ npx @divyanshu-patil/blooby export cat.bloobypuppet --format web -o src/
 |---|---|
 | `web`, `script` | One JavaScript file, 50 to 80 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and your app sets its inputs. `script` is for a plain `<script>` tag |
 | `html` | A page to try it on |
+| `blooby` | 3 to 10 KB, for React Native and NitroUI: alive on iOS and Android, drawn by the GPU |
 | `dotlottie` | Its states, for a dotLottie player |
 | `lottie`, `mp4`, `webm`, `gif`, `png`, `svg` | One state or clip, with whatever `--do` does to it |
 
