@@ -1,0 +1,29 @@
+{
+ "seconds": 26,
+ "steps": [
+  {
+   "t": 0,
+   "text": "A character to work on, and its page beside it, so that you see what is changed."
+  },
+  {
+   "t": 6.9,
+   "text": "Add the server with one line. `-s project` keeps it to this folder, in `.mcp.json`; without that it is yours in every folder."
+  },
+  {
+   "t": 11.6,
+   "text": "That is all it wrote. Cursor, Claude Desktop and others take the same few lines."
+  },
+  {
+   "t": 14.8,
+   "text": "Ask, and press [[↵ Enter]]. In a real session it asks you once whether it may use the server."
+  },
+  {
+   "t": 18.7,
+   "text": "It uses Blooby’s tools to look, change and check. That wait is cut out here."
+  },
+  {
+   "t": 21.7,
+   "text": "The page has followed the file. Click Nori to see the hat wobble."
+  }
+ ]
+}
