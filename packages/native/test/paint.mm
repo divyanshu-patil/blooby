@@ -12,7 +12,7 @@
 
 #include "../cpp/player.hpp"
 #import "../ios/shared/BloobyMetal.h"
-#import "reference.h"
+#import "../ios/shared/BloobyPainter.h"
 
 using namespace blooby;
 

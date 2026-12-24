@@ -1,8 +1,8 @@
-#import "reference.h"
+#import "BloobyPainter.h"
 
 #include <bit>
 
-#include "../cpp/scene.hpp"
+#include "../../cpp/scene.hpp"
 
 using blooby::Op;
 

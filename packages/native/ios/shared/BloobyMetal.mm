@@ -49,7 +49,6 @@ bool BloobyMetal::open() {
 bool BloobyMetal::begin() {
   if (dispatch_semaphore_wait(free_, DISPATCH_TIME_NOW) != 0) return false;
   at_ = (at_ + 1) % 3; arenas_[at_].used = 0;
-  frame_ = [queue_ commandBuffer];
   return true;
 }
 
@@ -64,6 +63,7 @@ size_t BloobyMetal::put(const void* bytes, size_t size) {
 
 void BloobyMetal::draw(const blooby::Mesh& mesh, id<MTLTexture> into) {
   const NSUInteger w = into.width, h = into.height;
+  if (!frame_) frame_ = [queue_ commandBuffer];
   if (!tile_[0] || tile_[0].width < w || tile_[0].height < h) {
     MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:formats[1] width:MAX(w, tile_[0].width) height:MAX(h, tile_[0].height) mipmapped:NO];
     d.usage = MTLTextureUsageRenderTarget; d.storageMode = MTLStorageModeMemoryless;
@@ -94,6 +94,7 @@ void BloobyMetal::draw(const blooby::Mesh& mesh, id<MTLTexture> into) {
 }
 
 void BloobyMetal::end(bool wait) {
+  if (!frame_) { dispatch_semaphore_signal(free_); return; }
   dispatch_semaphore_t done = free_;
   std::atomic<double>* ms = &gpuMs_;
   [frame_ addCompletedHandler:^(id<MTLCommandBuffer> b) { *ms = (b.GPUEndTime - b.GPUStartTime) * 1000; if (b.error) NSLog(@"[blooby] %@", b.error); dispatch_semaphore_signal(done); }];

@@ -15,7 +15,7 @@ class BloobyMetal {
   static void warm();
 
   id<MTLDevice> device() const { return device_; }
-  /// Frames are begun, drawn into as often as there are pictures, and ended. False when the GPU is three behind: skip this one
+  /// Frames are begun, drawn into as often as there are pictures, none is fine too, and ended. False when the GPU is three behind: skip this one
   bool begin();
   void draw(const blooby::Mesh& mesh, id<MTLTexture> into);
   void present(id<MTLDrawable> drawable) { [frame_ presentDrawable:drawable]; }
