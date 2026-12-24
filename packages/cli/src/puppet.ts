@@ -126,6 +126,8 @@ export function moments(specs: string[], fps: number, lengthMs: number, most = 6
 
 export interface LookOptions { state?: string; clip?: string; cues?: string; inputs?: Record<string, InputValue>; background?: string }
 export const shotOf = (p: Puppet, a: LookOptions): Shot => { try { const shot = { state: a.state, clip: a.clip, inputs: a.inputs, cues: a.cues ? readCues(a.cues) : undefined }; watch(cast(p, shot), shot, [], () => 0); return shot; } catch (e) { throw fail('INVALID_VALUE', (e as Error).message, { field: a.cues ? 'do' : 'state' }); } };
+/** a picture taken as something is done shows none of it: the parts have had no time to move */
+export const tooEarly = (cues: string | undefined, times: number[]): string[] => (cues ? readCues(cues) : []).filter((c) => !times.some((t) => t >= c.at + 100)).map((c) => `"${c.name}" at ${c.at} ms does not show yet in these pictures: ask for later ones, such as ${c.at + 500}ms`);
 const watched = <T>(f: () => T): T => { try { return f(); } catch (e) { throw fail('INVALID_VALUE', (e as Error).message, { field: 'do' }); } };
 
 export function puppetSource(p: Puppet, a: LookOptions): Source {

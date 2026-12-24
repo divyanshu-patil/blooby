@@ -41,6 +41,7 @@ it('starts, looks at, measures, reviews, keeps and exports a character', async (
   expect((await readFile(look.files[0])).subarray(1, 4).toString()).toBe('PNG');
   for (const more of [['--part', 'face'], ['--onion', '--state', 'happy'], ['--clip', 'hop']]) expect((await go('look', at('own'), '0..600ms/200ms', ...more, '-o', at('l.png'))).ok, more.join(' ')).toBe(true);
   expect((await run(['look', at('own'), '0', '240ms', '--clip', 'hop', '--values', 'body,face'])).stdout).toMatch(/240ms\n {2}body: .*y -4/);
+  for (const [when, says] of [['0', 1], ['600ms', 0]] as const) expect((await go('look', at('own'), when, '--do', 'look=1,0', '-o', at('l.png'))).warnings.filter((w: string) => w.includes('does not show yet'))).toHaveLength(says);
   expect((await go('look', at('own'), '0', '--state', 'nope')).error.code).toBe('INVALID_VALUE');
   // one look answers both: the picture, and what is wrong with it
   expect((await run(['look', at('own'), '0', '-o', at('l.png')])).stdout).toContain('critique: ');

@@ -94,7 +94,7 @@ An action nobody made yet, or a scene with a story: `motion.md`. A walking or jo
 
 | They want | Use |
 |---|---|
-| follows the mouse or a finger | `look=` on the layers. `pointer sensitivity= amount= smooth=` tunes it, `pointer follow=off` stops it |
+| follows the mouse or a finger | `look=` on the layers: about `9,6,5` on the head and `12,8` on the face in it, or nobody sees it. `pointer sensitivity= amount= smooth=` tunes it, `pointer follow=off` stops it |
 | glances about by itself | `look.x=0@0,1@400,1@900,0@1200` in a clip |
 | tilts like a card; a coin that spins | `lift=6` to `20` on the layers, `turn.x` in a clip; the front `show=turn.x<1`, the back `show=turn.x>1 s=-1,1` (`--from streak`) |
 | hover and press | `drive=hover,s,1,1.06`, `drive=press,q,1,.88`, or `on press -> squashed` |

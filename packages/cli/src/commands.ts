@@ -264,6 +264,7 @@ const COMMANDS: Record<string, Command> = {
     const r = await p.lookSheet(source, frames, defined({ part: f.part, crop: f.crop, onion: f.onion, columns: number(f, 'columns'), width: number(f, 'width') }));
     const out = resolve(f.output ?? await lookPath(path ?? resolve(file), `${name}-look`)), same = await readFile(out).then((b) => b.equals(r.png), () => false);
     if (!same) await studio.writeWhole(out, r.png);
+    if (path) problems.push(...p.tooEarly(f.do, r.times));
     const at = r.times.map((t) => Math.round(t)), shown = at.length > 12 ? `${at.slice(0, 3).join(', ')} … ${at.at(-1)}` : at.join(', ');
     return { summary: same ? `The same picture as the last look, ${shown} ms: no need to open it again` : `${at.length} frame(s): ${shown} ms`, text: notes, files: [out], warnings: problems, result: { times: r.times } };
   },

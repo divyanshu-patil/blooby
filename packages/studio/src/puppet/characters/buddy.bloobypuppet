@@ -11,12 +11,12 @@ me group at=0,24 pivot=0,250 look=3,0,.8 tap=poke
       belly ellipse 100x140 at=0,142 fill=cream mask=^
     armL hose reach=handL length=108 thick=42,34 elbow=.4 side=2 at=-58,70 fill=limb twin=armR
     handL ellipse 42x44 at=-92,154 fill=deep twin=handR
-    head group at=0,-56 pivot=0,96 look=5,4,4
+    head group at=0,-56 pivot=0,96 look=9,6,5
       earL ellipse 86x92 at=-88,-96 pivot=14,36 fill=fur look=-4,-3 swing=150,9,12 z=-1 twin=earR
         inL ellipse 50x54 at=2,4 fill=deep
       skull pen 0,-118~70,0 122,-34~10,34 116,52~-10,34 0,104~-70,0 -116,52~-10,-34 -122,-34~10,-34 fill=soft(fur,.7) look=1,1
         blaze ellipse 60x96 at=0,-112 fill=cream mask=^ look=5,3
-      face group at=0,8 look=9,6
+      face group at=0,8 look=12,8
         use cheeks y=30 gap=172 size=40 color=pink
         muzzle ellipse 112x78 at=0,40 fill=cream look=3,2
           mouth arc 36x12 thick=6 at=0,14 fill=ink look=1,1
