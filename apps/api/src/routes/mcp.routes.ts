@@ -8,7 +8,7 @@ import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middlew
 import { capabilities, CAPABILITY_VERSION, SCOPES, summaryOf } from '@blooby/studio/engine';
 import { env } from '../config/env.js';
 import { authenticate } from '../middlewares/authenticate.js';
-import { caller, store } from '../middlewares/rateLimiter.js';
+import { caller, createLimiter, oauthLimits, refusedMcpLimiter, store } from '../middlewares/rateLimiter.js';
 import { validate } from '../middlewares/validateDto.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { uuidParam } from '../dtos/common.js';
@@ -36,6 +36,7 @@ export const oauthRoutes = mcpAuthRouter({
   resourceServerUrl: MCP_URL,
   scopesSupported: ALL_SCOPES,
   resourceName: 'Blooby Studio',
+  clientRegistrationOptions: { rateLimit: oauthLimits.register }, tokenOptions: { rateLimit: oauthLimits.token }, revocationOptions: { rateLimit: oauthLimits.revoke },
 });
 
 // --- the MCP endpoint -----------------------------------------------------------------------
@@ -63,6 +64,7 @@ mcpRoutes.use(rateLimit({
   standardHeaders: 'draft-7', legacyHeaders: false,
   message: { jsonrpc: '2.0', error: { code: -32000, message: 'Too many requests — slow down, and use batch_execute to send many edits in one call.' }, id: null },
 }));
+mcpRoutes.use(refusedMcpLimiter);
 mcpRoutes.use(bearer);
 
 mcpRoutes.post('/', asyncHandler(async (req: Request, res: Response) => {
@@ -103,7 +105,7 @@ mcpManageRoutes.get('/overview', asyncHandler(async (req, res) => {
 }));
 mcpManageRoutes.get('/capabilities', (_req, res) => { res.json({ capabilityVersion: CAPABILITY_VERSION, capabilities: capabilities().map(summaryOf) }); });
 
-mcpManageRoutes.post('/tokens', validate(createTokenDto), asyncHandler(async (req, res) => {
+mcpManageRoutes.post('/tokens', createLimiter, validate(createTokenDto), asyncHandler(async (req, res) => {
   res.status(201).json(await tokensService.createPat(req.user!.id, req.body as z.infer<typeof createTokenDto>));
 }));
 mcpManageRoutes.post('/tokens/:id/rotate', validate(uuidParam('id'), 'params'), asyncHandler(async (req, res) => {

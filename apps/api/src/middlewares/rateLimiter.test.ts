@@ -14,7 +14,7 @@ vi.mock('rate-limit-redis', () => ({
   },
 }));
 
-const { store, caller } = await import('./rateLimiter.js');
+const { store, caller, address } = await import('./rateLimiter.js');
 
 it('keys a bearer token by hash and an address by ip, including a missing one', () => {
   const t = caller({ headers: { authorization: 'Bearer abc' } } as never);
@@ -22,6 +22,7 @@ it('keys a bearer token by hash and an address by ip, including a missing one', 
   expect(t).not.toContain('abc');
   expect(caller({ headers: {}, ip: '1.2.3.4' } as never)).toBe('ip:1.2.3.4');
   expect(caller({ headers: {} } as never)).toMatch(/^ip:/);
+  expect(address({ headers: { authorization: 'Bearer made-up' }, ip: '1.2.3.4' } as never)).toBe('ip:1.2.3.4');
 });
 
 it('builds a redis-backed store that survives a failed script load and forwards commands', async () => {

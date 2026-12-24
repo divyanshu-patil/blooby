@@ -3,7 +3,7 @@ import express from 'express';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import { redisStatus } from './config/redis.js';
-import { generalLimiter } from './middlewares/rateLimiter.js';
+import { addressLimiter, generalLimiter, refusedLimiter } from './middlewares/rateLimiter.js';
 import { requestLogger } from './middlewares/requestLogger.js';
 import { routes } from './routes/index.js';
 import { mcpRoutes, oauthRoutes } from './routes/mcp.routes.js';
@@ -26,6 +26,7 @@ export function createApp() {
     typeof value === 'bigint' ? Number(value) : value);
   // The MCP endpoint and its OAuth server come first: they answer AI clients from any
   // origin with their own CORS, body parsing and rate limits, not the app's.
+  app.use(addressLimiter);
   app.use(oauthRoutes);
   app.use('/mcp', mcpRoutes);
 
@@ -34,6 +35,7 @@ export function createApp() {
   // this one just stops an oversized body being buffered in the first place
   app.use(express.json({ limit: env.MAX_PROJECT_BYTES }));
   app.use(requestLogger);
+  app.use(refusedLimiter);
   app.use(generalLimiter);
 
   /**

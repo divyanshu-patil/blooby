@@ -212,7 +212,10 @@ it('runs a whole agent workflow through MCP alone', async () => {
 
   const c = await connect(token!.access_token);
   const tools = (await c.listTools()).tools.map((t) => t.name);
-  expect(tools).toEqual(expect.arrayContaining(['project_create', 'add_keyframe', 'render_frame', 'invoke', 'export_start', 'preset_save']));
+  expect(tools).toEqual(expect.arrayContaining(['project_create', 'add_keyframe', 'render_frame', 'invoke', 'export_start', 'character_edit']));
+  // the rest is reached through invoke, and not read again on every turn
+  expect(tools).not.toContain('add_modifier');
+  expect(tools.length).toBeLessThan(28);
   expect(c.getInstructions()).toContain('guide_get');
   // the ceilings are told at connect, not discovered by being refused
   expect(c.getInstructions()).toMatch(/300 renders|300 calls/);

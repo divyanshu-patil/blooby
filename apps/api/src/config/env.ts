@@ -37,7 +37,9 @@ export const env = {
   publicApiUrl: raw.PUBLIC_API_URL.replace(/\/+$/, ""),
   /** what `app.set('trust proxy')` gets: false when unset, a hop count, or the list as written */
   trustProxy: ((v: string): number | string | false => {
-    const t = v.trim();
+    // Vercel always stands in front with one proxy that writes the header itself: without this, an unset
+    // variable there would count every visitor as one
+    const t = v.trim() || (process.env.VERCEL ? "1" : "");
     if (!t || /^(false|0|off)$/i.test(t)) return false;
     return /^\d+$/.test(t) ? Number(t) : t;
   })(raw.TRUST_PROXY),

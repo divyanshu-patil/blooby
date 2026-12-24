@@ -5,6 +5,7 @@ import { uuidParam } from '../dtos/common.js';
 import { projectsService } from '../services/projects.service.js';
 import * as storage from '../services/storage.service.js';
 import { OG_HEIGHT, OG_WIDTH, ogService, readable } from '../services/og.service.js';
+import { drawLimiter } from '../middlewares/rateLimiter.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 /**
@@ -23,6 +24,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
  * being shared with people who were never granted anything.
  */
 export const ogRoutes = Router();
+ogRoutes.use(drawLimiter);
 
 const id = validate(uuidParam('id'), 'params');
 

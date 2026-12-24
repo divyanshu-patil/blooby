@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { optionalAuth } from '../middlewares/authenticate.js';
 import { validate } from '../middlewares/validateDto.js';
 import { assetsController } from '../controllers/assets.controller.js';
+import { publicLimiter } from '../middlewares/rateLimiter.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { uuidParam } from '../dtos/common.js';
 import { listAssetsDto } from '../dtos/assets/index.js';
@@ -15,6 +16,7 @@ import { analyticsService } from '../services/analytics.service.js';
  * and the spec use, not because it is a different system.
  */
 export const communityRoutes = Router();
+communityRoutes.use(publicLimiter);
 
 const pin = (source: 'community' | 'official') => (req: import('express').Request, _res: import('express').Response, next: import('express').NextFunction) => {
   Object.defineProperty(req, 'query', { value: { ...req.query, source }, writable: true, configurable: true });
