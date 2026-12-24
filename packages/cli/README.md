@@ -92,7 +92,7 @@ It goes to the people who make Blooby, with no account. The skill asks agents to
 `npx @divyanshu-patil/blooby mcp` is a local MCP server over stdio, with the same tools as Blooby's cloud one. It works on files, and only inside the folder it was started in (`--root` picks another).
 
 ```bash
-claude mcp add blooby -- npx @divyanshu-patil/blooby mcp
+claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp
 ```
 
 ## Privacy

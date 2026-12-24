@@ -38,6 +38,46 @@ const step = (element: string, title: string, description: string): DriveStep =>
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.24',
+    date: '24 December 2026',
+    title: 'Documentation, tutorials and Buddy',
+    items: [
+      {
+        id: 'docs', surface: 'dashboard',
+        title: 'Documentation, and seven filmed tutorials',
+        body: 'Docs and tutorials in the sidebar has everything on a page of its own: the command line, coding agents, MCP, the Studio with all its keys, and what goes in which file. The tutorials are recordings of Blooby being used, with every key that is pressed written out below.',
+        tour: [step('/docs', 'Docs and tutorials', 'Start here explains which way in is yours: a terminal, a coding agent, or this browser.')],
+      },
+      {
+        id: 'first-steps', surface: 'dashboard',
+        title: 'Three ways to start',
+        body: 'With no projects yet, the dashboard shows where to begin: dress Buddy, draw your own on an empty stage, or work in your code editor with the one line to copy. All of them are still there under New project.',
+        tour: [step('new-project', 'New project', 'Choose Blooby Puppet, then Buddy or an empty stage.')],
+      },
+      {
+        id: 'buddy', surface: 'dashboard',
+        title: 'Buddy, a whole animal to dress',
+        body: 'Arms, legs, a tail and a face that already wave, hop, cheer, sulk and sleep. Change his colours and ears, hang clothes on him, and he is somebody else. He is under New project and in Examples.',
+        tour: [step('/examples', 'Examples', 'Buddy is the first one. Open him and he becomes a project of yours.')],
+      },
+      {
+        id: 'character-outline', surface: 'editor',
+        title: 'Ink a whole character at once',
+        body: 'Under Paint, Outline inks a part and everything on it, thinner on the small ones, like a sticker. And eyes have an iris now: gems, under Ready-made parts, are big and shiny, and close in one curve.',
+      },
+      {
+        id: 'character-kits', surface: 'editor',
+        title: 'Ready-made parts find their place',
+        body: 'Eyes, a smile, cheeks and the rest go on the head you have picked, in its size. A wave, a hop, a nod and nine more movements are ready-made too: write “use wave” in the file.',
+      },
+      {
+        id: 'studio-keys', surface: 'editor',
+        title: 'Smaller things that were in the way',
+        body: 'You can type or paste a colour without it changing under your hands. Escape closes only the colour picker, not your selection too. In a character, ⇧] and ⇧[ bring a part to the very front or back. Eyes close without a smudge, sleepy z’s fade where they are, and pulling a long clip on the timeline is smoother.',
+      },
+    ],
+  },
+  {
     version: '2026.12.22',
     date: '22 December 2026',
     title: 'Blooby Puppet: characters that look back',

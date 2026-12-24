@@ -204,7 +204,7 @@
 /* close + footer */
 .lp-close { max-width: 720px; margin: 0 auto; padding: 110px 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 32px; text-align: center; }
 .lp-close h2 { font: 400 60px/70px var(--chapter); letter-spacing: -.02em; color: var(--charcoal); }
-.lp-foot-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding: 64px 0 48px; }
+.lp-foot-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px; padding: 64px 0 48px; }
 .lp-foot-cols > div { display: flex; flex-direction: column; gap: 16px; font: 500 14px/24px var(--sans); }
 .lp-foot-cols h4 { font: 500 14px/24px var(--sans); color: #6c6b6a; }
 .lp-foot-cols a { transition: color .2s var(--ease); }
@@ -245,6 +245,7 @@
   .lp-heading { font-size: 36px; }
   .lp-close h2 { font-size: 40px; line-height: 44px; }
   .lp-foot-cols { grid-template-columns: 1fr 1fr; }
+  .lp-foot-cols > :first-child { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
   .lp-wrap { padding: 0 16px; }
