@@ -67,9 +67,12 @@ const CAPABILITIES: { clip?: string; preset?: string; paint: Paint; tall?: boole
   { preset: 'p_follow', paint: 'lime', tall: true, title: 'The round one, too', body: 'Blooby Classic is the flat mascot with a timeline, effects and finished animations. Shake, float, walk and jelly are one click each.' },
 ];
 
+/** The one command to have it all on your computer: in apricot wherever it stands. */
+const INSTALL = 'npm install -D @divyanshu-patil/blooby';
+
 /** Where people build. Each ends at the page that goes on from there. */
 const DOORS = [
-  { title: 'In your terminal', body: 'Make a character, look at it, and turn it into one JavaScript file, a Lottie or a film. No account.', run: ['npm install -D @divyanshu-patil/blooby', 'npx blooby new nori.bloobypuppet --from buddy'], to: '/docs/cli', link: 'Command line docs' },
+  { title: 'In your terminal', body: 'Make a character, look at it, and turn it into one JavaScript file, a Lottie or a film. No account.', run: [INSTALL, 'npx blooby new nori.bloobypuppet --from buddy'], to: '/docs/cli', link: 'Command line docs' },
   { title: 'With your coding agent', body: 'One skill teaches Claude Code, Codex and Cursor to draw, animate and check a character. Then ask in plain words.', run: ['npx skills add divyanshu-patil/blooby-skill'], to: '/docs/agents', link: 'Agent guide' },
   { title: 'From any AI app', body: 'Two MCP servers: one on your computer that works on your files, one in the cloud that works on your projects.', run: ['npx -y @divyanshu-patil/blooby mcp', 'https://blooby-opal.vercel.app/mcp'], to: '/docs/mcp', link: 'Connect it' },
   { title: 'In the browser', body: 'Draw and animate by hand in the Studio, from a ready character or an empty stage. Free, with an account.', run: [], to: '/docs/studio', link: 'Studio guide' },
@@ -136,7 +139,8 @@ export function Landing() {
               <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
               <Link className="lp-btn lp-btn-outline" to="/docs/start" title="Two minutes, in your terminal, with your coding agent, or in the browser">Read the docs</Link>
             </div>
-            <Command text="npx @divyanshu-patil/blooby --help" />
+            <p className="lp-get">Or get the command line. No account needed.</p>
+            <Command text={INSTALL} />
           </div>
         </div>
         <Crowd places={EVERYBODY} label="Eleven animated characters, watching your pointer. Click one and it performs." />
@@ -272,7 +276,7 @@ export function Landing() {
             Yes. A character exports as one live JavaScript file for any web page, 55 to 75 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
           </Faq>
           <Faq q="Where do I get the command line?">
-            From npm: <code>npm install -D @divyanshu-patil/blooby</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>
+            From npm: <code>{INSTALL}</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>
           </Faq>
           <Faq q="Can Claude or ChatGPT edit my project?">
             Yes. Paste one link into the app, approve it, and choose what it may do. <Link to="/docs/mcp">How to connect each one</Link>. A coding agent with a terminal needs no connection: <Link to="/docs/agents">give it the skill</Link>.
@@ -285,6 +289,10 @@ export function Landing() {
         <h2>Give your app a face before your next release.</h2>
         <Link className="lp-btn" to="/login?mode=signup" title="Create a free account"
           onMouseEnter={() => setCheer(true)} onMouseLeave={() => setCheer(false)} onFocus={() => setCheer(true)} onBlur={() => setCheer(false)}>Start for free</Link>
+        <div>
+          <p className="lp-get">Or get the command line. No account needed.</p>
+          <Command text={INSTALL} />
+        </div>
       </section>
       <Crowd places={FAREWELL} every={3200} cheer={cheer} label="Six of the characters. They cheer when you are about to start." />
 
@@ -316,7 +324,7 @@ export function Landing() {
 function Command({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <button type="button" className="lp-command" title={`Copy: ${text}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+    <button type="button" className="lp-command" data-main={text === INSTALL || undefined} title={`Copy: ${text}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
       <code>{text}</code><span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
     </button>
   );

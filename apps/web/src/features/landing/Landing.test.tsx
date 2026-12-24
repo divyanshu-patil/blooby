@@ -49,3 +49,14 @@ it('swaps one tile of the wall at a time, and keeps the poster when a browser re
   expect(names().filter((n, i) => n !== before[i])).toHaveLength(1);
   expect(play).toHaveBeenCalled();
 });
+
+it('hands over the command that installs it, at the top and at the end', async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+  const all = screen.getAllByTitle('Copy: npm install -D @divyanshu-patil/blooby');
+  expect(all.length).toBe(3);
+  await act(async () => { fireEvent.click(all[0]); });
+  expect(writeText).toHaveBeenCalledWith('npm install -D @divyanshu-patil/blooby');
+  expect(all[0].textContent).toContain('Copied');
+  vi.unstubAllGlobals();
+});
