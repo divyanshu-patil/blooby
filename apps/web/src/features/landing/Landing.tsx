@@ -63,6 +63,14 @@ const CAPABILITIES: { clip?: string; preset?: string; paint: Paint; tall?: boole
   { preset: 'p_follow', paint: 'lime', tall: true, title: 'Motion without keyframes', body: 'Shake, float, pendulum, walk, jelly — dial in procedural motion on any layer.' },
 ];
 
+/** Where people build. Each ends at the page that goes on from there. */
+const DOORS = [
+  { title: 'In your terminal', body: 'Make a character, look at it, and turn it into a React, React Native or plain JavaScript file. No account.', run: ['npm install -D @divyanshu-patil/blooby', 'npx blooby new nori.bloobypuppet --from buddy'], to: '/docs/cli', link: 'Command line docs' },
+  { title: 'With your coding agent', body: 'One skill teaches Claude Code, Codex and Cursor to draw, animate and check a character. Then ask in plain words.', run: ['npx skills add divyanshu-patil/blooby'], to: '/docs/agents', link: 'Agent guide' },
+  { title: 'From any AI app', body: 'Two MCP servers: one on your computer that works on your files, one in the cloud that works on your projects.', run: ['npx -y @divyanshu-patil/blooby mcp', 'https://blooby-opal.vercel.app/mcp'], to: '/docs/mcp', link: 'Connect it' },
+  { title: 'In the browser', body: 'Draw and animate by hand in the Studio, from a ready character or an empty stage. Free, with an account.', run: [], to: '/docs/studio', link: 'Studio guide' },
+];
+
 const FORMATS = ['React', 'React Native', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
 
 const STEP_MS = 5000;
@@ -100,8 +108,9 @@ export function Landing() {
             <a href="#characters" title="Characters that answer your app">Characters</a>
             <a href="#workflow" title="How it works">How it works</a>
             <a href="#features" title="What blooby can do">Features</a>
-            <a href="#presets" title="The preset library">Presets</a>
-            <a href="#faq" title="Questions">FAQ</a>
+            <Link to="/docs/cli" title="Install it and make a character from your terminal">Command line</Link>
+            <Link to="/docs/mcp" title="Connect Claude, ChatGPT or Cursor">MCP</Link>
+            <Link to="/docs/start" title="Documentation and tutorials">Docs</Link>
           </nav>
           <div className="lp-nav-end">
             <Link className="lp-login" to="/login" title="Sign in to your account">Sign in</Link>
@@ -121,14 +130,31 @@ export function Landing() {
             </p>
             <div className="lp-actions">
               <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
-              <a className="lp-btn lp-btn-outline" href="#characters" title="Try the characters">Play with them</a>
+              <Link className="lp-btn lp-btn-outline" to="/docs/start" title="Two minutes, in your terminal, with your coding agent, or in the browser">Read the docs</Link>
             </div>
+            <Command text="npx @divyanshu-patil/blooby --help" />
           </div>
         </div>
         <Crowd places={EVERYBODY} label="Eleven animated characters, watching your pointer. Click one and it performs." />
       </section>
 
-      {/* 2 — what's in the box, counted from the code */}
+      {/* 2 — the ways in, for whoever came to build */}
+      <section id="start" className="lp-wrap lp-chapter lp-first">
+        <h2 className="lp-heading">Start where you already work.</h2>
+        <div className="lp-doors">
+          {DOORS.map((d) => (
+            <article key={d.title}>
+              <h3 className="lp-ftitle">{d.title}</h3>
+              <p className="lp-fcopy">{d.body}</p>
+              {d.run.map((r) => <Command key={r} text={r} />)}
+              <Link to={d.to} title={d.link}>{d.link}</Link>
+            </article>
+          ))}
+        </div>
+        <p className="lp-lead lp-center">New to all of this? <Link className="lp-inline" to="/docs/tutorials">Watch it being done</Link>, key by key.</p>
+      </section>
+
+      {/* what's in the box, counted from the code */}
       <section className="lp-wrap lp-proofstrip" aria-label="What’s built in">
         <p className="lp-trust-caption">Everything built in,<br />from the first click.</p>
         {counts.map((c) => (
@@ -247,8 +273,11 @@ export function Landing() {
           <Faq q="Will the animation work in my app?">
             Yes. A character exports as one live file for React, React Native or any web page, 55 to 75 KB, with its inputs as props. An animation exports as Lottie, as a .lottie with a working dotLottie state machine, or as a React Native pack. GIF, MP4 and PNG are there for everything else.
           </Faq>
+          <Faq q="Where do I get the command line?">
+            From npm: <code>npm install -D @divyanshu-patil/blooby</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>
+          </Faq>
           <Faq q="Can Claude or ChatGPT edit my project?">
-            Yes. Connect Claude, ChatGPT, Claude Code or Cursor from the AI apps page once you’re signed in, and choose what they’re allowed to do.
+            Yes. Paste one link into the app, approve it, and choose what it may do. <Link to="/docs/mcp">How to connect each one</Link>. A coding agent with a terminal needs no connection: <Link to="/docs/agents">give it the skill</Link>.
           </Faq>
         </div>
       </section>
@@ -265,6 +294,7 @@ export function Landing() {
         <div className="lp-foot-cols">
           <div><BloobyMark size={30} /></div>
           <div><h4>Product</h4><a href="#characters">Characters</a><a href="#workflow">How it works</a><a href="#features">Features</a><a href="#presets">Presets</a></div>
+          <div><h4>Build</h4><Link to="/docs/start">Start here</Link><Link to="/docs/cli">Command line</Link><Link to="/docs/agents">Coding agents</Link><Link to="/docs/mcp">MCP</Link><Link to="/docs/tutorials">Tutorials</Link><a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noopener noreferrer">GitHub</a></div>
           <div><h4>Account</h4><Link to="/login?mode=signup">Create an account</Link><Link to="/login">Sign in</Link></div>
           <div><h4>Legal</h4><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a></div>
         </div>
@@ -282,6 +312,16 @@ export function Landing() {
 }
 
 /* --- pieces ------------------------------------------------------------------ */
+
+/** Something to paste, and a button that puts it on the clipboard. */
+function Command({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button type="button" className="lp-command" title={`Copy: ${text}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+      <code>{text}</code><span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
 
 function Live({ preset }: { preset: Preset | undefined }) {
   const [ref, seen] = useInView<HTMLDivElement>();

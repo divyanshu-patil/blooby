@@ -265,3 +265,20 @@
   .landing { scroll-behavior: auto; }
   .landing *, .landing *::before { animation: none !important; transition: none !important; }
 }
+
+/* --- the ways in ---------------------------------------------------------------- */
+.lp-command {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 46px; padding: 10px 14px 10px 16px; box-sizing: border-box;
+  border: 1px solid rgba(13, 13, 13, .14); border-radius: 12px; background: #fff; color: var(--ink); text-align: left; cursor: pointer; transition: border-color .15s var(--ease);
+}
+.lp-command:hover { border-color: rgba(13, 13, 13, .4); }
+.lp-command code { font: 400 13.5px/20px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+.lp-command span { font: 500 13px/20px var(--sans); color: var(--desc); }
+.lp-hero-copy .lp-command { margin-top: 14px; max-width: 380px; }
+.lp-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 56px; margin-top: 40px; }
+.lp-doors article { display: flex; flex-direction: column; align-items: flex-start; }
+.lp-doors .lp-command { margin-top: 10px; }
+.lp-doors article > a, .lp-inline, .lp-q p a { text-decoration: underline; text-underline-offset: 3px; }
+.lp-doors article > a { margin-top: 14px; font: 500 15px/22px var(--sans); }
+.lp-q code { font: 400 .9em ui-monospace, Menlo, monospace; }
+@media (max-width: 760px) { .lp-doors { grid-template-columns: minmax(0, 1fr); gap: 36px; } }

@@ -11,6 +11,7 @@ import { Community } from './features/community/Community';
 import { CloudEditor } from './features/editor/CloudEditor';
 import { Connect, PENDING_CONNECT } from './features/connect/Connect';
 import { AiClients } from './features/connect/AiClients';
+import { Docs } from './features/docs/Docs';
 import { Landing } from './features/landing/Landing';
 
 const NAV: NavGroup[] = [
@@ -19,6 +20,7 @@ const NAV: NavGroup[] = [
     { id: '/examples', label: 'Examples', glyph: '◐', icon: 'mascot' },
     { id: '/library', label: 'Library', glyph: '◈', icon: 'book' },
     { id: '/ai', label: 'AI apps', glyph: '✳', icon: 'sparkle' },
+    { id: '/docs', label: 'Docs and tutorials', glyph: '?', icon: 'help' },
   ] },
 ];
 
@@ -32,13 +34,14 @@ const WEB_TOUR: DriveStep[] = [
   { element: '[data-tour="/library"]', popover: { title: 'The library', description: 'Ready-made presets and expressions — built-in, official, and published by other people. Add one to drop its animation straight into your project.' } },
   { element: '[data-tour="search"]', popover: { title: 'Find things fast', description: 'Search filters projects by name as you type.' } },
   { element: '[data-tour="/ai"]', popover: { title: 'AI apps', description: 'Connect Claude, ChatGPT or Cursor and ask them to animate for you — they use the same tools as the editor, and you approve what they may do.' } },
+  { element: '[data-tour="/docs"]', popover: { title: 'Docs and tutorials', description: 'Short recordings of every part being used, key by key, and how to do the same from your terminal or your coding agent.' } },
 ];
 
 export function App() {
   const { user, ready } = useSession();
   const { pathname } = useLocation();
   // the landing page is the first thing a visitor sees, so no splash in front of it
-  const [splashDone, setSplashDone] = useState(pathname === '/');
+  const [splashDone, setSplashDone] = useState(pathname === '/' || pathname.startsWith('/docs'));
 
   // which pages people open, cookielessly — one report per navigation, for the admin
   // panel's traffic tab. Here rather than per screen so the page they came FROM travels
@@ -79,6 +82,7 @@ export function App() {
         {/* public: linked from the sign-in screen, so they must open without an account */}
         <Route path="/privacy" element={<LegalPage doc="privacy" />} />
         <Route path="/terms" element={<LegalPage doc="terms" />} />
+        <Route path="/docs/:page?" element={<Docs />} />
         {/* the front door: a visitor sees what blooby does before being asked to sign in */}
         <Route index element={user ? <Navigate to="/projects" replace /> : <Landing />} />
 
