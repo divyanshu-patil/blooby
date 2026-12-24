@@ -145,6 +145,8 @@ animatable property, a shape, a renderer or a platform. `docs/DECISIONS.md` is w
 - **`runtime.js` or `player.js` changed? `cpp/instance.cpp` or `cpp/player.cpp` changes in the same commit**: `test/engine.test.ts` wants the same numbers from both.
 - **`compile.ts` writes something new?** A field in the table of `packages/studio/src/puppet/binary.ts` (the format), `-u` on its test for `schema.gen.hpp`, then `cpp/doc.*`. Never use a field's number again.
 - A new prop, method or event is a type in `src/api.ts` and a case in `Player::apply`; no Swift, Kotlin or Objective-C. Then `apps/web/src/features/docs/pages/native.md`.
+- People get it from npm (`blooby-native`), with a new `version` and a publish by the owner: `docs/RELEASING.md`. The player goes out before anything writes files that need it.
+- No iPhone at hand? The simulator draws with CoreGraphics and never runs the Metal view; `test/window.mm` does, in a window on a Mac.
 - Its tests build the C++ (`c++`, zlib). The GPU ones run on a Mac only. The example apps install the packed package, not the workspace.
 
 ### MCP (AI apps driving the Studio)
@@ -170,6 +172,7 @@ Drawing and file exports are shared with the API in `packages/studio/src/engine/
 The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
 The films with music are `scripts/launch-film/make.sh`: `film.ts` (the launch) and `rig.ts` (Stilt: IK and states, on the docs as `stilt`; its Studio screens are `takes.mjs`) are the picture at any second, `stage.ts` what both are made with, `sound.py` plays each one's score.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
+**People get it from npm (`@divyanshu-patil/blooby`), not from `main`**: a new command, option or `--format` needs a new `version`, published by the owner, before the docs, the site and the skill that name it go live.
 Every word an agent reads is paid for at each of its steps: AGENT_MAP → Token use, before adding to the skill, a help text or an answer.
 
 ### The skill has a repo of its own

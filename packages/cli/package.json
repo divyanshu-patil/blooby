@@ -1,17 +1,38 @@
 {
   "name": "@divyanshu-patil/blooby",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Design, animate and export mascots from the command line or a coding agent. Runs locally, no account needed.",
-  "keywords": ["mascot", "animation", "lottie", "dotlottie", "mcp", "agent", "svg"],
+  "keywords": [
+    "mascot",
+    "animation",
+    "lottie",
+    "dotlottie",
+    "mcp",
+    "agent",
+    "svg"
+  ],
   "license": "MIT",
   "homepage": "https://blooby-editor.vercel.app",
-  "repository": { "type": "git", "url": "git+https://github.com/divyanshu-patil/blooby.git", "directory": "packages/cli" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/divyanshu-patil/blooby.git",
+    "directory": "packages/cli"
+  },
   "bugs": "https://github.com/divyanshu-patil/blooby/issues",
   "type": "module",
-  "bin": { "blooby": "dist/blooby.mjs" },
-  "files": ["dist", "skill"],
-  "publishConfig": { "access": "public" },
-  "engines": { "node": ">=22" },
+  "bin": {
+    "blooby": "dist/blooby.mjs"
+  },
+  "files": [
+    "dist",
+    "skill"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node build.mjs",
     "prepack": "node build.mjs",
