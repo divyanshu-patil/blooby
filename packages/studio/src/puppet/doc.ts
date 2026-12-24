@@ -1,5 +1,5 @@
 import { KITS, MOTIONS } from './kits';
-import { SHAPES, type Node, type Shape, type ShapeKind } from './shape';
+import { cubics, shapePath, SHAPES, type Node, type Shape, type ShapeKind } from './shape';
 
 /**
  * A puppet: a character made of layers, each with its own rule.
@@ -28,8 +28,16 @@ export interface Part {
   // the rules
   look?: [number, number, number?]; lag?: [number, number, number?]; swing?: [number, number, number?, number?];
   move?: Move[]; limit?: Limit[]; drive?: Drive[]; blink?: { prop: string; value: number; /** and the colour it is while shut */ fill?: string }; aim?: { part: string; amount: number };
-  /** this bone and the one it is on reach for that part, bent at the joint between them */
-  ik?: { part: string; side: 1 | -1 };
+  /** this bone and those before it reach for that part. A bone bends the way it was drawn, and `side` -1 the other way; two plain parts bend by `side` alone */
+  ik?: { part: string; side: 1 | -1; /** how many reach, itself included. 2 when not said */ bones?: number; /** 0 turns as it is keyed, 1 reaches */ mix?: number; /** px before its full length it starts to slow down */ soft?: number; stretch?: boolean };
+  /** a bone: how long it is. Draws nothing, turns about where it starts and points right at rot 0. On another bone it starts at the tip of that */
+  bone?: number;
+  /** the bones its outline bends with, every point by its own share of each. `blend` is how far that share runs over from one to the next */
+  skin?: { bones: string[]; blend?: number };
+  /** shares set by hand, by the number of the point: one for each bone of the skin */
+  weights?: Record<number, number[]>;
+  /** goes along with what another part does */
+  copy?: { part: string; prop: string; amount: number }[];
   tap?: string; grab?: number; twin?: string; show?: Test;
   /** not drawn: a point of the outline it is on, which goes where this goes. `on` holds it to another part instead */
   pin?: true; on?: string;
@@ -85,6 +93,7 @@ export const PROPS: Record<string, { label: string; rest: number; step: number; 
   blink: { label: 'Blink', rest: 1, step: 0.05, help: '0 stops its blink' },
   dash: { label: 'Dash offset', rest: 0, step: 1, help: 'px the dashes have travelled' }, trim: { label: 'Draw', rest: 1, step: 0.01, help: '0–1: how much of its line is drawn' },
   sticker: { label: 'Border', rest: 1, step: 0.05, help: '0–1: how much of its sticker border there is' },
+  ik: { label: 'IK', rest: 1, step: 0.05, help: '0–1, on the part with ik=: 1 reaches, 0 lets go and turns as rot is keyed. Both in one clip' },
   z: { label: 'Order', rest: 0, step: 1, help: 'added to its z, at once: below 0 it goes behind its parent, higher is in front of its siblings' },
   shape: { label: 'Shape', rest: 0, step: 0, help: 'the name of one of its other shapes, or rest. big:.4 is part of the way there' },
   fill: { label: 'Fill', rest: 0, step: 0, help: 'a colour or a gradient, or red:.4 for some of it' }, line: { label: 'Line colour', rest: 0, step: 0, help: 'the same for its line' },
@@ -101,13 +110,15 @@ export const RULES: Record<string, { label: string; usage: string; help: string;
   drive: { label: 'Drive', usage: 'input,prop,from,to…;…', help: 'an input moves it: from its lowest to its highest, through these values', first: 'look.x,rot,-4,4' },
   blink: { label: 'Blink', usage: 'shape  or  shape,colour  or  value  or  prop,value', help: 'what a blink does to it: shut turns it into its own shape /shut (shut,ink into that colour too), .06 squashes it, y,40 drops a lid', first: '.06' },
   aim: { label: 'Aim', usage: 'part[,amount]', help: 'turns to point at another part', first: '' },
-  ik: { label: 'IK', usage: 'part[,-1]', help: 'a forearm or a shin: it and the bone it is on reach for that part, bent at the joint between them. Its pivot is that joint, near one end; the other end reaches. -1 bends the other way', first: '' },
+  ik: { label: 'IK', usage: 'part[,-1][,bones:3][,stretch][,soft:12][,mix:.5]', help: 'on the last bone of a limb: its tip reaches for that part and the bones before it follow, two in all or as many as bones: says. They bend the way they are drawn; -1 the other way. stretch: longer when it is out of reach. soft: px it slows down over before it is straight. mix: how much of it, and the property ik to change that. Works on two plain parts too: the pivot of the second is the joint', first: '' },
+  copy: { label: 'Copy', usage: 'part,prop[,amount];…', help: 'does some of what another part does: copy=shin,rot,-.5 on a kneecap that sits on the shin turns it back half way. A wheel, a gear, the far arm of a scale', first: '' },
   show: { label: 'Show', usage: 'condition', help: 'only there while this is true: show=hat=cap, show=awake', first: 'awake' },
   tap: { label: 'Tap', usage: 'trigger', help: 'pressing it fires this trigger', first: 'poke' },
   grab: { label: 'Grab', usage: 'px', help: 'can be dragged this far, and springs back', first: '40' },
 };
 const PLACE: Record<string, string> = {
   at: 'x,y: where its middle goes, from its parent\'s middle', pivot: 'x,y from its own middle: the joint it turns, scales and swings about. Does not move it', rot: 'degrees', s: 'scale, or sx,sy', o: '0–1', z: 'below 0 goes behind its parent; otherwise order among its siblings',
+  skin: 'bone,bone…[,blend:1]: the outline bends with these bones, each point with the ones nearest to it. blend:0 is a clean cut at the joint, 2 a very soft one. Draw the bones inside it first', weights: '3:1/0;4:.5/.5: points of the outline, counted from 1, and how much each bone of the skin has of them, where the nearest is not the right one',
   lift: 'px it stands out from the card when the whole thing turns', fill: 'a colour, soft(colour) shaded as if round, linear(deg,a,b) or radial(a,b). radial(#0004,#0000) is a soft shadow', line: 'colour,width. none: no line, whatever outline it is under', outline: 'colour,width: inks every filled part on it, at any depth, thinner on the small ones. Not what is masked, nor what has a line of its own', dash: 'on,off', cap: 'butt or square; round otherwise', blend: 'multiply, screen, overlay…',
   mask: 'a part: only shows inside it (^ is its parent). What is attached to it is masked too', cut: 'a part: shows only outside it', sticker: 'width,colour[,edge]: a border round it and everything on it', twin: 'a name: the same again on the other side, with everything on it', on: 'for a pin: the part it stays put on, so the outline stretches from there', hidden: 'not drawn',
 };
@@ -178,12 +189,13 @@ function readNode(v: string): Node {
 }
 
 /** `ellipse 40x60 n=3 …` → the shape, and the keys that were not about it. */
-function readShape(w: string[]): { shape?: Shape; pin?: true; rest: [string, string][] } {
+function readShape(w: string[]): { shape?: Shape; pin?: true; bone?: number; rest: [string, string][] } {
   const [kind, ...more] = w, rest: [string, string][] = [];
   if (kind === 'pin') return { pin: true, rest: more.map((k) => pair(k)) };
   if (kind === 'group') return { rest: more.map((k) => pair(k)) };
+  if (kind === 'bone') { const long = num(more[0], 'a bone is written name bone length, and its length'); if (!(long > 0)) throw new Bad('a bone needs a length', 'arm bone 80 at=-40,0 rot=90'); return { bone: long, rest: more.slice(1).map((k) => pair(k)) }; }
   const info = SHAPES[kind as ShapeKind];
-  if (!info) throw new Bad(`there is no shape "${kind}"`, near(kind, [...Object.keys(SHAPES), 'group', 'pin']));
+  if (!info) throw new Bad(`there is no shape "${kind}"`, near(kind, [...Object.keys(SHAPES), 'group', 'bone', 'pin']));
   const s: Shape = { kind: kind as ShapeKind, w: info.w ?? 40, h: info.h ?? 40, ...structuredClone(info.init ?? {}) };
   if (kind === 'text') { const said = more.shift(); if (!said) throw new Bad('text needs its words', 'hi text "Hi!" 48 fill=ink'); s.words = said; }
   for (const word of more) {
@@ -230,7 +242,19 @@ export function setKey(p: Part, k: string, v: string | null): void {
     case 'drive': p.drive = each(v, ([input, prop, ...vals]) => { if (vals.length < 2) throw new Bad('drive needs input,prop,from,to'); return { input, prop: propName(prop), values: vals.map((x) => num(x, k)) }; }); break;
     case 'blink': { const b = v.split(','); p.blink = /^[a-z]/i.test(b[0]) && !PROPS[b[0]] && !isWeight(b[0]) ? { prop: `shape/${b[0]}`, value: 1, ...(b[1] ? { fill: b[1] } : {}) } : b.length > 1 ? { prop: propName(b[0]), value: num(b[1], k) } : { prop: 'sy', value: num(b[0], k) }; break; }
     case 'aim': { const [part, amount] = v.split(','); p.aim = { part, amount: amount ? num(amount, k) : 1 }; break; }
-    case 'ik': { const [part, side] = v.split(','); p.ik = { part, side: side && num(side, k) < 0 ? -1 : 1 }; break; }
+    case 'ik': {
+      const [part, ...more] = v.split(',');
+      p.ik = { part, side: 1 };
+      for (const x of more) {
+        const [word, n] = x.split(':'), at = () => num(n, `ik ${word}:`);
+        if (word === 'flip' || Number(word) < 0) p.ik.side = -1; else if (Number(word) > 0) p.ik.side = 1; else if (word === 'stretch') p.ik.stretch = true; else if (word === 'soft') p.ik.soft = Math.max(0, at()); else if (word === 'bones') p.ik.bones = Math.max(1, Math.round(at())); else if (word === 'mix') p.ik.mix = Math.min(1, Math.max(0, at()));
+        else throw new Bad(`ik has no "${word}"`, near(word, ['-1', 'bones:3', 'stretch', 'soft:12', 'mix:.5']));
+      }
+      break;
+    }
+    case 'skin': { const all = v.split(','), blend = all.find((x) => x.startsWith('blend:')), bones = all.filter((x) => x && x !== blend); if (!bones.length) throw new Bad('skin needs its bones', 'skin=upper,fore'); p.skin = { bones, ...(blend ? { blend: Math.min(4, Math.max(0, num(blend.slice(6), 'blend:'))) } : {}) }; break; }
+    case 'weights': p.weights = Object.fromEntries(v.split(';').filter(Boolean).map((x) => { const [n, w] = x.split(':'), list = (w ?? '').split('/').map((q) => num(q, 'weights=3:1/0')); if (!(+n >= 1)) throw new Bad('weights counts the points from 1', 'weights=3:1/0;4:.5/.5'); return [+n, list]; })); break;
+    case 'copy': p.copy = each(v, ([part, prop, amount]) => { if (!prop) throw new Bad('copy needs part,prop', 'copy=shin,rot,-.5'); return { part, prop: propName(prop), amount: amount ? num(amount, k) : 1 }; }); break;
     case 'show': p.show = readTest(v); break;
     case 'mask': case 'cut': case 'tap': case 'twin': case 'on': p[k] = v; break;
   }
@@ -369,8 +393,8 @@ export function parse(text: string): { puppet: Puppet; problems: Problem[] } {
         default: {
           const [id, variant] = w[0].split('/');
           if (!/^[A-Za-z_][\w-]*$/.test(id)) throw new Bad(`"${w[0]}" is not a name for a part`);
-          if (w.length < 2) throw new Bad(`"${id}" needs a shape`, `One of: ${Object.keys(SHAPES).join(', ')}, group.`);
-          const { shape, pin, rest } = readShape(w.slice(1));
+          if (w.length < 2) throw new Bad(`"${id}" needs a shape`, `One of: ${Object.keys(SHAPES).join(', ')}, group, bone.`);
+          const { shape, pin, bone, rest } = readShape(w.slice(1));
           if (variant) {
             const of = byId.get(id);
             if (!of) throw new Bad(`${w[0]} is another shape for "${id}", which is not above it`);
@@ -380,7 +404,7 @@ export function parse(text: string): { puppet: Puppet; problems: Problem[] } {
           }
           if (byId.has(id)) throw new Bad(`there is already a part called "${id}"`, `Line ${where.get(id)}.`);
           open = open.filter((o) => o.indent < indent);
-          const part: Part = { id, ...(open.length ? { parent: open.at(-1)!.id } : {}), ...(shape ? { shape } : {}), ...(pin ? { pin } : {}), at: [0, 0] };
+          const part: Part = { id, ...(open.length ? { parent: open.at(-1)!.id } : {}), ...(shape ? { shape } : {}), ...(pin ? { pin } : {}), ...(bone ? { bone } : {}), at: [0, 0] };
           for (const [k, v] of rest) {
             // `in=head`: attached there, wherever the line stands. How something goes onto a part a kit made
             if (k === 'in') { if (!byId.has(v)) throw new Bad(`in=${v}: there is no part "${v}" above it`, near(v, [...byId.keys()])); part.parent = v; } else setKey(part, k, v);
@@ -434,8 +458,16 @@ export function twinId(root: Part, id: string): string {
   return root.id.slice(0, -1) === root.twin!.slice(0, -1) && id.endsWith(a) ? id.slice(0, -1) + b : `${root.twin}-${id}`;
 }
 
+/** what reaches when this part has ik=, the first of them first: bones, or a part and the one it is on */
+export function reaching<T extends Part>(parts: T[], x: T): T[] {
+  const up = (y: T) => parts.find((q) => q.id === y.parent), out = [x], much = x.bone === undefined ? 2 : x.ik?.bones ?? 2;
+  while (out.length < much) { const y = up(out[0]); if (!y || (x.bone !== undefined && y.bone === undefined)) break; out.unshift(y); }
+  return out;
+}
 /** an arm told to reach for something that hangs from it */
-export const ownHand = (p: Puppet, x: Part) => { const hand = p.parts.find((y) => y.id === x.ik?.part); return !!hand && !!x.parent && (hand.id === x.parent || isUnder(p, hand, x.parent)); };
+export const ownHand = (p: Puppet, x: Part) => { const hand = p.parts.find((y) => y.id === x.ik?.part), [first] = reaching(p.parts, x); return !!hand && (hand.id === first.id || isUnder(p, hand, first.id)); };
+/** The points of an outline, as `weights` counts them: where one curve ends and the next begins. */
+export const pointsOf = (s: Shape): XY[] => cubics(shapePath(s)).flatMap((c) => { const all = Array.from({ length: (c.length - 3) / 6 + 1 }, (_, i): XY => [c[1 + i * 6], c[2 + i * 6]]); return c[0] ? all.slice(0, -1) : all; });
 
 /** What is written properly but means nothing: names that are not there. */
 function check(p: Puppet, where: Map<string, number>): Problem[] {
@@ -451,10 +483,24 @@ function check(p: Puppet, where: Map<string, number>): Problem[] {
     if (x.ik) {
       const up = p.parts.find((y) => y.id === x.parent);
       if (!all.includes(x.ik.part)) say(at(x.id), `${x.id}: ik=${x.ik.part} is not a part`, near(x.ik.part, all));
-      else if (!up || up.pin || x.pin) say(at(x.id), `${x.id}: ik needs two bones`, 'Put it two spaces deeper, under the upper arm or the thigh.');
-      else if (!x.pivot) say(at(x.id), `${x.id}: ik needs to know where the elbow or knee is`, `Give ${x.id} a pivot near the end where it meets ${up.id}: pivot=0,-${Math.round((x.shape?.h ?? 80) / 2 - 10)}`);
-      else if (ownHand(p, x)) say(at(x.id), `${x.id}: ${x.ik.part} hangs from this arm, so it cannot lead it`, `Put ${x.ik.part} beside ${up.id}, not under it.`);
+      else if (x.bone === undefined && (!up || up.pin || x.pin)) say(at(x.id), `${x.id}: ik needs two bones`, 'Put it two spaces deeper, under the upper arm or the thigh.');
+      else if (x.bone !== undefined && x.ik.bones && reaching(p.parts, x).length < x.ik.bones) say(at(x.id), `${x.id}: ik asks for ${x.ik.bones} bones and there are ${reaching(p.parts, x).length} in a row`, 'Each has to be on the one before it.');
+      else if (x.bone === undefined && !x.pivot) say(at(x.id), `${x.id}: ik needs to know where the elbow or knee is`, `Give ${x.id} a pivot near the end where it meets ${up!.id}: pivot=0,-${Math.round((x.shape?.h ?? 80) / 2 - 10)}`);
+      else if (ownHand(p, x)) say(at(x.id), `${x.id}: ${x.ik.part} hangs from this arm, so it cannot lead it`, `Put ${x.ik.part} beside ${reaching(p.parts, x)[0].id}, not under it.`);
     }
+    if (x.bone !== undefined && x.pivot) say(at(x.id), `${x.id}: a bone turns about where it starts, so it has no pivot`, 'Move it with at=.');
+    if (x.bone !== undefined && (x.fill || x.line)) say(at(x.id), `${x.id}: a bone draws nothing`, `Put its drawing on it, two spaces deeper, or bend one shape with it: skin=${x.id}`);
+    if (x.skin) {
+      const lost = x.skin.bones.find((b) => !all.includes(b)), plain = x.skin.bones.find((b) => !lost && p.parts.some((y) => y.id === b && y.bone === undefined)), own = x.skin.bones.find((b) => p.parts.some((y) => y.id === b && isUnder(p, y, x.id)));
+      if (lost) say(at(x.id), `${x.id}: skin=${lost} is not a part`, near(lost, all));
+      else if (plain) say(at(x.id), `${x.id}: skin=${plain} is not a bone`, `A bone is written ${plain} bone 80 at=x,y rot=90.`);
+      else if (own) say(at(x.id), `${x.id}: the bone ${own} hangs from it, so it cannot bend it`, `Put ${own} beside ${x.id}.`);
+      else if (!x.shape || x.shape.kind === 'hose') say(at(x.id), `${x.id}: skin goes on a part with an outline`);
+      else if (p.parts.some((y) => y.pin && y.parent === x.id)) say(at(x.id), `${x.id}: pins and a skin both bend its outline`, 'Keep one of them.');
+      else if (x.weights && x.variants) say(at(x.id), `${x.id}: weights are for a shape that stays that shape`, 'Take them out, and every point goes by the bone nearest to it.');
+      else if (x.weights) { const n = pointsOf(x.shape).length, far = Object.keys(x.weights).find((k) => +k > n); if (far) say(at(x.id), `${x.id}: there is no point ${far}`, `Its outline has ${n}.`); else if (Object.values(x.weights).some((w) => w.length !== x.skin!.bones.length)) say(at(x.id), `${x.id}: weights has a share for each bone of its skin`, `weights=1:${x.skin.bones.map((_, i) => (i ? 0 : 1)).join('/')}`); }
+    } else if (x.weights) say(at(x.id), `${x.id}: weights go with skin=`, 'skin=upper,fore weights=3:1/0');
+    for (const c of x.copy ?? []) { const y = p.parts.find((q) => q.id === c.part); if (!all.includes(c.part) || c.part === x.id) say(at(x.id), `${x.id}: copy=${c.part} is not another part`, near(c.part, all)); else if (y && isUnder(p, y, x.id)) say(at(x.id), `${x.id}: ${c.part} hangs from it, so it cannot copy that`); }
     if (x.shape?.kind === 'hose' && !all.includes(x.shape.target ?? '')) say(at(x.id), `${x.id}: a hose needs reach=part`, near(x.shape.target ?? '', all));
     if (x.show && !inputs.includes(x.show.input)) say(at(x.id), `${x.id}: there is no input "${x.show.input}"`, near(x.show.input, inputs));
     if (x.tap && !inputs.includes(x.tap)) say(at(x.id), `${x.id}: there is no input "${x.tap}"`, `Add a line: input ${x.tap} trigger`);
@@ -530,7 +576,10 @@ export function getKey(p: Part, k: string): string | null {
     case 'drive': return p.drive!.map((m) => list([m.input, m.prop, ...m.values])).join(';');
     case 'blink': return p.blink!.prop.startsWith('shape/') && p.blink!.value === 1 ? list([p.blink!.prop.slice(6), ...(p.blink!.fill ? [p.blink!.fill] : [])]) : p.blink!.prop === 'sy' ? n2(p.blink!.value) : list([p.blink!.prop, p.blink!.value]);
     case 'aim': return list([p.aim!.part, p.aim!.amount === 1 ? undefined : p.aim!.amount]);
-    case 'ik': return list([p.ik!.part, p.ik!.side < 0 ? -1 : undefined]);
+    case 'ik': { const q = p.ik!; return list([q.part, q.side < 0 ? -1 : undefined, q.bones && `bones:${q.bones}`, q.stretch ? 'stretch' : undefined, q.soft ? `soft:${n2(q.soft)}` : undefined, q.mix === undefined || q.mix === 1 ? undefined : `mix:${n2(q.mix)}`]); }
+    case 'skin': return list([...p.skin!.bones, p.skin!.blend === undefined || p.skin!.blend === 1 ? undefined : `blend:${n2(p.skin!.blend)}`]);
+    case 'weights': return Object.entries(p.weights!).map(([n, w]) => `${n}:${w.map(n2).join('/')}`).join(';') || null;
+    case 'copy': return p.copy!.map((c) => list([c.part, c.prop, c.amount === 1 ? undefined : c.amount])).join(';');
     case 'show': return writeTestText(p.show!);
     case 'hidden': return v ? 'true' : null;
     default: return Array.isArray(v) ? list(v as number[]) : typeof v === 'number' ? n2(v) : String(v);
@@ -539,7 +588,7 @@ export function getKey(p: Part, k: string): string | null {
 
 export function writePart(p: Part): string {
   const keys = Object.keys(PART_KEYS).flatMap((k) => { const v = getKey(p, k); return v === null || (k === 'at' && !p.at[0] && !p.at[1]) ? [] : [k === 'hidden' ? k : `${k}=${v}`]; });
-  return [p.id, p.shape ? writeShape(p.shape) : p.pin ? 'pin' : 'group', ...keys].join(' ');
+  return [p.id, p.shape ? writeShape(p.shape) : p.pin ? 'pin' : p.bone !== undefined ? `bone ${n2(p.bone)}` : 'group', ...keys].join(' ');
 }
 export const writeTestText = (t: Test) => (t.op === '=' && typeof t.value === 'boolean' ? `${t.value ? '' : '!'}${t.input}` : `${t.input}${t.op}${t.value}`);
 const writeKey = (k: Key) => `${typeof k.v === 'number' ? n2(k.v) : k.v}@${n2(k.t)}${k.ease ? `/${k.ease}` : ''}`;

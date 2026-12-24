@@ -9,7 +9,7 @@ import { go, start, tick, type Doc, type St } from './runtime';
 const corners = (b: number[]) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
 /** where a part is on the stage: [left, top, right, bottom] */
 export function boxOf(d: Doc, st: St, i: number): number[] | null {
-  const q = d.parts[i], m = st.m[i], b = q.box ?? (q.hose ? (() => { const x = pathBounds(st.d[i]); return x && [x.x0, x.y0, x.x1, x.y1]; })() : null);
+  const q = d.parts[i], m = st.m[i], b = st.box[i] ?? q.box ?? (q.hose ? (() => { const x = pathBounds(st.d[i]); return x && [x.x0, x.y0, x.x1, x.y1]; })() : null);
   if (!b) return null;
   const w = ((q.lw ?? 0) / 2), at = corners([b[0] - w, b[1] - w, b[2] + w, b[3] + w]).map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]), xs = at.map((p) => p[0]), ys = at.map((p) => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -21,8 +21,8 @@ export function groupBox(d: Doc, st: St, i: number): number[] | null {
   return all.length ? [Math.min(...all.map((b) => b[0])), Math.min(...all.map((b) => b[1])), Math.max(...all.map((b) => b[2])), Math.max(...all.map((b) => b[3]))] : null;
 }
 
-/** px between the far end of two reaching bones and what they reach for */
-const gapOf = (st: St, [to, tx, ty, low, , , bx, by]: number[]) => { const T = st.m[to], m = st.m[low]; return Math.hypot(m[0] * bx / 2 + m[2] * by / 2 + m[4] - T[0] * tx - T[2] * ty - T[4], m[1] * bx / 2 + m[3] * by / 2 + m[5] - T[1] * tx - T[3] * ty - T[5]); };
+/** px between the tip of reaching bones and what they reach for, unless they were let go of it */
+const gapOf = (d: Doc, st: St, [to, tx, ty]: number[], chain: number[][]) => { const [low, bx, by] = chain.at(-1)!, T = st.m[to], m = st.m[low], q = d.parts[low], pv = q.pv ?? [0, 0], x = pv[0] + bx, y = pv[1] + by; return (q.mix ?? 1) + st.P[low][13] < 0.99 ? 0 : Math.hypot(m[0] * x + m[2] * y + m[4] - T[0] * tx - T[2] * ty - T[4], m[1] * x + m[3] * y + m[5] - T[1] * tx - T[3] * ty - T[5]); };
 
 /** px a hose is pulled past its own length: a little is rubber, a lot is a stick */
 const stretchOf = (st: St, i: number, [to, tx, ty, length]: number[]) => { const T = st.m[to], m = st.m[i], x = T[0] * tx + T[2] * ty + T[4] - m[4], y = T[1] * tx + T[3] * ty + T[5] - m[5]; return Math.hypot(x, y) / Math.max(0.01, Math.hypot(m[0], m[1])) - length; };
@@ -79,7 +79,7 @@ export function review(p: Puppet): string[] {
   for (const state of names) {
     // to the end of what it plays: a long scene can go wrong late
     const plays = states.find(({ s }) => s.name === state)?.s.play ?? [], long = Math.min(12000, Math.max(1800, ...p.clips.filter((c) => plays.includes(c.name)).map((c) => c.ms))), times = Array.from({ length: Math.ceil(long / 60) + 1 }, (_, i) => i * 60);
-    const film = watch(d, { state }, times, (st) => ({ far: d.parts.map((q, i) => (q.hose ? stretchOf(st, i, q.hose) + q.hose[3] : 0)), m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q, i) => (q.ik ? gapOf(st, q.ik) : q.hose && stretchOf(st, i, q.hose) > q.hose[3] * 0.3 ? stretchOf(st, i, q.hose) : 0)) }));
+    const film = watch(d, { state }, times, (st) => ({ far: d.parts.map((q, i) => (q.hose ? stretchOf(st, i, q.hose) + q.hose[3] : 0)), m: st.m.map((m) => m.join()), box: d.parts.map((_, i) => (st.o[i] > 0.02 ? boxOf(d, st, i) : null)), gap: d.parts.map((q, i) => (q.ik ? gapOf(d, st, q.ik, q.chain!) : q.hose && stretchOf(st, i, q.hose) > q.hose[3] * 0.3 ? stretchOf(st, i, q.hose) : 0)) }));
     // an arm that is much longer than it needs while nothing happens looks endless once it stretches out
     if (state === names[0]) d.parts.forEach((q, i) => { if (q.hose && Math.abs(q.hose[4]) > 1) { const far = Math.max(...film.map((f) => f.far[i])); if (far < q.hose[3] * 0.76) slack.set(i, Math.round(far / 0.9)); } });
     film.forEach((f, k) => f.gap.forEach((g, i) => { if (g > 10 && g > (short.get(i)?.[0] ?? 0)) short.set(i, [Math.round(g), `${state ?? 'rest'} at ${times[k]}ms`]); }));

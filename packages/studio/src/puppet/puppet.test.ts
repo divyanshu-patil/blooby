@@ -400,7 +400,7 @@ it('watches a long scene to its end', () => {
 
     // part of the way to another shape, or another colour
     const part = at(`${base}pose p x.shape=big:.5 x.fill=#0f0:.5\nstate a pose=p`, 'a', 0, 'x');
-    check(part.P[13] === 0.5 && part.st.f[part.d.parts.findIndex((q) => q.id === 'x')] === 'rgb(128,128,0)', part.st.f);
+    check(part.P[14] === 0.5 && part.st.f[part.d.parts.findIndex((q) => q.id === 'x')] === 'rgb(128,128,0)', part.st.f);
     check(parse(`${base}pose p x.shape=huge:.5\nstate a pose=p`).problems.length === 1, 'a shape that is not there');
 
     // a gradient as a key: drawn over what it was, as much as it is that already

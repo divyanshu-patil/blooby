@@ -17,7 +17,11 @@ export interface DocPart {
   /** where its pins were put; for a pin, which of them it is and the way back from there; what holds it, and its place on that */
   pins?: number[][]; pin?: number[]; on?: number[];
   f?: number[]; l?: number[]; lw?: number; dash?: number[]; trim?: 1; cap?: string; blend?: string; mask?: number; cut?: number; st?: [number, string, string?]; /** which of its fills (0) or lines (1) are drawn over it, not mixed */ ov?: [number, 0 | 1][]; /** its z as drawn, and its place in the file */ z?: [number, number];
-  look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; /** its gaze comes after that of the eyes */ late?: 1; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; ik?: number[]; aim?: number[];
+  look?: number[]; lag?: number[]; swing?: number[]; move?: number[][]; /** its gaze comes after that of the eyes */ late?: 1; limit?: number[][]; drive?: [number, number, number[]][]; blink?: number[]; aim?: number[]; copy?: [number, number, number][];
+  /** how long it is, when it is a bone. On the first of a limb: what it reaches for (part, x, y), which way it bends, px it slows down over, 1 to stretch; and each bone of it: part, and from its joint to the next. On the last: how much of it */
+  bone?: number; ik?: number[]; chain?: number[][]; mix?: number;
+  /** the bones its outline bends with and the way back from where each was drawn; the share each has of every point, and how that changes for each px along the line; and for what is on such a part, their shares of it */
+  skin?: number[][]; sw?: number[][][]; sg?: number[][][]; held?: number[];
   tap?: string; grab?: number; show?: [number, number, number];
 }
 export interface Pointer { follow: boolean; touch: boolean; sensitivity: number; amount: number; smooth?: number; near: number }
@@ -26,6 +30,7 @@ export interface St {
   /** per part: its matrix on the stage, opacity, outline, fill, line, and dashes */
   m: number[][]; o: number[]; /** its opacity with that of everything it is on */ a: number[]; d: string[]; f: (string | null)[]; l: (string | null)[]; k: ([number[], number] | null)[];
   ptr: Pointer; /** the layers as they lie now */ tree: DocNode[]; order: number[];
+  /** how far each has turned from how it was drawn, and the box of an outline that bends */ R: number[]; box: (number[] | null)[];
   P: number[][]; /** per part, per pin on it: how far that has gone from where it was put */ B: number[][][]; cols: unknown[]; blink: number; seed: number;
 }
 export type InputValue = number | boolean | string | [number, number];
