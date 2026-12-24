@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
+import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, LiveCharacter, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
 import { Answers, Crowd, Scenes, useInView, type Place } from './Cast';
+import WORDMARK from './wordmark.bloobypuppet?raw';
 
 /**
  * The public front door. The characters on it are the Studio's own examples, alive (Cast.tsx); every
@@ -303,7 +304,7 @@ export function Landing() {
             <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden><path fill="currentColor" d="M8 0a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 0Z" /></svg>
           </a>
         </div>
-        <p className="lp-wordmark" aria-hidden>Blooby</p>
+        <Wordmark />
       </footer>
     </div>
   );
@@ -351,6 +352,13 @@ function StudioPages() {
       </div>
     </div>
   );
+}
+
+/** The name, printed in overlapping shapes. It is a character like the others (wordmark.bloobypuppet): it looks at the pointer, and hops when it is seen or clicked. */
+function Wordmark() {
+  const [ref, seen] = useInView<HTMLDivElement>(), [met, setMet] = useState(false);
+  if (seen && !met) setMet(true);
+  return <div ref={ref} className="lp-wordmark" aria-hidden>{met && <LiveCharacter text={WORDMARK} />}</div>;
 }
 
 /** Twelve live tiles that walk through the whole library, one swap at a time. */

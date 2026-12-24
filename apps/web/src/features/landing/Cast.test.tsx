@@ -11,7 +11,7 @@ vi.mock('@blooby/studio', async (load) => {
   const real = await load<typeof import('@blooby/studio')>();
   const LiveCharacter = (p: Parameters<typeof real.LiveCharacter>[0]) => <real.LiveCharacter {...p} onReady={(m: Mounted) => {
     const set = m.set; m.set = (name, value = true) => { said.push(`${m.doc.n} ${name}=${value}`); return set(name, value); };
-    p.onReady!(m);
+    p.onReady?.(m);
   }} />;
   return { ...real, LiveCharacter };
 });
@@ -109,6 +109,7 @@ it('each scene plays once by itself, one after another, and again when asked', (
 
 it('the ones at the bottom of the page cheer while you reach for the button', () => {
   render(<MemoryRouter><Landing /></MemoryRouter>);
+  expect(document.querySelector('.lp-wordmark svg')).toBeTruthy();
   const last = screen.getAllByRole('link', { name: 'Start for free' }).at(-1)!;
   heard(); fireEvent.mouseEnter(last); later(600);
   expect(heard()).toEqual(expect.arrayContaining(['Lotl poke=true', 'Hoot joy=true', 'Juno cheer=true']));

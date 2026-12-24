@@ -215,8 +215,9 @@
 .lp-foot-cols h4 { font: 500 14px/24px var(--sans); color: #6c6b6a; }
 .lp-foot-cols a { transition: color .2s var(--ease); }
 .lp-foot-cols a:hover { color: rgba(13, 13, 13, .5); }
-/* the name, as wide as the page */
-.lp-wordmark { margin: 0; padding-bottom: .16em; font: 600 min(30.8vw, 418px)/1 var(--sans); letter-spacing: -.055em; text-indent: -.075em; color: #0d0d0d; user-select: none; white-space: nowrap; }
+/* the name, as wide as the page. Its letters leave the box when they hop */
+.lp-wordmark { aspect-ratio: 1240 / 500; margin: 8px 0 32px; cursor: pointer; }
+.lp-wordmark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .lp-foot-bottom { border-top: 2px solid #ebebeb; padding: 28px 0 48px; display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 400 16px/24px var(--sans); flex-wrap: wrap; }
 .lp-maker { display: inline-flex; align-items: center; gap: 12px; padding: 6px 16px 6px 6px; border-radius: 9999px; background: #fff; border: 1px solid rgba(13, 13, 13, .08); transition: all .15s var(--ease); }
 .lp-maker:hover { background: rgba(13, 13, 13, .04); }
