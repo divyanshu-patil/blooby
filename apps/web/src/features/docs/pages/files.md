@@ -23,6 +23,7 @@ Commit both files. Git is their undo. When you change the character, export agai
 | `.bloobypuppet` | A character, as text. The Studio, the command line and agents all edit this |
 | `.blooby.json` | A Blooby Classic project: layers, a timeline, states |
 | `.js` / `.html` | What `export` makes. One file, no library needed |
+| `.blooby` | The character for phones, compressed: 3 to 10 KB. [React Native and NitroUI](/docs/native) play it |
 | `.lottie` / `.json` | dotLottie and Lottie, for their players |
 
 ## Inside a `.bloobypuppet`

@@ -79,7 +79,7 @@ const DOORS = [
   { title: 'In the browser', body: 'Draw and animate by hand in the Studio, from a ready character or an empty stage. Free, with an account.', run: [], to: '/docs/studio', link: 'Studio guide' },
 ];
 
-const FORMATS = ['JavaScript', 'Web page', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
+const FORMATS = ['JavaScript', 'Web page', '.blooby', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
 
 const STEP_MS = 5000;
 
@@ -277,7 +277,7 @@ export function Landing() {
             blooby is free and runs in your browser. <Link to="/login?mode=signup">Create an account</Link> and your projects save to the cloud as you work.
           </Faq>
           <Faq q="Will the animation work in my app?">
-            Yes. A character exports as one live JavaScript file for any web page, 50 to 80 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
+            Yes. A character exports as one live JavaScript file for any web page, 50 to 80 KB, and your code sets its inputs. For React Native and NitroUI it exports as a .blooby file of a few KB, drawn by the GPU on iOS and Android. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
           </Faq>
           <Faq q="Where do I get the command line?">
             From npm: <code>{INSTALL}</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>

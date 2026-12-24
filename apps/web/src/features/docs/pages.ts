@@ -7,6 +7,7 @@ export const DOCS: DocPage[] = [
   { id: 'agents', title: 'Coding agents', about: 'Claude Code, Codex, Cursor: the skill, what to ask for, what it costs', group: 'Get started' },
   { id: 'mcp', title: 'MCP', about: 'The local server and the cloud one, and how to connect each app', group: 'Get started' },
   { id: 'app', title: 'In your app', about: 'JavaScript, Lottie, video: inputs, triggers, states', group: 'Use it' },
+  { id: 'native', title: 'React Native and NitroUI', about: 'One component for iOS and Android: props, events, states, and coming from Lottie', group: 'Use it' },
   { id: 'studio', title: 'The Studio', about: 'The editor in the browser, page by page, and all its keys', group: 'Use it' },
   { id: 'files', title: 'Files', about: 'What goes where, and what is inside a .bloobypuppet', group: 'Use it' },
   { id: 'help', title: 'When something is wrong', about: 'Common problems, reporting one, and the limits', group: 'Use it' },
