@@ -1,6 +1,6 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-22T16:11:16.725Z",
+  "generatedAt": "2026-12-23T23:29:01.835Z",
   "summary": {
     "capabilities": 255,
     "byKind": {
@@ -10,7 +10,7 @@
       "session": 27,
       "server": 35
     },
-    "tested": 252,
+    "tested": 253,
     "excludedStoreActions": 22
   },
   "capabilities": [
@@ -233,7 +233,9 @@
       "scope": "project:read",
       "mutates": false,
       "reversible": false,
-      "tests": [],
+      "tests": [
+        "apps/api/src/services/mcp/mcp.e2e.test.ts"
+      ],
       "docs": "tools.md#report_issue"
     },
     {
@@ -3351,6 +3353,7 @@
       "reversible": true,
       "tests": [
         "packages/studio/src/core/store.test.ts",
+        "packages/studio/src/puppet/edit.test.ts",
         "packages/studio/src/puppet/puppet.test.ts"
       ],
       "docs": "tools.md#editor_add_node"

@@ -77,7 +77,7 @@ const mark=()=>{for(const b of $('states').children)b.setAttribute('aria-pressed
 function controls(){
  $('states').replaceChildren(...states().map((s)=>el('button',{textContent:s,onclick(){state=s;mark();mode==='live'?m.go(s):film()}})));mark();
  const send=(n,v)=>{kept[n]=v;if(mode==='live')m.set(n,v);else film()};
- $('inputs').replaceChildren(...d.in.filter((i)=>i.n!=='blink').map((i)=>{const row=el('div',{className:'row'},el('label',{textContent:i.n}));
+ $('inputs').replaceChildren(...d.in.filter((i)=>i.n!=='blink').sort((a,b)=>/^(look|turn|hover|press)/.test(a.n)-/^(look|turn|hover|press)/.test(b.n)).map((i)=>{const row=el('div',{className:'row'},el('label',{textContent:i.n}));
   if(i.t==='t')row.append(el('button',{textContent:'Fire',onclick(){mode==='live'?m.set(i.n):0}}));
   else if(i.t==='c')row.append(...i.o.map((o,k)=>el('button',{textContent:o,onclick(){send(i.n,o)}})));
   else if(i.t==='b'){const c=el('input',{type:'checkbox',checked:!!(kept[i.n]??i.v)});c.onchange=()=>send(i.n,c.checked);row.append(c)}

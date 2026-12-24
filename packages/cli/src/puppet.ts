@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { basename, extname, join, resolve } from 'node:path';
 import {
   activeTimeline, CapabilityError, cast, CHARACTERS, compOf, groupBox, markup, parsePuppet, printPuppet, puppetFromSvg, puppetValues, readCues, reviewPuppet, sheetSvg, showing,
-  type Project, puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
+  type Project, puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toScript, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
 } from '@blooby/studio/engine';
 import { appOf } from './describe';
 import { PUPPET_FORMATS } from './names';
@@ -30,7 +30,7 @@ export async function openPuppet(path: string): Promise<OpenPuppet> {
   return { path, text, puppet, problems };
 }
 export const problemLines = (p: Problem[]) => p.map((x) => `${x.line ? `line ${x.line}: ` : ''}${x.message}${x.hint ? ` — ${x.hint}` : ''}`);
-const sound = (o: OpenPuppet) => { if (o.problems.length) throw fail('PUPPET_PROBLEMS', `${basename(o.path)} has ${o.problems.length} problem(s):\n${problemLines(o.problems).join('\n')}`, { field: 'file', suggestion: 'blooby help puppet has the whole format on one page.' }); return o; };
+const sound = (o: OpenPuppet) => { if (o.problems.length) throw fail('PUPPET_PROBLEMS', `${basename(o.path)} has ${o.problems.length} problem(s):\n${problemLines(o.problems).join('\n')}`, { field: 'file', suggestion: 'blooby help puppet <word> explains a key, a shape or a kit.' }); return o; };
 
 const library = () => join(homeDir(), 'library');
 export async function characters() {
@@ -54,6 +54,9 @@ export async function newPuppet(path: string, from: string | undefined, force?: 
     if (!found) throw fail('NOT_FOUND', `There is no character "${from}".`, { field: 'from', suggestion: `One of: ${(await characters()).map((c) => c.id).join(', ')}, or an .svg file.` });
     text = found;
   }
+  // it is called what its file is: the component it becomes takes its name from here
+  const now = /^puppet\s+("[^"]*"|\S+)/m.exec(text)?.[1].replaceAll('"', '') ?? '';
+  if (from && !/\.svg$/i.test(from) && now.toLowerCase() !== name.toLowerCase()) text = text.replace(/^(puppet\s+)("[^"]*"|\S+)/m, (_, p: string) => p + JSON.stringify(name[0].toUpperCase() + name.slice(1)).replace(/^"([\w-]+)"$/, '$1'));
   await writeWhole(path, text);
   return { path, warnings };
 }
@@ -175,12 +178,22 @@ export const valuesAt = (p: Puppet, a: LookOptions, specs: string[], ids: string
   const shot = shotOf(p, a), d = cast(p, shot), s = puppetSource(p, a), times = moments(specs, s.fps, s.ms, 400);
   return watched(() => watch(d, shot, times, (st, at) => `${Math.round(at)}ms\n${puppetValues(d, st, ids).replace(/^/gm, '  ')}`)).join('\n');
 };
+/** what critique would say, short, so one look answers both */
+export const notesFor = (o: OpenPuppet) => { if (o.problems.length) return ''; const n = reviewPuppet(o.puppet); return n.length ? `critique: ${n.length} thing(s) to look at\n${n.slice(0, 6).map((x) => `- ${x}`).join('\n')}${n.length > 6 ? `\n- and ${n.length - 6} more: blooby critique` : ''}` : 'critique: nothing to fix'; };
 export const notesOn = (o: OpenPuppet) => [...problemLines(o.problems), ...(o.problems.length ? [] : reviewPuppet(o.puppet))];
 
 // ---------------------------------------------------------------------------
 // files
 
-const TEXT: Record<string, (p: Puppet) => PuppetFile> = { web: toWeb, html: toPage, react: toReact, 'react-native': toReactNative };
+/** what an app says to it, so nobody has to open the generated file to find out */
+const apiOf = (p: Puppet) => ({
+  inputs: Object.fromEntries(p.inputs.filter((i) => i.type !== 'trigger').map((i) => [i.name, i.type === 'choice' ? i.options.join(' | ') : i.type === 'number' ? `${i.min}..${i.max}` : i.type])),
+  triggers: p.inputs.filter((i) => i.type === 'trigger').map((i) => i.name),
+  states: p.layers.flatMap((l) => l.states.map((s) => s.name)),
+  canvas: p.size.join('x'),
+});
+
+const TEXT: Record<string, (p: Puppet) => PuppetFile> = { web: toWeb, script: toScript, html: toPage, react: toReact, 'react-native': toReactNative };
 
 export async function exportPuppet(path: string, format: string, out: string | undefined, a: Record<string, unknown> & LookOptions, strict?: boolean): Promise<Made & { format: string }> {
   const o = sound(await openPuppet(path)), p = o.puppet, name = basename(path, '.bloobypuppet');
@@ -192,7 +205,7 @@ export async function exportPuppet(path: string, format: string, out: string | u
     await writeWhole(to, data);
     return { files: [to], warnings, info, format };
   };
-  if (TEXT[format]) { const f = TEXT[format](p); return save(f.filename, f.text, f.warnings, { bytes: Buffer.byteLength(f.text) }); }
+  if (TEXT[format]) { const f = TEXT[format](p); return save(f.filename, f.text, f.warnings, { bytes: Buffer.byteLength(f.text), ...apiOf(p) }); }
   const shot = shotOf(p, a);
   if (format === 'png' || format === 'svg') {
     const at = (a.atMs as number | undefined) ?? 0, d = cast(p, shot), svg = watch(d, shot, [at], (st) => markup(d, st, { bg: (a.background as string | undefined) ?? p.bg ?? null }))[0];

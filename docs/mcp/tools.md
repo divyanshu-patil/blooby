@@ -1059,7 +1059,7 @@ Arguments: `kind`? — one of `default`, `cute`, `blob`, `octopus`, `flower`, `s
 
 **Write or change a character** · `project:write` · changes the project, undoable · source: session
 
-Makes the project a rule-based character, or changes the one it has: layers with rules (gaze, lag, swing, limits, blinking, pins that stretch an outline), clips, poses and a state machine, all in one text. from: start with a ready one (bram, juno, otis, pip, lotl). text: the whole text. edits: replace pieces of it, each find appearing exactly once — the cheap way to change something; new lines go in with the line they follow. Returns what does not read, or moves badly. The format is guide_get { topic: "character" }.
+Makes the project a rule-based character, or changes the one it has: layers with rules (gaze, lag, swing, limits, blinking, pins that stretch an outline), clips, poses and a state machine, all in one text. from: start with a ready one (buddy, bram, juno, mika, dex, suki, otis, pip, lotl, volt, hoot, streak). text: the whole text. edits: replace pieces of it, each find appearing exactly once — the cheap way to change something; new lines go in with the line they follow. Returns what does not read, or moves badly. The format is guide_get { topic: "character" }.
 
 Arguments: `from`? (string) · `text`? (string) · `edits`? (array)
 

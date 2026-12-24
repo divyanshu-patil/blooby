@@ -40,6 +40,7 @@ export function describeProject(p: Project): { summary: string; text: string } {
 // ---------------------------------------------------------------------------
 // into the app
 
+const camel = (s: string) => s.replace(/\.script$/, '').replace(/[-_ ]+(\w)/g, (_, c: string) => c.toUpperCase());
 /** The nearest package.json above a file, if there is one. */
 export function appOf(file: string): { dir: string; deps: Record<string, string> } | null {
   for (let dir = dirname(file); ; dir = dirname(dir)) {
@@ -53,8 +54,11 @@ export function appOf(file: string): { dir: string; deps: Record<string, string>
 
 /** What is left to do in the app after an export: the packages it lacks, and the lines that show it. */
 /** An export is the last thing an agent does here, so it is where it is reminded. */
-const REMIND = 'before you say it is done: anything that failed, was missing or needed a way round? One report each: blooby report "<the problem>" --goal "…" --description "…"';
+const REMIND = 'did anything fail, or need a way round? blooby report "<the problem>" --goal "…" --description "…"';
 export const nextSteps = (format: string, file: string, info: Record<string, unknown> = {}) => [...steps(format, file, info), ...(process.env.BLOOBY_NO_REPORTS ? [] : [REMIND])];
+
+/** what an app sets, fires and hears: said here, so the generated file need not be opened */
+const apiLine = (i: Record<string, unknown>) => { const inputs = Object.entries((i.inputs ?? {}) as Record<string, string>).map(([k, v]) => `${k} (${v})`), fire = (i.triggers ?? []) as string[], states = (i.states ?? []) as string[]; return `inputs: ${inputs.join(', ') || 'none'} · triggers: ${fire.join(', ') || 'none'} · states: ${states.join(', ') || 'none'} · its box is ${i.canvas}`; };
 
 function steps(format: string, file: string, info: Record<string, unknown> = {}): string[] {
   const app = appOf(file), native = !!app?.deps['react-native'], react = native || !!app?.deps.react;
@@ -66,9 +70,10 @@ function steps(format: string, file: string, info: Record<string, unknown> = {})
   const name = src.split('/').at(-1)!.replace(/\.\w+$/, '');
   const own = /export const (\w+) = forwardRef/.exec(existsSync(file) && /^puppet:react/.test(format) ? readFileSync(file, 'utf8') : '')?.[1] ?? name;
   switch (format) {
-    case 'puppet:react-native': return [...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger. It holds still for people who prefer less motion. Off screen, pass playing={false}. The file is generated and long: no need to read it`];
-    case 'puppet:react': return [`import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} /> — its props are its inputs, ref.fire('<trigger>') fires one, pointer={false} takes no notice of the mouse or finger. It holds still for people who prefer less motion, and rests off screen. The file is generated and long: no need to read it`];
-    case 'puppet:web': return [`import mascot from '${src}'; const m = mascot(element); m.set('<input>', value); m.pointer(false)   (the top of the file lists them)`];
+    case 'puppet:react-native': return [apiLine(info), ...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the finger; off screen pass playing={false}. Do not read the file, it is long and generated`];
+    case 'puppet:react': return [apiLine(info), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the mouse; reduced motion and resting off screen are handled. Do not read the file, it is long and generated`];
+    case 'puppet:web': return [apiLine(info), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
+    case 'puppet:script': return [apiLine(info), `<script src="${src}"></script> then const m = ${camel(name)}(element); the same calls as --format web. It works from a page opened from disk`];
     case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native
       ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]

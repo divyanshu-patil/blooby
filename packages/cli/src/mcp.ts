@@ -143,7 +143,7 @@ export async function callTool(l: Local, name: string, raw: Args): Promise<CallT
   }
 }
 
-const MORE = new Set(['search_presets', 'get_preset', ...Object.keys(HANDLERS)]);
+const MORE = new Set(['search_presets', 'get_preset', 'add_preset_to_timeline', ...Object.keys(HANDLERS)]);
 
 export async function createServer(root: string, file?: string): Promise<{ server: Server; local: Local }> {
   registerCapabilities([...LOCAL, RENDER_FRAME, RENDER_SEQUENCE].map((c) => ({ ...c, kind: 'server', since: '1.0.0', reversible: false, requires: [] })));

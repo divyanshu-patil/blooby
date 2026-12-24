@@ -1,9 +1,9 @@
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { run } from './commands';
 import { createServer } from './mcp';
 import { moments } from './puppet';
@@ -23,6 +23,7 @@ vi.mock('./account', () => ({
 }));
 
 beforeAll(async () => { dir = await mkdtemp(join(tmpdir(), 'blooby-puppet-')); vi.stubEnv('BLOOBY_HOME', at('home')); });
+afterAll(() => rm(dir, { recursive: true, force: true }));
 
 it('reads the moments it is asked for', () => {
   expect(moments(['12', '420ms', '1.2s'], 60, 2000)).toEqual([200, 420, 1200]);
@@ -41,14 +42,25 @@ it('starts, looks at, measures, reviews, keeps and exports a character', async (
   for (const more of [['--part', 'face'], ['--onion', '--state', 'happy'], ['--clip', 'hop']]) expect((await go('look', at('own'), '0..600ms/200ms', ...more, '-o', at('l.png'))).ok, more.join(' ')).toBe(true);
   expect((await run(['look', at('own'), '0', '240ms', '--clip', 'hop', '--values', 'body,face'])).stdout).toMatch(/240ms\n {2}body: .*y -4/);
   expect((await go('look', at('own'), '0', '--state', 'nope')).error.code).toBe('INVALID_VALUE');
+  // one look answers both: the picture, and what is wrong with it
+  expect((await run(['look', at('own'), '0', '-o', at('l.png')])).stdout).toContain('critique: ');
+  // against itself it is the same, against another it is not
+  const pic = (await go('export', at('own'), '--format', 'png', '-o', at('own.png'))).files[0], same = await go('look', at('own'), '0', '--against', pic, '-o', at('a.png')), other = await go('look', at('pip.bloobypuppet'), '0', '--against', pic, '-o', at('a.png'));
+  expect(Math.min(same.result.scores[0].outline, same.result.scores[0].colour)).toBeGreaterThan(98);
+  expect(other.result.scores[0].outline).toBeLessThan(92);
+  expect((await go('look', at('own'), '0', '--against', at('none.png'))).error.code).toBe('INVALID_VALUE');
   expect((await go('critique', at('own'))).ok).toBe(true);
   await writeFile(at('bad.bloobypuppet'), 'puppet Bad 100\nhead rekt 40\n');
   expect(JSON.stringify(await go('critique', at('bad.bloobypuppet')))).toContain('line 2');
   expect((await go('export', at('bad.bloobypuppet'), '--format', 'lottie')).error.code).toBe('PUPPET_PROBLEMS');
-  for (const format of ['web', 'html', 'react', 'react-native', 'lottie', 'dotlottie', 'png', 'svg']) expect((await go('export', at('own'), '--format', format, '-o', at(`out/${format}/`))).files, format).toHaveLength(1);
+  for (const format of ['web', 'script', 'html', 'react', 'react-native', 'lottie', 'dotlottie', 'png', 'svg']) expect((await go('export', at('own'), '--format', format, '-o', at(`out/${format}/`))).files, format).toHaveLength(1);
+  // an app's side of it is printed, so nobody opens the generated file for it
+  expect((await run(['export', at('own'), '--format', 'react', '-o', at('out/')])).stdout).toMatch(/triggers: poke · states: idle, happy/);
+  expect((await run(['help', 'puppet', 'wave'])).stdout).toContain('clip wave');
+  expect((await run(['help', 'look'])).stdout).toContain('--against');
   expect((await go('keep', at('own.bloobypuppet'), 'mine')).ok).toBe(true);
   expect((await go('new', at('two.bloobypuppet'), '--from', 'mine')).ok).toBe(true);
-  expect(await readFile(at('two.bloobypuppet'), 'utf8')).toBe(await readFile(at('own.bloobypuppet'), 'utf8'));
+  expect(await readFile(at('two.bloobypuppet'), 'utf8')).toBe((await readFile(at('own.bloobypuppet'), 'utf8')).replace('puppet own', 'puppet Two'));   // the same, under its own name
 });
 
 it('goes to the account and comes back as the same text', async () => {
