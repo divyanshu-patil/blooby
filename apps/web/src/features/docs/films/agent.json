@@ -1,0 +1,33 @@
+{
+ "seconds": 32,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Once per project: `init` puts Blooby’s guide where coding agents look for it."
+  },
+  {
+   "t": 3,
+   "text": "Ask in plain words: who it is, where it goes, what it does when. Then [[↵ Enter]]. In an open Claude Code session you type only the sentence."
+  },
+  {
+   "t": 8.9,
+   "text": "It works for some minutes: it reads the guide, writes the drawing as text, looks at pictures of it, and exports. That wait is cut out here."
+  },
+  {
+   "t": 12.9,
+   "text": "He is on the page. Move the pointer, and he watches it. Click him, and he hops."
+  },
+  {
+   "t": 17.5,
+   "text": "What it left in `src/`: the drawing as text, and the component made from it. Commit both."
+  },
+  {
+   "t": 20.2,
+   "text": "Say what you want changed, as you would to a person. `-c` goes on with the same conversation."
+  },
+  {
+   "t": 27.2,
+   "text": "It changed a few lines of the drawing and exported it again."
+  }
+ ]
+}
