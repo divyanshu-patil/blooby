@@ -238,11 +238,12 @@ export function Timeline({ onOpenEffects }: { onOpenEffects?: () => void } = {})
   // an orphaned focus set would just dim every remaining track with nothing emphasized,
   // so drop whatever no longer applies instead of leaving a confusing all-dim view.
   useEffect(() => {
+    if (!focus.size) return; // a drag changes `visible` on every move: nothing to set then
     setFocus((f) => {
-      if (!f.size) return f;
       const next = new Set([...f].filter((id) => visible.some((t) => t.id === id)));
       return next.size === f.size ? f : next;
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only what is visible can orphan a focus
   }, [visible]);
 
   const thumbs = useMemo(
