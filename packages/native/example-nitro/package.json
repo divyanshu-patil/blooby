@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@divyanshu-patil/blooby-native": "file:../blooby-native.tgz",
+    "blooby-native": "file:../blooby-native.tgz",
     "nitro-ui-renderer": "0.7.0",
     "nitro-ui-cli": "0.7.0",
     "react": "19.3.0"

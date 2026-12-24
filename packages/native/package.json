@@ -1,5 +1,5 @@
 {
-  "name": "@divyanshu-patil/blooby-native",
+  "name": "blooby-native",
   "version": "0.1.0",
   "private": true,
   "description": "Blooby characters in React Native and NitroUI: state machine, taps, gaze and all, drawn by the GPU.",
@@ -49,6 +49,11 @@
     "lib",
     "cpp",
     "ios",
+    "android/src",
+    "android/build.gradle",
+    "android/consumer-rules.pro",
+    "android/nitro-ui.gradle",
+    "android/nitro-ui.cmake",
     "docs",
     "nitrogen/generated",
     "nitro.json",
@@ -56,9 +61,6 @@
     "Package.swift",
     "*.podspec"
   ],
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
     "build": "bob build",
     "prepack": "nitrogen && bob build",

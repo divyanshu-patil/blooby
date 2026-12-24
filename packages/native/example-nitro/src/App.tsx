@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { List as Rows, ListDataSource, ScrollView, ScrollViewContent, TapGestureRecognizer, Text, View, type ListRenderers } from 'nitro-ui-renderer';
-import { Blooby, type BloobyInfo, type BloobyRef, type InputValue } from '@divyanshu-patil/blooby-native';
+import { Blooby, type BloobyInfo, type BloobyProps, type BloobyRef, type InputValue } from 'blooby-native';
 import { CHARACTERS, NAMES } from './characters';
 
 function Chip({ on = false, press, children }: { on?: boolean; press: () => void; children: string }) {
@@ -28,14 +28,18 @@ function One() {
   const [inputs, setInputs] = useState<Record<string, InputValue>>({});
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(true);
+  const [how, setHow] = useState<Pick<BloobyProps, 'loop' | 'mode' | 'segment' | 'mix'>>({});
+  const [where, setWhere] = useState<number>();
   const [heard, setHeard] = useState<string[]>([]);
   const hear = (x: string) => setHeard((l) => [x, ...l].slice(0, 4));
   return (
     <ScrollView><ScrollViewContent layout={{ paddingBottom: 48 }}>
       <Blooby
-        ref={it} layout={{ width: 300, height: 300, alignSelf: 'center' }} source={CHARACTERS[name]!} inputs={inputs} speed={speed} playing={playing}
+        ref={it} layout={{ width: 300, height: 300, alignSelf: 'center' }} source={CHARACTERS[name]!} inputs={inputs} speed={speed} playing={playing} {...how}
         onLoad={(i) => { setInfo(i); setState(i.states[0]?.name ?? ''); hear(`load ${i.name}`); }} onError={(e) => hear(`error ${e.code}: ${e.message}`)}
         onState={(n, l) => { if (l === 'main') setState(n); hear(`state ${n}`); }} onEvent={(e) => hear(`event ${e}`)} onTap={(p) => hear(`tap ${p}`)} onComplete={(n) => hear(`complete ${n}`)}
+        onLoop={(n, k) => hear(`loop ${n} ${k}`)} onInterrupt={(n) => hear(`interrupt ${n}`)} onPlay={() => hear('play')} onPause={() => hear('pause')} onStop={() => hear('stop')}
+        onProgress={where === undefined ? undefined : (at) => setWhere(at.progress)}
       />
       <Text color="#6b5b4e" fontSize={12} layout={{ height: 68, marginHorizontal: 16, marginVertical: 12 }}>{heard.join('\n')}</Text>
       <Row title="Character">{NAMES.map((n) => <Chip key={n} on={n === name} press={() => { setInputs({}); setName(n); }}>{n}</Chip>)}</Row>
@@ -50,6 +54,17 @@ function One() {
         {[0.25, 1, 2].map((n) => <Chip key={n} on={speed === n} press={() => setSpeed(n)}>{`${n}×`}</Chip>)}
         {[0, 0.5, 1].map((n) => <Chip key={`at${n}`} press={() => it.current?.progress(n, state)}>{`at ${n * 100}%`}</Chip>)}
         <Chip press={() => it.current?.stop()}>stop</Chip><Chip press={() => it.current?.play()}>play</Chip>
+      </Row>
+      <Row title="Rounds">
+        {([undefined, true, false, 3] as const).map((loop) => <Chip key={String(loop)} on={how.loop === loop} press={() => setHow((h) => ({ ...h, loop }))}>{loop === undefined ? 'as made' : loop === true ? 'on and on' : loop ? `${loop} times` : 'once'}</Chip>)}
+      </Row>
+      <Row title="Way">
+        {(['forward', 'reverse', 'bounce', 'reverse-bounce'] as const).map((mode) => <Chip key={mode} on={(how.mode ?? 'forward') === mode} press={() => setHow((h) => ({ ...h, mode }))}>{mode}</Chip>)}
+      </Row>
+      <Row title="Part, mix and where it is">
+        {([undefined, [0, 400], [400, 900]] as const).map((segment) => <Chip key={String(segment)} on={how.segment === segment} press={() => setHow((h) => ({ ...h, segment }))}>{segment ? `${segment[0]}–${segment[1]} ms` : 'all of it'}</Chip>)}
+        {([undefined, 0, 1500] as const).map((mix) => <Chip key={`mix${mix}`} on={how.mix === mix} press={() => setHow((h) => ({ ...h, mix }))}>{mix === undefined ? 'mix as made' : `mix ${mix}`}</Chip>)}
+        <Chip on={where !== undefined} press={() => setWhere((w) => (w === undefined ? 0 : undefined))}>{where === undefined ? 'follow' : `${Math.round(where * 100)}%`}</Chip>
       </Row>
     </ScrollViewContent></ScrollView>
   );
