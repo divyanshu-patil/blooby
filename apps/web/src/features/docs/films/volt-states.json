@@ -1,0 +1,41 @@
+{
+ "seconds": 69,
+ "steps": [
+  {
+   "t": 0,
+   "text": "He can walk, toss and cheer, but nobody has said when. Open him, press [[⌘ 4]] and click **Make the first one**. Call it `walking`."
+  },
+  {
+   "t": 6.8,
+   "text": "A second one with **State**: `cheering`. It looks like `joy`, and does `cheer` and `burst` at the same time."
+  },
+  {
+   "t": 14.9,
+   "text": "**Tells the app** sends your app a word when he gets here, to play a sound or to give the prize: `celebrate`."
+  },
+  {
+   "t": 20.9,
+   "text": "The third, `tossing`, does `toss` with the pose `watch`. Under **Then** it **Goes to** `cheering` by itself, once the clip is over."
+  },
+  {
+   "t": 26.9,
+   "text": "Drag from the dot of `walking` to `tossing`. The line holds a condition: `progress`, `>=`, `100`."
+  },
+  {
+   "t": 36.2,
+   "text": "And a way back, from `cheering` to `walking`: `progress` `<` `100`."
+  },
+  {
+   "t": 45.7,
+   "text": "Now be the app. Pull `progress` up to 100. The battery fills, he throws it, catches it and cheers."
+  },
+  {
+   "t": 55.6,
+   "text": "Back to 0, and he walks again. Nobody told him to: the states did."
+  },
+  {
+   "t": 59.8,
+   "text": "[[⌘ 5]]. **JavaScript** is all of this in one file, and one line runs it: `m.set(\"progress\", 100)`. **dotLottie** has the same states for a Lottie player."
+  }
+ ]
+}

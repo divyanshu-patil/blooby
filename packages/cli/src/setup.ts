@@ -19,12 +19,6 @@ const HOMES = ['.agents/skills/blooby', '.claude/skills/blooby'];
 
 const POINTER = '## Mascots and animation\n\nThis repo uses Blooby for mascots, animated characters and Lottie files. Read `.agents/skills/blooby/SKILL.md` before making or changing one, and before hand-coding a face or eyes. `npx @divyanshu-patil/blooby --help` lists the commands.\n';
 
-export const MCP_LINES = [
-  'Claude Code:  claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp',
-  'Codex:        codex mcp add blooby -- npx -y @divyanshu-patil/blooby mcp',
-  'Cursor:       .cursor/mcp.json  { "mcpServers": { "blooby": { "command": "npx", "args": ["-y", "@divyanshu-patil/blooby", "mcp"] } } }',
-];
-
 async function filesUnder(dir: string): Promise<string[]> {
   return (await readdir(dir, { withFileTypes: true, recursive: true })).filter((e) => e.isFile()).map((e) => relative(dir, join(e.parentPath, e.name)));
 }

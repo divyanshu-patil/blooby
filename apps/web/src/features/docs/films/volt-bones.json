@@ -1,0 +1,37 @@
+{
+ "seconds": 46,
+ "steps": [
+  {
+   "t": 0,
+   "text": "**Volt** is drawn, but the front leg is only three plates lying next to each other: lift the thigh and the shin stays behind. Open it and press [[⌘ 2]] for **Rig**."
+  },
+  {
+   "t": 6,
+   "text": "Pinch, or [[⌘]] and the wheel, to get close to the leg."
+  },
+  {
+   "t": 10.3,
+   "text": "With the torso selected press [[B]], so the leg will hang from it. Click the hip, the knee and the ankle."
+  },
+  {
+   "t": 16.3,
+   "text": "[[Esc]], [[V]], and a name for each: `thighF` and `shinF`."
+  },
+  {
+   "t": 20.2,
+   "text": "Armour does not bend, so it is not bound to the bones: it hangs from them. In **Layers** drag `thighFPlate` onto `thighF`. It stays exactly where it was."
+  },
+  {
+   "t": 26.2,
+   "text": "The same for the shin and the knee, both onto `shinF`: a knee cap goes where the shin goes."
+  },
+  {
+   "t": 31.5,
+   "text": "Pull the knee. The whole leg goes with it, plates and all."
+  },
+  {
+   "t": 39.1,
+   "text": "The left arm has its bones already. Press [[0]] to see all of him, select `armL` and click **Mirror**: the other arm, bones and plates, that follows this one."
+  }
+ ]
+}

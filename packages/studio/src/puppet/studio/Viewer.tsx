@@ -4,7 +4,7 @@ import { pathBounds } from '../../core/path';
 import { useEditor } from '../../core/store';
 import { Icon } from '../../ui/bits';
 import type { Part, Puppet } from '../doc';
-import { addNode, addPart, baseOf, nearestOn, partOf, resized, under } from '../edit';
+import { addNode, addPart, baseOf, nearestOn, partOf, resized, shiftWeights, under } from '../edit';
 import { runner } from '../frames';
 import { mount, type Mounted } from '../player.js';
 import { boxOf, groupBox } from '../review';
@@ -15,6 +15,7 @@ import { startTour } from '../../kit/tour';
 import { CHARACTERS } from '../characters';
 import { Picture } from '../Picture';
 import { FIRST_CHARACTER } from './tours';
+import { addBone, BoneIcon, bonePath as bone, hostOf, limbOf, sharesOf, Skeleton, tipAt, tipOf, turnBone, type Stage } from './Bones';
 
 /** The running character, for the panels that poke it. */
 export const usePlayer = create<{ player: Mounted | null; states: Record<string, string>; events: string[] }>(() => ({ player: null, states: {}, events: [] }));
@@ -48,7 +49,7 @@ let drags = 0;
 
 export function Viewer() {
   const { puppet, doc: whole } = usePuppet(), s = useStudio(), host = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 }), [lines, setLines] = useState<{ x?: number; y?: number }[]>([]), [marquee, setMarquee] = useState<number[] | null>(null), [draft, setDraft] = useState<Node[]>([]), [mouse, setMouse] = useState<[number, number] | null>(null), [space, setSpace] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 }), [lines, setLines] = useState<{ x?: number; y?: number }[]>([]), [marquee, setMarquee] = useState<number[] | null>(null), [draft, setDraft] = useState<Node[]>([]), [mouse, setMouse] = useState<[number, number] | null>(null), [space, setSpace] = useState(false), [root, setRoot] = useState<[number, number] | null>(null);
   const [over, setNamed] = useState<string | null>(null);
   const [W, H] = puppet.size, live = isLive(s), on = targetOf(puppet, s.on);
   // measured before it is first painted: a page that lays the stage out again must not flash it empty
@@ -94,7 +95,7 @@ export function Viewer() {
     addEventListener('keydown', key, true); addEventListener('keyup', key, true);
     return () => { removeEventListener('keydown', key, true); removeEventListener('keyup', key, true); };
   });
-  useEffect(() => { if (s.tool !== 'pen') setDraft([]); }, [s.tool]);
+  useEffect(() => { if (s.tool !== 'pen') setDraft([]); if (s.tool !== 'bone') setRoot(null); }, [s.tool]);
 
   // ---- what is selected, and drawing something new on it
   const items = s.sel.map((id) => ({ id, i: indexOf(doc, id), base: baseOf(puppet, id)! })).filter((x) => x.i >= 0 && x.base), one = items.length === 1 ? items[0] : null;
@@ -120,11 +121,27 @@ export function Viewer() {
     select([doc.parts[i].id]); e.preventDefault();
   };
 
+  // ---- bones: the first click is where one starts, each after it the tip of the next
+  const v: Stage = { puppet, doc, st, view, page: s.page, on, at: stage, drag, move: (e, ids, click, joint) => move(e, ids, click, joint), say: (p, id, prop, f, from) => say1(p, prop, f, from, id) };
+  const boned = s.tool === 'bone' && one && !one.base.mirrored && one.base.part.bone ? one : null, first = boned ? tipOf(st, boned.i, boned.base.part.bone!) : root;
+  const boneAt = (e: React.PointerEvent) => {
+    const [x, y] = stage(e), on = tipAt(v, [x, y]), near = first && Math.hypot(first[0] - x, first[1] - y) * z < 10, end = (a: number, b: number, q: PointerEvent | React.PointerEvent): [number, number] => { if (!first && !on) return [a, b]; const [cx, cy] = first ?? [x, y], l = Math.hypot(a - cx, b - cy), t = Math.round(Math.atan2(b - cy, a - cx) / (Math.PI / 12)) * (Math.PI / 12); return q.shiftKey ? [cx + Math.cos(t) * l, cy + Math.sin(t) * l] : [a, b]; };
+    // a tip that is there already: the next one goes on from it
+    if (on && !near && on !== boned?.id) { setRoot(null); select([baseOf(puppet, on)!.part.id]); return e.preventDefault(); }
+    const from = first, host = boned ? boned.base.part.id : hostOf(puppet, one?.base.part.id);
+    let to = end(x, y, e);
+    if (!from) { setRoot([x, y]); setMouse([x, y]); }
+    drag(e, (a, b, ev) => { to = end(a, b, ev); setMouse(to); }, (moved) => { const a = from ?? (moved ? ([x, y] as [number, number]) : null); if (!a || Math.hypot(to[0] - a[0], to[1] - a[1]) * z < 8) return; setRoot(null); select([addBone(v, host, a, to)]); });
+  };
+
   const down = (e: React.PointerEvent) => {
     if (e.button === 1 || space || s.tool === 'hand') return pan(e);
     if (e.button || live) return;
     const [x, y] = stage(e);
     if (s.tool === 'pin') return pinAt(e);
+    if (s.tool === 'bone') return boneAt(e);
+    if (s.tool === 'bind') return;
+    if (s.weights) return drag(e, (nx, ny) => { const m = [Math.min(x, nx), Math.min(y, ny), Math.max(x, nx), Math.max(y, ny)]; setMarquee(m); ui({ pts: sharesOf(v, s.sel[0]).filter(({ p }) => { const a = (p[0] - ox) / z, b = (p[1] - oy) / z; return a >= m[0] && a <= m[2] && b >= m[1] && b <= m[3]; }).map((q) => q.n) }); }, (moved) => { setMarquee(null); if (!moved) ui({ pts: [] }); });
     if (s.tool === 'pen') {
       if (draft.length > 2 && Math.hypot(draft[0].x - x, draft[0].y - y) * z < 9) { e.preventDefault(); return finish(draft, true); }
       const next = [...draft, { x, y }];
@@ -160,9 +177,12 @@ export function Viewer() {
   };
 
   /** Moves parts: where they sit, or where the clip or pose has them. */
-  const move = (e: React.PointerEvent, ids: string[], click?: () => void) => {
+  const move = (e: React.PointerEvent, ids: string[], click?: () => void, joint?: boolean) => {
+    // a bone is turned by what is on it; where it starts is moved by its joint
+    const lone = ids.length === 1 && !joint ? indexOf(doc, ids[0]) : -1;
+    if (lone >= 0 && doc.parts[lone].bone) return turnBone(v, e, lone, click);
     // an arm that reaches is posed by its hand
-    if (s.page === 'animate') ids = [...new Set(ids.map((id) => { const arm = doc.parts.find((q) => q.ik && (q.id === id || doc.parts[q.ik[3]].id === id)); return arm ? doc.parts[arm.ik![0]].id : id; }))];
+    if (s.page === 'animate' && !joint) ids = [...new Set(ids.map((id) => { const arm = limbOf(doc, st, indexOf(doc, id)); return arm ? doc.parts[arm.ik![0]].id : id; }))];
     const from = puppet, seen = new Set<string>(), all = ids.map((id) => ({ id, i: indexOf(doc, id), base: baseOf(from, id)! })).filter((q) => q.i >= 0 && q.base && !ids.some((o) => o !== q.id && under(from, baseOf(from, o)?.part.id ?? '').some((u) => u.id === q.base.part.id)) && !seen.has(q.base.part.id) && seen.add(q.base.part.id));
     if (!all.length) return;
     const [x0, y0] = stage(e), family = new Set(all.flatMap((q) => [q.base.part.id, ...under(from, q.base.part.id).map((u) => u.id)])), own = all.map((q) => groupBox(doc, st, q.i)).filter((b): b is number[] => !!b);
@@ -193,8 +213,8 @@ export function Viewer() {
 
   // ---- handles of the one that is selected
   const q = one ? doc.parts[one.i] : null, part = one?.base.part, m = one ? st.m[one.i] : null, sm = m ? mul(view, m) : null, side = one?.base.mirrored ? -1 : 1, shape = part && shapeOf(part, s.variant), pivot: [number, number] = [(part?.pivot?.[0] ?? 0) * side, part?.pivot?.[1] ?? 0];
-  const box = q?.box ?? null, group = !one || box ? null : !q!.pin ? groupBox(doc, st, one.i) : s.page === 'animate' ? [m![4] - 26 / z, m![5] - 26 / z, m![4] + 26 / z, m![5] + 26 / z] : null;
-  const say1 = (p: Puppet, prop: string, f: (was: number) => number, from: Puppet) => { if (!on || !one) return; const target = sayTo(p, one.id, s.both), k = prop === 'rot' && one.base.mirrored && target !== one.id ? -1 : 1; say(p, on, target, prop, s.at, round(k * f(k * Number(valueOn(from, on, target, prop, s.at) ?? (prop[0] === 's' ? 1 : 0))), prop[0] === 's' ? 0.01 : 0.5)); };
+  const box = st.box[one?.i ?? -1] ?? q?.box ?? null, group = !one || box || q!.bone ? null : !q!.pin ? groupBox(doc, st, one.i) : s.page === 'animate' ? [m![4] - 26 / z, m![5] - 26 / z, m![4] + 26 / z, m![5] + 26 / z] : null;
+  const say1 = (p: Puppet, prop: string, f: (was: number) => number, from: Puppet, id = one?.id) => { if (!on || !id) return; const target = sayTo(p, id, s.both), k = prop === 'rot' && baseOf(p, id)?.mirrored && target !== id ? -1 : 1; say(p, on, target, prop, s.at, round(k * f(k * Number(valueOn(from, on, target, prop, s.at) ?? (prop[0] === 's' ? 1 : 0))), prop[0] === 's' ? 0.01 : 0.5)); };
 
   const resize = (e: React.PointerEvent, hx: number, hy: number) => {
     if (!part || !m || !one || (!box && s.page !== 'animate')) return;
@@ -279,15 +299,17 @@ export function Viewer() {
 
   const corner = (x: number, y: number) => S(x, y), frame = box && sm ? [corner(box[0], box[1]), corner(box[2], box[1]), corner(box[2], box[3]), corner(box[0], box[3])] : group ? [[group[0], group[1]], [group[2], group[1]], [group[2], group[3]], [group[0], group[3]]].map(([x, y]) => apply(view, x, y)) : null;
   const top = frame ? (() => { const a = frame[0], b = frame[1], d = frame[3], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, ux = a[0] - d[0], uy = a[1] - d[1], l = Math.hypot(ux, uy) || 1; return [x, y, x + (ux / l) * 24, y + (uy / l) * 26]; })() : null;
-  const joints = (s.page === 'rig' || s.page === 'animate') && s.bones && !live && !s.playing && s.tool !== 'pin' ? doc.parts.map((d, i) => ({ d, i, p: apply(mul(view, st.m[i]), ...((d.pv ?? [0, 0]) as [number, number])) })) : [];
+  const joints = (s.page === 'rig' || s.page === 'animate') && s.bones && !live && !s.playing && s.tool !== 'pin' && s.tool !== 'bone' && s.tool !== 'bind' && !s.weights ? doc.parts.map((d, i) => ({ d, i, p: apply(mul(view, st.m[i]), ...((d.pv ?? [0, 0]) as [number, number])) })) : [];
+  // a plate that is only fixed to a bone has no joint worth showing, and a bone is drawn as one
+  const quiet = (d: Doc['parts'][0], i: number) => !!d.bone || !!d.skin || (d.p >= 0 && !!doc.parts[d.p].bone && !s.sel.includes(d.id) && !doc.parts.some((x) => x.p === i)), limbs = joints.flatMap(({ d }) => (d.chain && !d.bone ? [d] : [])), ends = new Set(limbs.flatMap((d) => d.chain!.map((c) => c[0])));
   const far = (i: number, p: number) => (!!one && i !== one.i && p !== one.i && doc.parts[one.i].p !== i && !s.sel.includes(doc.parts[i].id)) || undefined;
   const named = joints.find((j) => j.d.id === over);
   const cursor = s.tool === 'hand' || space ? 'grab' : s.tool === 'select' ? undefined : 'crosshair';
-  const list = one && part && sm && s.page === 'rig' && !live && s.tool !== 'pin' ? <RuleMarks grab={(e) => move(e, s.sel)} {...{ part, puppet, doc, st, i: one.i, view, side, drag, setPart }} /> : null;
+  const list = one && part && sm && s.page === 'rig' && !live && s.tool === 'select' ? <RuleMarks grab={(e) => move(e, s.sel)} {...{ part, puppet, doc, st, i: one.i, view, side, drag, setPart }} /> : null;
 
   return (
-    <div ref={host} className="px-viewer" data-tour="px-viewer" style={{ cursor }} onPointerDown={down} onPointerMove={(e) => { if (editing || draft.length) setMouse(stage(e)); }}
-      onDoubleClick={(e) => { if (live) return; if (s.tool === 'pen') return finish(draft.slice(0, -1), false); const hit = (e.target as Element).closest?.('[data-r="s"]'), b = hit && baseOf(puppet, doc.parts[+hit.getAttribute('data-p')!].id); if (s.page === 'draw' && b?.part.shape?.kind === 'pen' && !editing) { select([b.part.id]); ui({ points: true }); } }}>
+    <div ref={host} className="px-viewer" data-tour="px-viewer" style={{ cursor }} onPointerDown={down} onPointerMove={(e) => { if (editing || draft.length || (s.tool === 'bone' && !e.buttons)) setMouse(stage(e)); }}
+      onDoubleClick={(e) => { if (live) return; if (s.tool === 'pen') return finish(draft.slice(0, -1), false); if (s.tool === 'bone') return; const hit = (e.target as Element).closest?.('[data-r="s"]'), b = hit && baseOf(puppet, doc.parts[+hit.getAttribute('data-p')!].id); if (s.page === 'draw' && b?.part.shape?.kind === 'pen' && !editing) { select([b.part.id]); ui({ points: true }); } }}>
       <div className="px-plate" style={{ left: ox, top: oy, width: W * z, height: H * z, background: puppet.bg ? whole.bg : undefined }} />
       {ghosts.map((g) => <div key={g.t} className="px-art px-ghost" style={{ left: ox, top: oy, width: W * z, height: H * z }} dangerouslySetInnerHTML={{ __html: g.svg }} />)}
       <div className="px-art" data-live={live || undefined} data-dim={(s.page === 'rig' && s.bones && !live) || undefined} style={{ left: ox, top: oy, width: W * z, height: H * z }} {...(live ? {} : { dangerouslySetInnerHTML: { __html: art } })}>{live ? <Live doc={doc} /> : undefined}</div>
@@ -295,13 +317,14 @@ export function Viewer() {
       <div className="px-outside" style={{ left: ox, top: oy, width: W * z, height: H * z }} />
       {!live && !s.playing && <svg className="px-over" width={size.w} height={size.h}>
         {lines.map((l, i) => (l.x !== undefined ? <line key={i} className="px-guide" x1={ox + l.x * z} x2={ox + l.x * z} y1={0} y2={size.h} /> : <line key={i} className="px-guide" y1={oy + l.y! * z} y2={oy + l.y! * z} x1={0} x2={size.w} />))}
-        {joints.map(({ d, i, p }) => joints[d.p] && <path key={`b${i}`} className="px-bone" data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} d={bone(joints[d.p].p, p)} />)}
-        {joints.map(({ d, i }) => d.ik && <path key={`k${i}`} className="px-bone" data-ik data-on={s.sel.includes(doc.parts[d.ik[3]].id) || undefined} data-far={far(d.ik[3], i)} d={bone(joints[d.ik[3]].p, joints[d.ik[0]].p)} />)}
+        {joints.map(({ d, i, p }) => joints[d.p] && !quiet(d, i) && !ends.has(i) && <path key={`b${i}`} className="px-tie" data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} d={`M${joints[d.p].p}L${p}`} />)}
+        {limbs.flatMap((d) => d.chain!.map(([i], k) => <path key={`k${i}`} className="px-bone" data-on={s.sel.includes(doc.parts[i].id) || undefined} data-far={far(i, d.p)} d={bone(joints[i].p, d.chain![k + 1] ? joints[d.chain![k + 1][0]].p : apply(view, ...tipIk(st, doc, d)))} />))}
         {items.map((x) => st.d[x.i] && <path key={x.id} className="px-line" d={st.d[x.i]} transform={matrix(mul(view, st.m[x.i]))} />)}
-        {joints.map(({ d, i, p }) => !d.pin && !(list && one?.i === i) && <circle key={i} className="px-joint" onPointerEnter={() => setNamed(d.id)} onPointerLeave={() => setNamed(null)} data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} cx={p[0]} cy={p[1]} r={d.p < 0 ? 9 : 5.5} data-root={d.p < 0 || undefined} onPointerDown={(e) => { if (e.button || s.tool === 'hand' || space) return; const ids = s.sel.includes(d.id) ? s.sel : [d.id]; select(ids); move(e, ids); }}><title>{d.p < 0 ? `${d.id}: drag to move all of it` : `${d.id}: drag to move it and what it carries`}</title></circle>)}
+        {joints.map(({ d, i, p }) => !d.pin && !quiet(d, i) && !(list && one?.i === i) && <circle key={i} className="px-joint" onPointerEnter={() => setNamed(d.id)} onPointerLeave={() => setNamed(null)} data-on={s.sel.includes(d.id) || undefined} data-far={far(i, d.p)} cx={p[0]} cy={p[1]} r={d.p < 0 ? 9 : 5.5} data-root={d.p < 0 || undefined} onPointerDown={(e) => { if (e.button || s.tool !== 'select' || space) return; const ids = s.sel.includes(d.id) ? s.sel : [d.id]; select(ids); move(e, ids); }}><title>{d.p < 0 ? `${d.id}: drag to move all of it` : `${d.id}: drag to move it and what it carries`}</title></circle>)}
         {list}
+        {(s.page === 'rig' || s.page === 'animate') && (s.bones || s.tool === 'bone' || s.tool === 'bind') && s.tool !== 'pin' && <Skeleton v={v} draft={s.tool === 'bone' && first && mouse ? [first, mouse] : null} />}
         {named && <g className="px-label" transform={`translate(${named.p[0] + 12} ${named.p[1] - 12})`}><rect x={-6} y={-13} width={named.d.id.length * 6.7 + 12} height={19} rx={4} /><text>{named.d.id}</text></g>}
-        {frame && !editing && <>
+        {frame && !editing && s.tool === 'select' && !s.weights && <>
           <polygon className="px-frame" points={frame.map((p) => p.join(',')).join(' ')} />
           {top && <><line className="px-frame" x1={top[0]} y1={top[1]} x2={top[2]} y2={top[3]} /><g className="px-turn" transform={`translate(${top[2]} ${top[3]})`} onPointerDown={turn}><circle r={10} /><path d="M4.6 -1.6A4.9 4.9 0 1 0 4.6 1.9M5.4 -5V-1.4H1.8" /><title>Drag to turn it. Shift for steps of 15°</title></g></>}
           {s.page !== 'rig' && (box || s.page === 'animate') && [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].filter(([a, b]) => box || (a && b)).map(([hx, hy]) => { const u = (hx + 1) / 2, v = (hy + 1) / 2, [a, b, c, d] = frame, x = (a[0] * (1 - u) + b[0] * u) * (1 - v) + (d[0] * (1 - u) + c[0] * u) * v, y = (a[1] * (1 - u) + b[1] * u) * (1 - v) + (d[1] * (1 - u) + c[1] * u) * v; return <rect key={`${hx}${hy}`} className="px-knob" x={x - 4} y={y - 4} width={8} height={8} rx={1.5} style={{ cursor: hx && hy ? (hx * hy > 0 ? 'nwse-resize' : 'nesw-resize') : hx ? 'ew-resize' : 'ns-resize' }} onPointerDown={(e) => resize(e, hx, hy)} />; })}
@@ -312,7 +335,7 @@ export function Viewer() {
           {curved && (own || nodes!.length < 9) && (['in', 'out'] as const).map((k) => { if (!h[k][0] && !h[k][1]) return null; const e = at({ x: n.x + h[k][0], y: n.y + h[k][1] }); return <g key={k}><line className="px-frame" x1={p[0]} y1={p[1]} x2={e[0]} y2={e[1]} /><circle className="px-round" cx={e[0]} cy={e[1]} r={4} onPointerDown={(ev) => { ui({ node: i }); dragHandle(ev, i, k); }}><title>Alt moves this side only</title></circle></g>; })}
           <rect className="px-node" data-on={own || undefined} x={p[0] - 4.5} y={p[1] - 4.5} width={9} height={9} rx={curved ? 4.5 : 1.5} onPointerDown={(e) => dragNode(e, i)} onDoubleClick={(e) => { e.stopPropagation(); toggleNode(i); }}><title>Double-click: round or sharp. Alt-drag pulls out its handles. Delete removes it</title></rect>
         </g>; })}
-        {near && (() => { const p = at(near); return <circle className="px-add" cx={p[0]} cy={p[1]} r={5} onPointerDown={(e) => { const list2 = addNode(nodes!, near.i, near.t, closed).map(clean), from = puppet; setNodes(list2, '', from); dragNode(e, near.i + 1, list2, from); }}><title>Add a point</title></circle>; })()}
+        {near && (() => { const p = at(near); return <circle className="px-add" cx={p[0]} cy={p[1]} r={5} onPointerDown={(e) => { const list2 = addNode(nodes!, near.i, near.t, closed).map(clean), from = structuredClone(puppet); if (!s.variant) shiftWeights(partOf(from, part!.id)!, near.i, 1); setNodes(list2, '', from); dragNode(e, near.i + 1, list2, from); }}><title>Add a point</title></circle>; })()}
         {draft.length > 0 && <><path className="px-line" d={nodesToPath(draft, false)} transform={matrix(view)} />{mouse && <line className="px-frame" x1={ox + draft[draft.length - 1].x * z} y1={oy + draft[draft.length - 1].y * z} x2={ox + mouse[0] * z} y2={oy + mouse[1] * z} />}{draft.map((n, i) => <rect key={i} className="px-node" x={ox + n.x * z - 4} y={oy + n.y * z - 4} width={8} height={8} rx={n.smooth ? 4 : 1} style={{ pointerEvents: 'none' }} />)}</>}
         {marquee && <rect className="px-marquee" x={ox + Math.min(marquee[0], marquee[2]) * z} y={oy + Math.min(marquee[1], marquee[3]) * z} width={Math.abs(marquee[2] - marquee[0]) * z} height={Math.abs(marquee[3] - marquee[1]) * z} />}
       </svg>}
@@ -328,15 +351,15 @@ export function Viewer() {
         {s.page !== 'states' && s.page !== 'deliver' && <button className="px-mini px-live" data-tour="px-live" aria-pressed={live} title="Bring it to life: it looks at the pointer, and you can tap and drag it (L)" onClick={() => ui({ live: !s.live, playing: false })}><i />Live</button>}
         {live && <button className="px-mini" aria-pressed={puppet.pointer?.follow !== false} title="Whether it looks at the mouse. How much is under Mouse and touch, on Rig and Deliver" onClick={() => edit((p) => { p.pointer = { ...p.pointer, follow: p.pointer?.follow === false }; })}>Follows the mouse</button>}
         {live && <button className="px-mini" title="Shake it, to see what trails and swings" onClick={() => { const p = usePlayer.getState().player; p?.set('turn', [0.4, 0]); setTimeout(() => p?.set('turn', [-0.3, 0]), 140); setTimeout(() => p?.set('turn', [0, 0]), 300); }}>Shake</button>}
-        <span className="px-hint">{live ? (puppet.pointer?.follow === false ? 'It takes no notice of the mouse. Tap it, drag it' : 'Move the pointer, tap it, drag it') : editing ? 'Drag points and handles · double-click a point to round it · click the line to add one · Esc when done' : s.tool === 'pin' ? (pinned >= 0 && doc.parts[pinned].box ? `Click ${doc.parts[pinned].id} at each point you want hold of · then pick a pin to hold it still, give it a rule or animate it` : 'Click a shape to pin a point of it') : s.tool === 'pen' ? 'Click for a corner, drag for a curve · click the first point to close it · Enter to leave it open' : s.tool !== 'select' && s.tool !== 'hand' ? `Drag to draw it${onto ? ` on ${onto.base.part.id}` : ''} · Shift keeps it even · Alt from the middle` : s.page === 'animate' && !on ? 'Make a clip or a pose below first: then what you drag is recorded in it' : joints.length ? (one ? `${s.page === 'rig' ? 'Drag the arrows, or the drawing itself, to move' : 'Drag to move'} ${one.id}${one.base.part.parent ? '' : ' and all it carries'} · the round arrow turns it · click again to go further in` : 'Click the character or a joint, then drag it') : ''}</span>
+        <span className="px-hint">{live ? (puppet.pointer?.follow === false ? 'It takes no notice of the mouse. Tap it, drag it' : 'Move the pointer, tap it, drag it') : editing ? 'Drag points and handles · double-click a point to round it · click the line to add one · Esc when done' : s.tool === 'bone' ? (first ? 'Click where it ends, and go on for the next · Shift for steps of 15° · click a tip to go on from there · Esc lifts the pen, twice when done' : 'Click where the first bone starts, or drag it out in one go') : s.tool === 'bind' ? `Click the bones ${one?.id ?? 'it'} bends with · Esc when done` : s.weights ? 'Click a point, or drag a box round some · then share it out on the right · Esc when done' : s.tool === 'pin' ? (pinned >= 0 && doc.parts[pinned].box ? `Click ${doc.parts[pinned].id} at each point you want hold of · then pick a pin to hold it still, give it a rule or animate it` : 'Click a shape to pin a point of it') : s.tool === 'pen' ? 'Click for a corner, drag for a curve · click the first point to close it · Enter to leave it open' : s.tool !== 'select' && s.tool !== 'hand' ? `Drag to draw it${onto ? ` on ${onto.base.part.id}` : ''} · Shift keeps it even · Alt from the middle` : s.page === 'animate' && !on ? 'Make a clip or a pose below first: then what you drag is recorded in it' : joints.length ? (one ? `${q?.bone ? (s.page === 'rig' ? 'Drag the bone to turn it, its tip for how long it is, its start to move it' : limbOf(doc, st, one.i) ? 'Drag it, or the ring it reaches for: a key is kept' : 'Drag to turn it: a key is kept') + ' ·' : s.page === 'rig' ? 'Drag the arrows, or the drawing itself, to move' : 'Drag to move'} ${one.id}${q?.bone ? '' : `${one.base.part.parent ? '' : ' and all it carries'} · the round arrow turns it · click again to go further in`}` : 'Click the character or a joint, then drag it') : ''}</span>
       </div>
     </div>
   );
 }
 
 /** What a part's rules allow it, drawn where it happens: how far it looks, trails, swings and turns. */
-/** a bone, thick where it starts, the way rigs are drawn */
-const bone = (a: number[], b: number[]) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = (-dy / l) * 4, ny = (dx / l) * 4, x = a[0] + dx * 0.12, y = a[1] + dy * 0.12; return l < 6 ? '' : `M${a}L${x + nx} ${y + ny}L${b}L${x - nx} ${y - ny}Z`; };
+/** the far end of two plain parts that reach */
+const tipIk = (st: St, doc: Doc, d: Doc['parts'][0]) => { const [i, x, y] = d.chain!.at(-1)!, pv = doc.parts[i].pv ?? [0, 0]; return apply(st.m[i], pv[0] + x, pv[1] + y) as [number, number]; };
 function RuleMarks({ part, puppet, doc, st, i, view, side, drag, setPart, grab }: { grab: (e: React.PointerEvent) => void; part: Part; puppet: Puppet; doc: Doc; st: St; i: number; view: number[]; side: number; drag: (e: React.PointerEvent, move: (x: number, y: number, ev: PointerEvent, label: string) => void) => void; setPart: (fn: (x: Part) => void, label: string, from: Puppet) => void }) {
   const q = doc.parts[i], m = st.m[i], pm = parentMatrix(doc, st, i), pv: [number, number] = [q.pv?.[0] ?? 0, q.pv?.[1] ?? 0], P = apply(m, ...pv), p = apply(view, ...P), k = view[0], sx = Math.hypot(pm[0], pm[1]) * k, mid = apply(view, ...apply(m, 0, 0));
   const tip = q.tip ?? (q.box ? [(q.box[0] + q.box[2]) - pv[0] * 2, (q.box[1] + q.box[3]) - pv[1] * 2] : [0, 60]), len = Math.max(34, Math.min(140, Math.hypot(tip[0], tip[1]) * sx)), a0 = Math.atan2(m[1] * tip[0] + m[3] * tip[1], m[0] * tip[0] + m[2] * tip[1]) * (180 / Math.PI), ray = (deg: number) => { const a = (deg * Math.PI) / 180; return [p[0] + Math.cos(a) * len, p[1] + Math.sin(a) * len]; };
@@ -350,11 +373,11 @@ function RuleMarks({ part, puppet, doc, st, i, view, side, drag, setPart, grab }
     {look && <g><ellipse className="px-look" cx={mid[0]} cy={mid[1]} rx={Math.abs(look[0]) * sx} ry={Math.abs(look[1]) * sx} />
       <circle className="px-round" cx={mid[0] + Math.abs(look[0]) * sx} cy={mid[1]} r={4.5} onPointerDown={lookBy(0)}><title>How far it goes sideways with the gaze</title></circle>
       <circle className="px-round" cx={mid[0]} cy={mid[1] + Math.abs(look[1]) * sx} r={4.5} onPointerDown={lookBy(1)}><title>How far it goes up and down with the gaze</title></circle></g>}
-    <g className="px-pivot" transform={`translate(${p[0]} ${p[1]})`} onPointerDown={(e) => {
+    {part.bone === undefined && !part.skin && <g className="px-pivot" transform={`translate(${p[0]} ${p[1]})`} onPointerDown={(e) => {
       if (!e.altKey) return grab(e);
       const from = puppet;
       drag(e, (x, y, ev, label) => { let [lx, ly] = undo(m, x, y); if (!ev.metaKey && q.box) for (const [c, v] of [[0, 0], [0, (q.box[0] + q.box[2]) / 2], [0, q.box[0]], [0, q.box[2]], [1, 0], [1, (q.box[1] + q.box[3]) / 2], [1, q.box[1]], [1, q.box[3]]]) if (Math.abs((c ? ly : lx) - v) * k < 6) { if (c) ly = v; else lx = v; } setPart((t) => { const n: [number, number] = [Math.round(lx * side), Math.round(ly)]; if (n[0] || n[1]) t.pivot = n; else delete t.pivot; }, label, from); });
-    }}><circle r={13} /><path d="M-7.5 0H7.5M0 -7.5V7.5M-7.5 0l2.4 -2.4M-7.5 0l2.4 2.4M7.5 0l-2.4 -2.4M7.5 0l-2.4 2.4M0 -7.5l-2.4 2.4M0 -7.5l2.4 2.4M0 7.5l-2.4 -2.4M0 7.5l2.4 -2.4" /><title>Drag to move it and what it carries. Alt-drag moves only the joint, the point it turns, scales and swings about</title></g>
+    }}><circle r={13} /><path d="M-7.5 0H7.5M0 -7.5V7.5M-7.5 0l2.4 -2.4M-7.5 0l2.4 2.4M7.5 0l-2.4 -2.4M7.5 0l-2.4 2.4M0 -7.5l-2.4 2.4M0 -7.5l2.4 2.4M0 7.5l-2.4 -2.4M0 7.5l2.4 -2.4" /><title>Drag to move it and what it carries. Alt-drag moves only the joint, the point it turns, scales and swings about</title></g>}
   </>;
 }
 
@@ -388,6 +411,7 @@ function Tools() {
   return (
     <div className="px-tools" role="toolbar" aria-label="Tools" data-tour="px-tools" onPointerDown={(e) => e.stopPropagation()}>
       {TOOLS.map((t) => <button key={t.id} aria-pressed={tool === t.id} title={t.title} aria-label={t.title} onClick={() => ui({ tool: t.id, points: false })}><Icon name={t.icon} size={17} /></button>)}
+      <button aria-pressed={tool === 'bone'} data-tool="bone" title="Bones: click where one starts, then where it ends. Each click after that is the next one, from its tip (B)" aria-label="Bone" onClick={() => ui({ tool: 'bone', points: false, page: 'rig', weights: false })}><BoneIcon /></button>
       <button aria-pressed={tool === 'pin'} title="Pin points of a shape, so it stretches from there (N)" aria-label="Pin" onClick={() => ui({ tool: 'pin', points: false })}><PinIcon /></button>
       <hr />
       {DRAWN.map((k) => <button key={k} aria-pressed={tool === k} title={`${SHAPES[k].label}${k === 'rect' ? ' (R)' : k === 'ellipse' ? ' (O)' : ''}: ${SHAPES[k].help}`} aria-label={SHAPES[k].label} onClick={() => ui({ tool: k, points: false })}><ShapeIcon kind={k} /></button>)}

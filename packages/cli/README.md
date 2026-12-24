@@ -6,11 +6,13 @@ Design, animate and export mascots and whole characters from the command line or
 
 ```bash
 npm install -D @divyanshu-patil/blooby
-npx @divyanshu-patil/blooby init                                          # teaches your coding agent, prints the MCP setup
+npx @divyanshu-patil/blooby init                                          # teaches your coding agent
 npx @divyanshu-patil/blooby new mascot.blooby.json --preset "Thanks"      # the one above; blooby find lists the rest
 npx @divyanshu-patil/blooby preview mascot.blooby.json                    # plays it in your browser and follows the file
 npx @divyanshu-patil/blooby export mascot.blooby.json --format lottie -o mascot.json
 ```
+
+**[Documentation](https://blooby-editor.vercel.app/docs)** · [Your first character, filmed key by key](https://blooby-editor.vercel.app/docs/tutorial-cli) · [With a coding agent](https://blooby-editor.vercel.app/docs/tutorial-agent) · [MCP](https://blooby-editor.vercel.app/docs/mcp)
 
 A project is one `.blooby.json` file, the same one the [Blooby editor](https://blooby-editor.vercel.app) opens and saves. Keep it in your repo: git is its undo between commands.
 
@@ -23,22 +25,22 @@ A project is one `.blooby.json` file, the same one the [Blooby editor](https://b
 A mascot is Blooby's round one with an animation on it. A **character** is anything you can draw: layers, each with a rule of its own for how it follows the gaze, trails, swings, stretches or answers your app. It is one small text file.
 
 ```bash
-npx @divyanshu-patil/blooby new cat.bloobypuppet --from bram                       # copy a finished one, or start from drawing.svg
+npx @divyanshu-patil/blooby new cat.bloobypuppet --from buddy                      # a whole animal to dress, or --from drawing.svg
 npx @divyanshu-patil/blooby preview cat.bloobypuppet                               # alive in your browser, following the file
 npx @divyanshu-patil/blooby look cat.bloobypuppet 0s 1.2s 2s --do "poke@1s"        # those moments as one picture
 npx @divyanshu-patil/blooby look cat.bloobypuppet 0s..1s/100ms                     # a range, at that interval
 npx @divyanshu-patil/blooby critique cat.bloobypuppet                              # what a person would notice, in words
-npx @divyanshu-patil/blooby export cat.bloobypuppet --format react -o src/
+npx @divyanshu-patil/blooby export cat.bloobypuppet --format web -o src/
 ```
 
 | `--format` | What you get |
 |---|---|
-| `react`, `react-native`, `web` | One file, 55 to 75 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and takes your app's inputs as props |
+| `web`, `script` | One JavaScript file, 50 to 80 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and your app sets its inputs. `script` is for a plain `<script>` tag |
 | `html` | A page to try it on |
 | `dotlottie` | Its states, for a dotLottie player |
 | `lottie`, `mp4`, `webm`, `gif`, `png`, `svg` | One state or clip, with whatever `--do` does to it |
 
-`npx @divyanshu-patil/blooby help puppet` is the whole format on one page.
+`npx @divyanshu-patil/blooby help puppet` lists every word of the format, `help puppet swing` explains one, and `help puppet all` is all of it on one page.
 
 ## Formats
 
@@ -46,15 +48,12 @@ For a `.blooby.json` mascot:
 
 | `--format` | What you get |
 |---|---|
-| `live` | One component you own, for React Native or React. The head turns, the eyes blink and the mood changes while the app runs: follow a finger, react to a tap, show live data. No player library |
-| `react-native` | A component, a `.lottie` and a state machine, for animations the app switches between |
-| `dotlottie`, `lottie` | For the web, or any player |
+| `dotlottie` | Every state and the state machine, for a dotLottie player |
+| `lottie` | One animation, for any player |
 | `mp4`, `webm`, `gif` | Up to 60 fps. Needs `ffmpeg`; without it you get numbered PNGs |
 | `png`, `svg` | One moment |
 
 An export says what it had to leave out. `--strict` makes that a failure.
-
-`live` draws the body, the face, the eyes and shapes attached to the face. Hands, legs, text and particles are only in the others.
 
 ## With your Blooby account
 
@@ -90,7 +89,7 @@ It goes to the people who make Blooby, with no account. The skill asks agents to
 `npx @divyanshu-patil/blooby mcp` is a local MCP server over stdio, with the same tools as Blooby's cloud one. It works on files, and only inside the folder it was started in (`--root` picks another).
 
 ```bash
-claude mcp add blooby -- npx @divyanshu-patil/blooby mcp
+claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp
 ```
 
 ## Privacy

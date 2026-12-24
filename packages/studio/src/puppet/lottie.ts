@@ -3,7 +3,7 @@ import type { PuppetFile } from './export';
 import { writeZip } from '../export/zip';
 import type { Input, Mix, Puppet, Test } from './doc';
 import { cast, lengthOf, type Shot } from './frames';
-import { set, start, tick, type DocNode, type St } from './runtime';
+import { set, start, tick, turned, type DocNode, type St } from './runtime';
 import { cubics } from './shape';
 
 /**
@@ -14,7 +14,7 @@ import { cubics } from './shape';
 
 const BLEND: Record<string, number> = { multiply: 1, screen: 2, overlay: 3, darken: 4, lighten: 5, 'color-dodge': 6, 'color-burn': 7, 'hard-light': 8, 'soft-light': 9, difference: 10, exclusion: 11, hue: 12, saturation: 13, color: 14, luminosity: 15 };
 const r2 = (v: number) => Math.round(v * 100) / 100 || 0, still = (k: unknown) => ({ a: 0, k });
-type Shot1 = { m: number[]; o: number[]; d: string; f: string | null; l: string | null; dash: number; trim: number };
+type Shot1 = { m: number[]; o: number[]; d: string; f: string | null; l: string | null; dash: number; trim: number; /** how much border */ st: number; /** how much of each thing it turns into */ ov: number[] };
 type L = Record<string, unknown>;
 
 const rgb = (c: string) => { const m = /rgba?\(([^)]+)\)/.exec(c); if (m) { const [r, g, b, a = 1] = m[1].split(',').map(Number); return [r / 255, g / 255, b / 255, a]; } const h = c.length < 6 ? [...c.slice(1)].map((x) => x + x).join('') : c.slice(1); return [0, 2, 4, 6].map((i) => (h.length > i ? parseInt(h.slice(i, i + 2), 16) / 255 : 1)); };
@@ -35,7 +35,7 @@ function bake(p: Puppet, shots: (Shot & { ms?: number; once?: boolean })[], fps:
     for (let i = 0; i <= n; i++) {
       if (i) tick(w, st, 1000 / fps);
       while (cues[0] && cues[0].at <= (i * 1000) / fps) { const c = cues.shift()!; set(w, st, c.name, c.value); }
-      at.push(w.parts.map((_, j) => ({ m: st.m[j].slice(), o: [st.o[j]], d: st.d[j], f: st.f[j], l: st.l[j], dash: -st.P[j][8], trim: Math.min(1, Math.max(0, st.P[j][9])) })));
+      at.push(w.parts.map((q, j) => ({ m: st.m[j].slice(), o: [st.o[j]], d: st.d[j], f: st.f[j], l: st.l[j], dash: -st.P[j][8], trim: Math.min(1, Math.max(0, st.P[j][9])), st: st.P[j][11], ov: (q.ov ?? []).map((_, k) => turned(w, st, j, k)) })));
     }
     if (loop) at[at.length - 1] = at[from];
     return { from, frames: n, loop };
@@ -82,8 +82,8 @@ function bake(p: Puppet, shots: (Shot & { ms?: number; once?: boolean })[], fps:
       return { ty: 'sh', ks: { a: 1, k: keep.map((i, m) => ({ t: i, s: [rows[i][k]], ...(m < keep.length - 1 ? { i: { x: 1, y: 1 }, o: { x: 0, y: 0 } } : {}) })) } };
     });
   };
-  const paint = (j: number, which: 'f' | 'l'): L | null => {
-    const cs = at.map((f) => f[j][which]), g = /^url\(#(\d+)\)$/.exec(cs[0] ?? '');
+  const paint = (j: number, which: 'f' | 'l', to?: number): L | null => {
+    const one = to === undefined ? null : d.cols[to], cs = at.map((f) => (one === null ? f[j][which] : typeof one === 'string' ? one : `url(#${to})`)), g = /^url\(#(\d+)\)$/.exec(cs[0] ?? '');
     if (!cs[0] || cs[0] === 'none') return null;
     if (g) {
       const c = d.cols[+g[1]] as { a?: number; s: string[] }, b = d.parts[j].box ?? [-50, -50, 50, 50], w = b[2] - b[0], h = b[3] - b[1], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, a = ((c.a ?? 0) * Math.PI) / 180, vx = (Math.sin(a) * w) / 2, vy = (-Math.cos(a) * h) / 2, stops = c.s.map(rgb), pos = (i: number) => c3(i / Math.max(1, stops.length - 1));
@@ -96,13 +96,13 @@ function bake(p: Puppet, shots: (Shot & { ms?: number; once?: boolean })[], fps:
   const layer = (nm: string, ks: L, more: L): L => ({ ddd: 0, nm, sr: 1, ks, ao: 0, ip: 0, op: n, st: 0, bm: 0, ...more });
   const drawn = (j: number) => { const q = d.parts[j]; return q.d !== undefined || !!q.v || !!q.hose; };
   /** a part's own outline as a layer; `halo` is a border round it in one colour; `flat` for a matte */
-  const shape = (j: number, stop: number, halo?: { w: number; c: string }, flat?: boolean): L[] => {
-    const q = d.parts[j], o = flat ? at.map(() => [100]) : shown(j, stop);
+  const shape = (j: number, stop: number, halo?: { w: number; c: string; by: number }, flat?: boolean, turn?: number): L[] => {
+    const q = d.parts[j], much = (f: Shot1[]) => (halo ? (f[halo.by].st < 0.01 ? 0 : 1) : turn === undefined ? 1 : f[j].ov[turn]), o = flat ? at.map(() => [100]) : shown(j, stop).map(([v], i) => [r2(v * much(at[i]))]), ov = turn === undefined ? null : q.ov![turn];
     if (!drawn(j) || !seen(o) || (!q.f && !q.l && !flat)) return [];
-    const it: L[] = [...outline(j)], w = (q.lw ?? 0) + (halo ? halo.w * 2 : 0), solid = (c: string) => { const v = rgb(c); return { c: still([c3(v[0]), c3(v[1]), c3(v[2]), 1]), o: still(r2(v[3] * 100)) }; };
-    const line = halo ? { ty: 'st', ...solid(halo.c) } : flat ? null : paint(j, 'l'), fill = halo ? (q.f ? { ty: 'fl', r: 1, ...solid(halo.c) } : null) : flat ? { ty: 'fl', r: 1, ...solid('#ffffff') } : paint(j, 'f');
+    const it: L[] = [...outline(j)], ws = at.map((f) => [r2((q.lw ?? 0) + (halo ? halo.w * 2 * f[halo.by].st : 0))]), w = Math.max(...ws.map(([v]) => v)), solid = (c: string) => { const v = rgb(c); return { c: still([c3(v[0]), c3(v[1]), c3(v[2]), 1]), o: still(r2(v[3] * 100)) }; };
+    const line = halo ? { ty: 'st', ...solid(halo.c) } : flat || ov?.[1] === 0 ? null : paint(j, 'l', ov ? q.l![ov[0]] : undefined), fill = halo ? (q.f ? { ty: 'fl', r: 1, ...solid(halo.c) } : null) : flat ? { ty: 'fl', r: 1, ...solid('#ffffff') } : ov?.[1] === 1 ? null : paint(j, 'f', ov ? q.f![ov[0]] : undefined);
     if (!halo && !flat && q.trim) { it.push({ ty: 'tm', s: still(0), e: prop(at.map((f) => [r2(f[j].trim * 100)]), 0.4, 0), o: still(0), m: 1 }); }
-    if (line && w) it.push({ ...line, w: still(r2(w)), lc: halo ? 2 : cap[q.cap ?? 'round'], lj: 2, ...(!halo && q.dash ? { d: [...q.dash.map((v, i) => ({ n: i % 2 ? 'g' : 'd', nm: `dash${i}`, v: still(v) })), { n: 'o', nm: 'offset', v: prop(at.map((f) => [r2(f[j].dash)]), 0.3, 0) }] } : {}) });
+    if (line && w) it.push({ ...line, w: ws.every(([v]) => v === ws[0][0]) ? still(ws[0][0]) : prop(ws, 0.2, 0), lc: halo ? 2 : cap[q.cap ?? 'round'], lj: 2, ...(!halo && q.dash ? { d: [...q.dash.map((v, i) => ({ n: i % 2 ? 'g' : 'd', nm: `dash${i}`, v: still(v) })), { n: 'o', nm: 'offset', v: prop(at.map((f) => [r2(f[j].dash)]), 0.3, 0) }] } : {}) });
     if (fill) it.push(fill);
     it.push({ ty: 'tr', p: still([0, 0]), a: still([0, 0]), s: still([100, 100]), r: still(0), o: still(100) });
     return [layer(q.id, { o: prop(o, 0.4, 0) }, { ty: 4, of: j, shapes: [{ ty: 'gr', nm: q.id, it }] })];
@@ -124,10 +124,10 @@ function bake(p: Puppet, shots: (Shot & { ms?: number; once?: boolean })[], fps:
     const all: L[] = [];
     if (q.st) {
       const [w, c, edge] = q.st, list = under(nd, true);
-      if (edge) { const v = rgb(edge), solid = `rgb(${v.slice(0, 3).map((x) => Math.round(x * 255)).join(',')})`, sh = comp(`${q.id} shadow`, list.flatMap((i) => shape(i, inner, { w: w + 1, c: solid })).reverse(), still(r2(v[3] * 100))); (sh.ks as L).p = still([0, r2(w * 0.55)]); all.push(sh); }
-      all.push(...list.flatMap((i) => shape(i, inner, { w, c })));
+      if (edge) { const v = rgb(edge), solid = `rgb(${v.slice(0, 3).map((x) => Math.round(x * 255)).join(',')})`, sh = comp(`${q.id} shadow`, list.flatMap((i) => shape(i, inner, { w: w + 1, c: solid, by: j })).reverse(), still(r2(v[3] * 100))); (sh.ks as L).p = still([0, r2(w * 0.55)]); all.push(sh); }
+      all.push(...list.flatMap((i) => shape(i, inner, { w, c, by: j })));
     }
-    all.push(...nd[1].flatMap((x) => node(x, inner)), ...shape(j, inner), ...nd[2].flatMap((x) => node(x, inner)));
+    all.push(...nd[1].flatMap((x) => node(x, inner)), ...shape(j, inner), ...(q.ov ?? []).flatMap((_, k) => shape(j, inner, undefined, undefined, k)), ...nd[2].flatMap((x) => node(x, inner)));
     if (!apart || !all.length) return all;
     const o = prop(shown(j, stop), 0.4, 0) as L, one = all.length === 1 ? { ...all[0], ks: { ...(all[0].ks as L), o } } : comp(q.id, [...all].reverse(), o);
     if (q.blend) one.bm = BLEND[q.blend] ?? 0;
@@ -137,14 +137,17 @@ function bake(p: Puppet, shots: (Shot & { ms?: number; once?: boolean })[], fps:
   };
   const layers = d.tree.flatMap((nd) => node(nd, -1)).reverse(), bg = background === undefined ? d.bg : background;
   if (bg) layers.push(layer('background', { ...none(), o: still(100) }, { ty: 1, sw: d.w, sh: d.h, sc: bg }));
-  return { d, marks, json: { v: '5.9.0', fr: fps, ip: 0, op: n, w: d.w, h: d.h, nm: p.name, ddd: 0, assets, layers: number(layers) } as L };
+  const lost = [
+    ...(d.zs ? ['A Lottie layer keeps its place, so what goes behind or in front on the way (z in a pose or a clip) stays where it was drawn. Draw it twice and fade between them, or use a live format.'] : []),
+  ];
+  return { d, marks, lost, json: { v: '5.9.0', fr: fps, ip: 0, op: n, w: d.w, h: d.h, nm: p.name, ddd: 0, assets, layers: number(layers) } as L };
 }
 
 const fileName = (p: Puppet) => p.name.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'mascot';
 
 export function toLottie(p: Puppet, shot: Shot & { ms?: number; fps?: number; background?: string | null }): PuppetFile {
-  const { d, json } = bake(p, [shot], shot.fps ?? 60, shot.background);
-  return { filename: `${fileName(p)}${shot.state ? `-${shot.state}` : shot.clip ? `-${shot.clip}` : ''}.json`, text: small(json), warnings: p.inputs.length || d.parts.some((q) => q.look) ? ['It plays what it does in this state. Gaze, taps and inputs need one of the live formats.'] : [] };
+  const { d, json, lost } = bake(p, [shot], shot.fps ?? 60, shot.background);
+  return { filename: `${fileName(p)}${shot.state ? `-${shot.state}` : shot.clip ? `-${shot.clip}` : ''}.json`, text: small(json), warnings: [...lost, ...(p.inputs.length || d.parts.some((q) => q.look) ? ['It plays what it does in this state. Gaze, taps and inputs need one of the live formats.'] : [])] };
 }
 
 const OPS: Record<Test['op'], string> = { '=': 'Equal', '!=': 'NotEqual', '>': 'GreaterThan', '<': 'LessThan', '>=': 'GreaterThanOrEqual', '<=': 'LessThanOrEqual' };
@@ -156,7 +159,7 @@ const OPS: Record<Test['op'], string> = { '=': 'Equal', '!=': 'NotEqual', '>': '
 export async function toDotLottie(p: Puppet, o: { fps?: number; background?: string | null } = {}): Promise<{ filename: string; blob: Blob; warnings: string[] }> {
   const main = p.layers[0], states = main?.states ?? [], warnings: string[] = [], fps = o.fps ?? 60;
   if (!states.length) throw new Error(`${p.name} has no states yet, and a .lottie is made of them.`);
-  const { d, marks, json } = bake(p, states.map((s) => ({ state: s.name, once: !!s.then })), fps, o.background), own = ['hover', 'press'].filter((n) => d.in.some((i) => i.n === n) && !p.inputs.some((i) => i.name === n)), can: Exclude<Input, { type: 'xy' }>[] = [...p.inputs.filter((i): i is Exclude<Input, { type: 'xy' }> => i.type !== 'xy'), ...own.map((name) => ({ name, type: 'boolean' as const, value: false }))], kind = (name: string) => can.find((i) => i.name === name)?.type;
+  const { d, marks, json, lost } = bake(p, states.map((s) => ({ state: s.name, once: !!s.then })), fps, o.background), own = ['hover', 'press'].filter((n) => d.in.some((i) => i.n === n) && !p.inputs.some((i) => i.name === n)), can: Exclude<Input, { type: 'xy' }>[] = [...p.inputs.filter((i): i is Exclude<Input, { type: 'xy' }> => i.type !== 'xy'), ...own.map((name) => ({ name, type: 'boolean' as const, value: false }))], kind = (name: string) => can.find((i) => i.name === name)?.type;
   json.markers = states.map((s, i) => ({ cm: s.name, tm: marks[i].from, dr: marks[i].frames }));
   const go = (toState: string, guards: L[], mix?: Mix): L => { const ms = mix?.ms ?? states.find((s) => s.name === toState)?.mix?.ms ?? 220; return ms ? { type: 'Tweened', toState, guards, duration: ms / 1000, easing: [0.42, 0, 0.58, 1] } : { type: 'Transition', toState, guards }; };
   const guard = (t: Test): L => (kind(t.input) === 'trigger' ? { type: 'Event', inputName: t.input } : { type: { boolean: 'Boolean', number: 'Numeric', choice: 'String' }[kind(t.input) as 'boolean'], inputName: t.input, conditionType: OPS[t.op], compareTo: t.value });
@@ -167,6 +170,8 @@ export async function toDotLottie(p: Puppet, o: { fps?: number; background?: str
     states: states.map((s, i) => ({ type: 'PlaybackState', name: s.name, animation: 'character', segment: s.name, autoplay: true, loop: marks[i].loop, transitions: [...usable.filter((m) => m.to !== s.name && (!m.from || m.from.includes(s.name))).map((m) => go(m.to, m.when.map(guard), m.mix)), ...(s.then ? [go(s.then, [{ type: 'Event', inputName: 'finished' }])] : [])] })),
     interactions: [...own.flatMap((inputName) => (inputName === 'hover' ? ['PointerEnter', 'PointerExit'] : ['PointerDown', 'PointerUp']).map((type, i) => ({ type, actions: [{ type: 'SetBoolean', inputName, value: !i }] }))), ...taps.map((inputName) => ({ type: 'PointerDown', ...(taps.length > 1 ? { layerName: p.parts.find((q) => q.tap === inputName)!.id } : {}), actions: [{ type: 'Fire', inputName }] })), ...states.filter((s) => s.then).map((s) => ({ type: 'OnComplete', stateName: s.name, actions: [{ type: 'Fire', inputName: 'finished' }] }))],
   };
+  warnings.push(...lost);
+  if (main.moves.some((m) => m.mix?.parts) || states.some((s) => s.mix?.parts)) warnings.push('Every part takes the same time from one state to another here: mix.part= is for the live formats.');
   if (p.layers.length > 1) warnings.push(`Only the layer "${main.name}" is in it: a .lottie is in one state at a time. What has to be there with it goes into that layer's own clips.`);
   if (d.parts.some((q) => q.look) || p.inputs.length > can.length - own.length) warnings.push('It does not follow the pointer. That needs one of the live formats.');
   const bytes = (v: unknown) => new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)) as Uint8Array<ArrayBuffer>;

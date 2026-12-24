@@ -18,28 +18,47 @@
 </p>
 
 <p align="center">
+  <a href="https://blooby-editor.vercel.app/docs"><b>Documentation</b></a> ·
+  <a href="https://blooby-editor.vercel.app/docs/tutorials">Tutorials, filmed key by key</a> ·
+  <a href="https://blooby-editor.vercel.app/docs/cli">Command line</a> ·
+  <a href="https://blooby-editor.vercel.app/docs/mcp">MCP</a> ·
+  <a href="https://blooby-editor.vercel.app">Studio</a>
+</p>
+
+<p align="center">
   <img src="docs/readme/film-hero.webp" width="100%" alt="Bram, a bearded character, fills the frame and laughs. He shrinks into a wall of nine as four round Blooby Classic mascots and four Blooby Puppet characters pop up round him, and then a grid of forty-five spirals out from the middle, each doing something different." />
 </p>
 <p align="center"><sub>Drawn by Blooby itself, like nearly every picture on this page: <code>pnpm --filter @blooby/api readme:films</code>.</sub></p>
+
+## Start
+
+| You have | Do this |
+|---|---|
+| **A terminal** | `npx @divyanshu-patil/blooby new nori.bloobypuppet --from buddy`, then `npx @divyanshu-patil/blooby preview nori.bloobypuppet` |
+| **A coding agent** (Claude Code, Codex, Cursor…) | `npx skills add divyanshu-patil/blooby-skill`, then ask: *"Make a mascot for this app with Blooby"* |
+| **An AI app without a terminal** | Your computer: `claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp`. Claude.ai and ChatGPT: add `https://blooby-opal.vercel.app/mcp` as a connector |
+| **A browser** | [Open the Studio](https://blooby-editor.vercel.app) |
+
+The first two need [Node 22](https://nodejs.org) and no account. [Every step, with a film of each](https://blooby-editor.vercel.app/docs/tutorials).
 
 ## For coding agents
 
 <img src="docs/readme/film-agent.webp" width="100%" alt="A terminal on the left: someone asks a coding agent for a sign-in owl, a charging robot, a streak coin and a badge. It runs blooby new, look, critique and export, and on the right the four characters are put together piece by piece. Then all four play: the owl hides its eyes while a password is typed, the robot charges, the coin flips and the penguin wakes up." />
 
 A character is one text file, so an agent can write it, look at it, fix it and ship it without opening an app. The command line
-gives it eyes: `look` puts any moments in one small picture, and `critique` says in words what is wrong. What comes out is a component
-that answers to your app: props, the pointer, taps.
+gives it eyes: `look` puts any moments in one small picture, and `critique` says in words what is wrong. What comes out is one file
+that answers to your app: its inputs, the pointer, taps.
 
 ```bash
 npx @divyanshu-patil/blooby init                                        # a skill for Claude Code, Codex, Cursor and others
 npx @divyanshu-patil/blooby new hoot.bloobypuppet --from hoot           # start from one that works, or from nothing
 npx @divyanshu-patil/blooby look hoot.bloobypuppet 0..1s/200ms --do "cover@100ms" -o look.png
 npx @divyanshu-patil/blooby critique hoot.bloobypuppet
-npx @divyanshu-patil/blooby export hoot.bloobypuppet --format react -o src/
+npx @divyanshu-patil/blooby export hoot.bloobypuppet --format web -o src/
 ```
 
-```tsx
-<Hoot cover={typingPassword} />
+```js
+hoot(element).set('cover', typingPassword);
 ```
 
 It works offline and needs no account. The skill holds what we know about motion: joints, timings, a figure with a wave, a jump and a
@@ -50,30 +69,43 @@ It is [on npm](https://www.npmjs.com/package/@divyanshu-patil/blooby) and needs 
 ### The same character, by two agents
 
 We gave two fresh Claude Code sessions (Claude Opus 5.6, no memory, no other instructions) the same empty app and the same brief, in words
-alone: a red panda that follows the pointer, hops and waves when clicked, and falls asleep. One of them was also told to use Blooby.
+alone: a small dragon who looks after your plants, follows the pointer, hops and waves when clicked, and falls asleep. One of them was also
+told to use Blooby.
 
 <p align="center">
-  <img src="docs/readme/film-tokens.webp" width="100%" alt="Two bars race: how many tokens an agent writes to make the same animated character, in one test from words alone. It is 73,959 without Blooby and 42,849 with it. The gap is marked: 31,110 fewer, 42% less to write. Below, the whole bill: 2.93 dollars without, 2.32 with. A red panda rides the end of the Blooby bar, and hops and waves when it is over." />
+  <img src="docs/readme/film-tokens.webp" width="100%" alt="Two bars race: how many tokens an agent writes to make the same animated character, in one test from words alone. It is 67,203 without Blooby and 38,361 with it. The gap is marked: 28,842 fewer, 43% less to write. Below, the whole bill: 2.49 dollars without, 1.81 with. A small green dragon rides the end of the Blooby bar, and hops and waves when it is over." />
 </p>
 
 | | Without Blooby | With Blooby | |
 |---|--:|--:|--:|
-| Tokens written | 73,959 | **42,849** | 42% fewer |
-| Cost at list price | $2.93 | **$2.32** | 21% cheaper |
-| Time | 13 min 14 s | **8 min 31 s** | 36% faster |
+| Tokens written | 67,203 | **38,361** | 43% fewer |
+| Every token, those read again from the cache too | **1,347,840** | 1,741,110 | 29% more |
+| Cost at list price | $2.49 | **$1.81** | 28% cheaper |
+| Time | 10 min 7 s | **6 min 25 s** | 37% faster |
 
-<p align="center">
-  <img src="docs/readme/agent-test.webp" width="100%" alt="Two red pandas side by side, made from the same brief. Both follow the cursor, hop and wave when clicked, and fall asleep at the press of a button. Above them: without Blooby 73,959 tokens written, 2.93 dollars, 13 minutes; with Blooby 42,849 tokens written, 2.32 dollars, 8.5 minutes." />
-</p>
-<p align="center"><sub>Recorded in the browser as the agents left them.</sub></p>
+| Without Blooby | With Blooby |
+|---|---|
+| ![A green dragon with a garland of leaves, holding a potted seedling: she crouches, hops and waves](docs/agent-test/round-4/without.webp) | ![A green dragon with leaves for ears and a small watering can: she crouches, hops and waves](docs/agent-test/round-4/with.webp) |
 
-What you have afterwards is one text file of 185 lines instead of 647 lines of TypeScript, that you can open in the Studio, give new moods,
-and export again for React Native or as a video. One test is an example, not a benchmark: in later ones, with a picture to copy, the gap was
-smaller, and once it went the other way. The brief, every number and what they made are in [docs/agent-test](docs/agent-test/README.md).
+What you have afterwards is one text file of 176 lines instead of 678 lines of TypeScript, that you can open in the Studio, give new moods,
+and export again as a video. One test is an example, not a benchmark: this was Blooby's third go at her, and in two
+earlier rounds, with a picture to copy, Blooby cost more. The brief, every number and what they made are in
+[docs/agent-test](docs/agent-test/README.md).
+
+### Where the tokens go
+
+An agent pays for what it writes, and again for everything it has read, with each step it takes. So Blooby keeps three things small:
+
+- **What it has to read.** One page of the skill and one example make a character: 14 KB, where it was 43 KB. Everything else is a page for one
+  special case. `help puppet` is a list of words, and `help puppet swing` explains one. The MCP server lists 22 tools instead of all 250, and
+  `search` finds the others.
+- **What it has to write.** A character is text with rules in it, not frames. `buddy` is a whole animal to dress, and `use wave` is a wave.
+- **How many steps it takes.** `look` answers with one picture of the moments that matter and the notes of `critique`, which has played every
+  state and every change. `export` says what to paste, so nobody opens the generated file.
 
 ### From Claude, ChatGPT or Cursor
 
-Blooby is an MCP server too. Copy your link from the editor's **AI → Connect AI apps** tab, add it to your AI app as a connector,
+Blooby is an MCP server too. Copy your link from **AI apps** on the dashboard, add it to your AI app as a connector,
 approve it on the Blooby page it opens, and ask it to animate. Each edit is saved as it lands and shows up in your open editor.
 See [docs/mcp](docs/mcp/README.md). `npx @divyanshu-patil/blooby mcp` is the same on your own computer.
 
@@ -90,7 +122,7 @@ the same thing, so you can take over from your agent at any point, and it from y
 <img src="docs/readme/film-pointer.webp" width="100%" alt="Four characters watch one cursor cross the frame. It clicks each of them: Bram laughs, Juno winks, the axolotl waves and the fox coin flips over." />
 
 The exported file is live. It follows the pointer, answers taps and drags, rests when it is off screen and holds still for people who
-ask for reduced motion. One file of 55 to 75 KB (about 20 KB zipped) for React, React Native or the web, with nothing to install on the web.
+ask for reduced motion. One file of 50 to 80 KB (about 20 KB zipped) for any web page, with nothing to install.
 
 ### They have states
 
@@ -184,7 +216,7 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 | | |
 |---|---|
 | **Characters** | Several mascots per project, each a body, a **face** layer, eyes and rubber-hose hands and legs that keep their length. Pin a foot or a hand in the world and the limb bends around it. One-click poses, saved mascot templates, roles for any layer |
-| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for React, React Native or the web, 55 to 75 KB (about 20 KB zipped). Eleven finished ones to take apart |
+| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for the web, 50 to 80 KB (about 20 KB zipped). Twelve finished ones to take apart |
 | **Motion** | Keyframes on every property with Bézier easing and a value graph, squash & stretch, anchor points, procedural shake / float / pendulum / **walk cycle** / follow-through / **jelly** |
 | **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
 | **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |
@@ -199,7 +231,6 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 |---|---|
 | Lottie JSON | Baked per frame from the same scene the canvas draws. Guides are left out. Blend modes, trim offset, flicker, jitter, echo, depth, camera, particles and per-letter motion bake exactly. **Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks have no Lottie equivalent here**: they are drawn in the editor, GIF, MP4 and PNG, and the export lists which layers lost them |
 | `.lottie` | Every state in one composition, with markers and the state machine (`s/<id>.json`) |
-| React Native pack | The `.lottie`, `blooby.machine.json` and a generated `Mascot.tsx` for `@lottiefiles/dotlottie-react-native` |
 | GIF / MP4 / WebM / PNG | Rasterised in the browser. The video container depends on `MediaRecorder` support |
 
 ## Quick start
@@ -288,7 +319,7 @@ Copilot agent ──► tools (copilot/tools.ts) ─┘  both call core/layers.t
                       ▼
                Project (core/types.ts) ─► evaluateRig / buildScene (core/scene.ts)
                                               ├─► <Shapes> (stage, thumbnails, admin splash, raster)
-                                              └─► bakeLottie ─► .lottie / React Native pack
+                                              └─► bakeLottie ─► Lottie / .lottie
 ```
 
 - **One document shape.** `Project` in `core/types.ts`. Old files are upgraded by
@@ -440,7 +471,7 @@ and ranges along with its tracks.
 packages/studio/    the editor, renderer, exporters and copilot: nearly all the logic
   src/core/         data model, store, scene evaluation, layers, mascots, presets, migrations
   src/ui/           stage, layers, inspector, timeline, graph editor, state editor, copilot panel
-  src/export/       Lottie baker, dotLottie container, React Native runtime, raster export
+  src/export/       Lottie baker, dotLottie container, raster export
   src/copilot/      agent loop, tools, prompt, Ollama client
   src/cloud/        API clients, auth, splashscreen overlay
 packages/cli/       the `blooby` command, its local MCP server and the skill for coding agents

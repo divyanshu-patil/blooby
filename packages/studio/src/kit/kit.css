@@ -217,7 +217,7 @@
 .dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px; }
 
 .field-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-.field-row label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.field-row label, .field-label { font-size: 13px; font-weight: 600; color: var(--ink); }
 .field-row input, .field-row textarea, .field-row select {
   min-height: 48px; padding: 10px 16px; font: inherit; font-size: 15px;
   background: var(--surface-high); border: 0; border-radius: var(--r-sm) var(--r-sm) 0 0; color: var(--ink);
@@ -435,3 +435,10 @@
 .auth-legal a { color: var(--on-surface-variant); }
 .auth-legal a:hover { color: var(--primary-text); }
 
+
+/* the docs beside the editor */
+.body-split, .px-body { display: flex; }
+.docs-dock { flex: 0 0 clamp(320px, 32vw, 460px); display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--line); background: var(--paper); }
+.docs-dock header { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line-soft); }
+.docs-dock header b { margin-right: auto; font-weight: 600; }
+.docs-dock iframe { flex: 1; width: 100%; border: 0; }

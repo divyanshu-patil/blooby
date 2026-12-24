@@ -40,7 +40,8 @@ export function toWeb(p: Puppet): PuppetFile {
  *   import mascot from './${slug(p.name)}.js';
  *   const m = mascot(document.querySelector('#here'));
  *   ${triggers(d)[0] ? `m.set('${triggers(d)[0]}')` : `m.set('${names(d).find((n) => n !== 'look' && n !== 'turn') ?? 'look'}', …)`}      inputs: ${names(d).join(', ')}
- *   m.go('${states(d)[0] ?? 'state'}')      states: ${states(d).join(', ') || 'none'}
+ *   m.go('${states(d)[0] ?? 'state'}')      states: ${states(d).join(', ') || 'none'}      m.state is the one it is in
+ *   m.pause()   m.play()   m.seek(1200, '${states(d)[0] ?? 'state'}')      exactly that moment of a state, always the same picture
  *   m.pointer(false)      takes no notice of the mouse; or some of { follow, touch, sensitivity, amount, smooth, near }
  */
 ${PLAYER}
@@ -48,6 +49,13 @@ export const doc = ${JSON.stringify(d)};
 export default (element, options) => mount(element, doc, options);
 `,
   };
+}
+
+/** The same as a plain script, for a page opened from disk or one without modules: `<script src="miso.script.js"></script>`, then `miso(element)`. */
+export function toScript(p: Puppet): PuppetFile {
+  const file = `${slug(p.name)}.script.js`, name = word(p.name).replace(/^./, (c) => c.toLowerCase());
+  const js = toWeb(p).text.replace(/^\/\*\*[\s\S]*?\*\/\n/, (a) => a.replace(/import .*;/, `<script src="${file}"></script>   it works from disk too`).replace(/= mascot\(/, `= ${name}(`)).replace(/^export const/m, 'const').replace(/^export default/m, `window[${JSON.stringify(name)}] =`);
+  return { filename: file, warnings: [], text: js.replace(/^(\/\*\*[\s\S]*?\*\/\n)([\s\S]*)$/, '$1(() => {\n$2})();\n') };
 }
 
 /** The same, as a page that opens by itself, with a button for everything it can do. */
@@ -149,7 +157,7 @@ export function toReactNative(p: Puppet): PuppetFile {
     text: `// @ts-nocheck — generated: the parts below the component are plain JavaScript. The props are typed.
 /** ${about(d)}
  *  Needs react-native-svg and react-native-reanimated. */
-import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { runOnJS, runOnUI, useAnimatedProps, useFrameCallback, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Path${gradients ? ', LinearGradient, RadialGradient, Stop' : ''} } from 'react-native-svg';
@@ -178,7 +186,7 @@ export interface ${name}Ref {
 
 export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ size = 200, state, playing = true, pointer: minds, onState, onEvent, onTap, label = ${JSON.stringify(d.n)}, style, ...inputs }, ref) {
   const still = useReducedMotion(), first = useMemo(() => { const st = start(doc, { state, inputs: given(inputs) }); if (still) settle(doc, st); return st; }, []);
-  const live = useSharedValue(null), frame = useSharedValue({ d: first.d, m: first.m, o: first.o, a: first.a, f: first.f, l: first.l, k: first.k, c: cutsOf(doc, first) });
+  const live = useSharedValue(null), frame = useSharedValue({ d: first.d, m: first.m, o: first.o, a: first.a, f: first.f, l: first.l, k: first.k, c: cutsOf(doc, first), b: borders(doc, first), t: turns(doc, first) }), [tree, setTree] = useState(first.tree);
   const said = useRef({}), k = ${d.w} / size;
   said.current = { onState, onEvent, onTap };
   const report = (events) => { for (const [kind, a, b] of events) kind === 'state' ? said.current.onState?.(b, a) : kind === 'tap' ? said.current.onTap?.(a) : said.current.onEvent?.(a); };
@@ -187,7 +195,8 @@ export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ s
   const show = (st) => {
     'worklet';
     if (st.events.length) { runOnJS(report)(st.events); st.events = []; }
-    frame.value = { d: st.d, m: st.m, o: st.o, a: st.a, f: st.f, l: st.l, k: st.k, c: cutsOf(doc, st) };
+    if (doc.zs && st.shown !== st.zkey) { st.shown = st.zkey; runOnJS(setTree)(st.tree); }
+    frame.value = { d: st.d, m: st.m, o: st.o, a: st.a, f: st.f, l: st.l, k: st.k, c: cutsOf(doc, st), b: borders(doc, st), t: turns(doc, st) };
   };
   useFrameCallback((t) => { const st = alive(); tick(doc, st, Math.min(50, t.timeSincePreviousFrame ?? 16)); show(st); }, playing && !still);
   // less motion was asked for: it is shown where each thing ends, and not on the way there
@@ -216,18 +225,22 @@ export const ${name} = forwardRef<${name}Ref, ${name}Props>(function ${name}({ s
   const hands = minds !== false ? { onStartShouldSetResponder: () => true, onResponderGrant: (e) => finger(e, 0), onResponderMove: (e) => finger(e, 1), onResponderRelease: (e) => finger(e, 2), onResponderTerminate: (e) => finger(e, 2) } : {};
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={[{ width: size, height: (size * ${d.h}) / ${d.w} }, style]} {...hands}>
-      <View pointerEvents="none"><Drawing frame={frame} first={first} size={size} /></View>
+      <View pointerEvents="none"><Drawing frame={frame} first={first} size={size} tree={tree} /></View>
     </View>
   );
 });
 
 const given = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 const AnimatedPath = Animated.createAnimatedComponent(Path), AnimatedG = Animated.createAnimatedComponent(G);
-const Outline = memo(function Outline({ i, frame, first, halo }) {
-  const q = doc.parts[i], moves = !!(q.v || q.hose), fills = !halo && q.f && q.f.length > 1, lines = !halo && q.l && q.l.length > 1, dashes = !halo && (q.dash || q.trim);
+/** how much there is of each border, and of what each part is turning into */
+const borders = (doc, st) => { 'worklet'; return st.P.map((P) => P[11]); };
+const turns = (doc, st) => { 'worklet'; return doc.parts.map((q, i) => (q.ov ? q.ov.map((_, k) => turned(doc, st, i, k)) : null)); };
+const Outline = memo(function Outline({ i, frame, first, halo, by, over }) {
+  const q = doc.parts[i], moves = !!(q.v || q.hose), late = over !== undefined, to = late ? doc.cols[(q.ov[over][1] ? q.l : q.f)[q.ov[over][0]]] : null, col = late ? (typeof to === 'string' ? to : \`url(#\${(q.ov[over][1] ? q.l : q.f)[q.ov[over][0]]})\`) : null, fills = !late && !halo && q.f && q.f.length > 1, lines = !late && !halo && q.l && q.l.length > 1, dashes = !late && !halo && (q.dash || q.trim);
   const animatedProps = useAnimatedProps(() => {
     const f = frame.value, out = { matrix: f.m[i] };
-    if (halo) out.opacity = f.a[i];
+    if (halo) { out.opacity = f.b[by] < 0.01 ? 0 : f.a[i]; out.strokeWidth = (q.lw || 0) + halo[0] * 2 * f.b[by]; }
+    if (late) out.opacity = f.t[i][over];
     if (moves) out.d = f.d[i];
     if (fills) out.fill = f.f[i];
     if (lines) out.stroke = f.l[i];
@@ -235,6 +248,7 @@ const Outline = memo(function Outline({ i, frame, first, halo }) {
     return out;
   });
   const width = (q.lw || 0) + (halo ? halo[0] * 2 : 0);
+  if (late) return <AnimatedPath animatedProps={animatedProps} d={first.d[i]} transform={first.m[i]} fill={q.ov[over][1] ? 'none' : col} stroke={q.ov[over][1] ? col : undefined} strokeWidth={q.ov[over][1] ? q.lw : 0} strokeLinecap={q.cap || 'round'} strokeLinejoin="round" />;
   return <AnimatedPath animatedProps={animatedProps} d={first.d[i]} transform={first.m[i]} fill={halo ? (q.f ? halo[1] : 'none') : first.f[i] || 'none'} stroke={width ? (halo ? halo[1] : first.l[i]) : undefined} strokeWidth={width} opacity={halo ? first.a[i] : undefined} strokeLinecap={q.cap || 'round'} strokeLinejoin="round" />;
 });
 const cutsOf = (doc, st) => { 'worklet'; return doc.cuts.map((i) => outside(doc, st, i)); };
@@ -249,15 +263,16 @@ const Part = memo(function Part({ n, frame, first }) {
   const animatedProps = useAnimatedProps(() => ({ opacity: frame.value.o[i] }));
   const halo = q.st && under(n, true);
   const inside = (<>
-    {halo && q.st[2] ? <G opacity={parseInt(q.st[2].length > 7 ? q.st[2].slice(7) : (q.st[2][4] || 'f') + (q.st[2][4] || 'f'), 16) / 255} y={q.st[0] * 0.55}>{halo.map((j) => <Outline key={j} i={j} halo={[q.st[0] + 1, q.st[2].length > 7 ? q.st[2].slice(0, 7) : q.st[2].slice(0, 4)]} {...same} />)}</G> : null}
-    {halo ? halo.map((j) => <Outline key={j} i={j} halo={q.st} {...same} />) : null}
+    {halo && q.st[2] ? <G opacity={parseInt(q.st[2].length > 7 ? q.st[2].slice(7) : (q.st[2][4] || 'f') + (q.st[2][4] || 'f'), 16) / 255} y={q.st[0] * 0.55}>{halo.map((j) => <Outline key={j} i={j} by={i} halo={[q.st[0] + 1, q.st[2].length > 7 ? q.st[2].slice(0, 7) : q.st[2].slice(0, 4)]} {...same} />)}</G> : null}
+    {halo ? halo.map((j) => <Outline key={j} i={j} by={i} halo={q.st} {...same} />) : null}
     {n[1].map((x) => <Part key={x[0]} n={x} {...same} />)}
-    {drawn(q) && (q.f || q.l) ? <Outline i={i} {...same} /> : null}
+    {drawn(q) && (q.f || q.l) ? <Outline key="own" i={i} {...same} /> : null}
+    {(q.ov || []).map((_, k) => <Outline key={\`o\${k}\`} i={i} over={k} {...same} />)}
     {n[2].map((x) => <Part key={x[0]} n={x} {...same} />)}
   </>);
   return <AnimatedG animatedProps={animatedProps} opacity={first.o[i]} clipPath={q.mask >= 0 ? \`url(#m\${q.mask})\` : undefined}>{q.cut >= 0 ? <G clipPath={\`url(#c\${q.cut})\`}>{inside}</G> : inside}</AnimatedG>;
 });
-const Drawing = memo(function Drawing({ frame, first, size }) {
+const Drawing = memo(function Drawing({ frame, first, size, tree }) {
   return (
     <Svg width={size} height={(size * doc.h) / doc.w} viewBox={\`0 0 \${doc.w} \${doc.h}\`}>
       <Defs>
@@ -267,7 +282,7 @@ ${gradients ? `        {doc.cols.map((c, i) => (typeof c === 'string' || c.none 
 ` : ''}        {doc.masks.map((i) => <ClipPath key={i} id={\`m\${i}\`}><Outline i={i} frame={frame} first={first} /></ClipPath>)}
         {doc.cuts.map((i) => <ClipPath key={i} id={\`c\${i}\`}><Cut i={i} frame={frame} first={first} /></ClipPath>)}
       </Defs>
-      {doc.tree.map((n) => <Part key={n[0]} n={n} frame={frame} first={first} />)}
+      {tree.map((n) => <Part key={n[0]} n={n} frame={frame} first={first} />)}
     </Svg>
   );
 });

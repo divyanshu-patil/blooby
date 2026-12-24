@@ -31,15 +31,15 @@ const own = (id: string, title: string, description: string, properties: Args, r
 const LOCAL = [
   own('project_open', 'Open a project file', 'Opens a .blooby.json or .bloobypuppet file; every other tool then works on it. Also how to pick the file up again after it changed on disk. path is relative to the folder this server was started in.', { path: str }, ['path']),
   own('project_create', 'Create a project file', 'Creates a .blooby.json file holding the default mascot at rest, or a finished animation when preset names one, and opens it. A path that ends in .bloobypuppet makes a rule-based character instead: from names a ready one (bram, juno, otis, pip, lotl, volt, hoot, streak; mika, dex and suki play a whole scene) or an .svg file, or it is a small one to grow.', { path: str, preset: str, name: str, from: str }, ['path'], true),
-  own('export', 'Export to a file', 'Writes the open project to path. lottie: the state shown. dotlottie: every state and the state machine. react-native: that with its component, in a folder. live: one component the app owns, whose head, eyes and mood move at runtime — for a mascot that follows a finger or live data (target react-native or react; poses { "Happy": 1200 } picks the moment of a state that is its mood). mp4, webm, gif: fps, scale, background ("transparent" is webm only). png, svg: atMs. Returns the files, what the format could not carry, and what is left to do in the app.',
-    { format: { type: 'string', enum: [...new Set([...FORMATS, ...PUPPET_FORMATS])] }, path: str, atMs: num, fromMs: num, toMs: num, width: num, background: str, fps: num, scale: num, target: { type: 'string', enum: ['react-native', 'react', 'web', 'html'] }, ...LIFE, poses: { type: 'object', additionalProperties: num }, strict: bool }, ['format', 'path']),
+  own('export', 'Export to a file', 'Writes the open project to path. lottie: the state shown. dotlottie: every state and the state machine. web, script, html: a character that is alive, one file with nothing to install. mp4, webm, gif: fps, scale, background ("transparent" is webm only). png, svg: atMs. Returns the files, what the format could not carry, and what is left to do in the app.',
+    { format: { type: 'string', enum: [...new Set([...FORMATS, ...PUPPET_FORMATS])] }, path: str, atMs: num, fromMs: num, toMs: num, width: num, background: str, fps: num, scale: num, ...LIFE, strict: bool }, ['format', 'path']),
   { ...own('report_issue', 'Tell Blooby what went wrong', REPORT_HELP, {}, []), category: 'agent' as const, inputSchema: REPORT_SCHEMA },
 ];
 
 /** The shared guides name the cloud's tools; the local ones that do the same are called this.
  *  Run over JSON text too, so no pattern may cross a quote or an escape. */
 const RENAMED: [RegExp, string][] = [
-  [/6\. SAVE — project_save[^\n\\"]*/, '6. SHIP — every edit is already in the file. export { format, path } writes Lottie, dotLottie or an app component.'],
+  [/6\. SAVE — project_save[^\n\\"]*/, '6. SHIP — every edit is already in the file. export { format, path } writes Lottie, dotLottie, a live web file or a film.'],
   [/\bpreset_search\b/g, 'search_presets'], [/\bpreset_get\b/g, 'get_preset'], [/\bpreset_apply\b/g, 'add_preset_to_timeline'], [/\bexport_start\b/g, 'export'],
 ];
 const local = (s: string) => RENAMED.reduce((t, [from, to]) => t.replace(from, to), s);
@@ -143,7 +143,7 @@ export async function callTool(l: Local, name: string, raw: Args): Promise<CallT
   }
 }
 
-const MORE = new Set(['search_presets', 'get_preset', ...Object.keys(HANDLERS)]);
+const MORE = new Set(['search_presets', 'get_preset', 'add_preset_to_timeline', ...Object.keys(HANDLERS)]);
 
 export async function createServer(root: string, file?: string): Promise<{ server: Server; local: Local }> {
   registerCapabilities([...LOCAL, RENDER_FRAME, RENDER_SEQUENCE].map((c) => ({ ...c, kind: 'server', since: '1.0.0', reversible: false, requires: [] })));

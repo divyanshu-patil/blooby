@@ -347,7 +347,7 @@ function Inputs() {
           </div>
 
           {/* §18 — what this input actually maps to in the app, next to the input itself */}
-          <p className="sm-note" title={`In React Native this input is driven by ${RUNTIME_SETTER[input.type]} — the generated <Mascot> calls it for you.`}>
+          <p className="sm-note" title={`In your app, the player sets this input with ${RUNTIME_SETTER[input.type]}.`}>
             → <strong>{RUNTIME_SETTER[input.type]}</strong>
           </p>
         </div>

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Editor, defaultProject, useEditor } from '@blooby/studio';
 
 /** jsdom has no ClipboardEvent.clipboardData — a stand-in the handlers can read and write. */
@@ -34,3 +34,15 @@ it('⌘C a mascot in one project, ⌘V it into another — a new mascot with its
   act(() => { useEditor.getState().undo(); });
   expect(Object.values(useEditor.getState().project.rig.nodes).filter((n) => n.kind === 'body').length).toBe(before);
 }, 30_000); // mounting the whole editor takes ~10s when the workspace's suites run side by side
+
+it('opens the docs beside the work, and closes them; an editor without docs has no button', () => {
+  render(<Editor docs="/docs" />);
+  const button = screen.getByRole('button', { name: 'Docs' });
+  expect(screen.queryByTitle('Blooby docs')).toBeNull();
+  fireEvent.click(button);
+  expect(screen.getByTitle('Blooby docs')).toHaveAttribute('src', '/docs/tutorial-classic');
+  fireEvent.click(screen.getByLabelText('Close the docs'));
+  expect(screen.queryByTitle('Blooby docs')).toBeNull();
+  cleanup(); render(<Editor />);
+  expect(screen.queryByRole('button', { name: 'Docs' })).toBeNull();
+});

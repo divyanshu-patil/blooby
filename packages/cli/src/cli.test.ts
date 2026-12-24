@@ -37,9 +37,10 @@ it('creates, edits, looks at, reviews and exports a mascot', async () => {
   for (const format of FORMATS.filter((f) => !VIDEO.includes(f))) {
     const e = await go('export', at('a'), '--format', format, '-o', at(`out/${format}/`));
     expect(e.ok, `${format}: ${e.summary}`).toBe(true);
-    expect(e.files.length).toBe(format === 'react-native' ? 4 : 1);
+    expect(e.files.length).toBe(1);
   }
-  expect((await go('export', at('a'), '--format', 'react-native', '-o', at('pack.zip'))).files).toEqual([at('pack.zip')]);
+  // put away for now: said in words, with what to take instead
+  for (const format of ['react-native', 'react', 'live']) expect((await go('export', at('a'), '--format', format)).error, format).toMatchObject({ code: 'INVALID_VALUE', message: expect.stringContaining('for now') });
 });
 
 it('reading writes nothing, and neither does a dry run', async () => {

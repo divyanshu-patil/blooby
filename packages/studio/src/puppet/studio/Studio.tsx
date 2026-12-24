@@ -2,18 +2,19 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ensureFonts } from '../../core/fonts';
 import { useEditor } from '../../core/store';
 import { WhatsNewButton } from '../../kit/WhatsNew';
+import { useDocs } from '../../kit/Docs';
 import { TourMenu } from '../../kit/TourMenu';
 import { Icon } from '../../ui/bits';
 import { MoreMenu } from '../../ui/MoreMenu';
 import { Split } from '../../ui/Resizable';
 import { Tooltips } from '../../ui/Tooltips';
 import type { Project } from '../../core/types';
-import { baseOf, duplicatePart, moveKeys, removeKeys, writeKey } from '../edit';
+import { baseOf, duplicatePart, moveKeys, pasteKeys, removeKeys, shiftWeights } from '../edit';
 import { film } from '../frames';
 import { Deliver } from './Deliver';
 import { Inspector } from './Inspector';
 import { Left, order, remove } from './Left';
-import { current, edit, goTo, select, targetOf, ui, usePuppet, useStudio, type KeyRef, type Page, type Tool } from './state';
+import { current, edit, goTo, select, targetOf, ui, usePuppet, useStudio, type Page, type Tool } from './state';
 import { Inputs, StateGraph, StatePanel } from './States';
 import { Timeline } from './Timeline';
 import { Viewer } from './Viewer';
@@ -38,8 +39,12 @@ const PAGES: { id: Page; name: string; icon: ReactNode; title: string }[] = [
 ];
 let copied: { target: string; prop: string; t: number; v: number | string; ease?: string }[] = [];
 
-export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: ReactNode; onSave?: (project: Project) => void; saveLabel?: string }) {
+/** the page of the docs about each page here */
+const ABOUT: Record<Page, string> = { draw: 'tutorial-draw', rig: 'tutorial-rig', animate: 'tutorial-animate', states: 'tutorial-states', deliver: 'app' };
+
+export default function Studio({ cloudBar, onSave, saveLabel, docs: base }: { cloudBar?: ReactNode; onSave?: (project: Project) => void; saveLabel?: string; docs?: string }) {
   const project = useEditor((s) => s.project), { puppet, problems } = usePuppet(), page = useStudio((s) => s.page), playing = useStudio((s) => s.playing), commit = useEditor((s) => s.commit), history = useEditor(), file = useRef<HTMLInputElement>(null), [warn, setWarn] = useState(true);
+  const docs = useDocs(base, ABOUT[page]);
   // its words are drawn from their typeface's own outlines
   const said = useEditor((s) => s.project.puppet);
   useEffect(() => { void ensureFonts(useEditor.getState().project); }, [said]);
@@ -76,7 +81,12 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
       if (mod && k === 'd' && base) { eat(); select([edit((q) => duplicatePart(q, base.id))]); return; }
       if (s.page === 'animate' && clip) {
         if (mod && k === 'c' && s.keys.length) { const first = Math.min(...s.keys.map((r) => r.t)); copied = clip.tracks.flatMap((t) => t.keys.filter((q) => s.keys.some((r) => r.target === t.target && r.prop === t.prop && r.t === q.t)).map((q) => ({ target: t.target, prop: t.prop, t: q.t - first, v: q.v, ease: q.ease }))); eat(); return; }
-        if (mod && k === 'v' && copied.length) { eat(); const at = Math.round(s.at), refs: KeyRef[] = []; edit((q) => { for (const c of copied) { const t = Math.min(clip.ms, at + c.t); writeKey(q, clip.name, c.target, c.prop, t, c.v); const put = q.clips.find((x) => x.name === clip.name)!.tracks.find((x) => x.target === c.target && x.prop === c.prop)!.keys.find((x) => x.t === t); if (put && c.ease) put.ease = c.ease; refs.push({ target: c.target, prop: c.prop, t }); } }); ui({ keys: refs }); return; }
+        if (mod && k === 'v' && copied.length) {
+          eat();
+          // keys of one part go to the part that is picked: the other foot, half a step later
+          const from = [...new Set(copied.map((c) => c.target))], to = from.length === 1 && s.sel[0] && !p.parts.find((x) => x.id === s.sel[0])?.pin ? s.sel[0] : null;
+          ui({ keys: edit((q) => pasteKeys(q, clip.name, copied.map((c) => (to ? { ...c, target: to } : c)), Math.round(s.at))) }); return;
+        }
         if (mod && k === 'a') { eat(); ui({ keys: clip.tracks.flatMap((t) => t.keys.map((q) => ({ target: t.target, prop: t.prop, t: q.t }))) }); return; }
         if ((k === 'backspace' || k === 'delete') && s.keys.length) { eat(); edit((q) => removeKeys(q, clip.name, s.keys)); ui({ keys: [] }); return; }
         if (k === ' ') { eat(); ui({ playing: !s.playing, live: false }); return; }
@@ -89,16 +99,20 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
       if (mod || e.altKey) return;
       if (k === 'l' && s.page !== 'states' && s.page !== 'deliver') return ui({ live: !s.live, playing: false });
       if (k === '0') return ui({ zoom: null, pan: [0, 0] });
-      if (k === 'escape') { if (s.points) return ui({ points: false, node: null }); if (s.tool !== 'select') return ui({ tool: 'select' }); return ui({ sel: base?.parent && s.sel.length ? [base.parent] : [], points: false, node: null, variant: null }); }
+      if (k === 'escape') { if (s.points) return ui({ points: false, node: null });
+        if (s.weights) return ui({ weights: false, pts: [] });
+        // the pen is lifted first: the next bone starts somewhere else. Then the tool is put down
+        if (s.tool === 'bone' && base?.bone) { let x = base; for (let up = p.parts.find((q) => q.id === x.parent); x.bone && up; up = p.parts.find((q) => q.id === x.parent)) x = up; return select(x.bone ? [] : [x.id]); } if (s.tool !== 'select') return ui({ tool: 'select' }); return ui({ sel: base?.parent && s.sel.length ? [base.parent] : [], points: false, node: null, variant: null }); }
       if (s.page === 'draw' || s.page === 'rig') {
-        const tool = ({ v: 'select', h: 'hand', p: 'pen', r: 'rect', o: 'ellipse', n: 'pin' } as Record<string, Tool>)[k];
-        if (tool) return ui({ tool, points: false, page: ['select', 'hand', 'pin'].includes(tool) ? s.page : 'draw', live: false });
+        const tool = ({ v: 'select', h: 'hand', p: 'pen', r: 'rect', o: 'ellipse', n: 'pin', b: 'bone' } as Record<string, Tool>)[k];
+        if (tool) return ui({ tool, points: false, page: tool === 'bone' ? 'rig' : ['select', 'hand', 'pin'].includes(tool) ? s.page : 'draw', live: false, weights: false, pts: [] });
         if (k === ']') return order(1);
         if (k === '[') return order(-1);
+        if (k === '}' || k === '{') return order(k === '}' ? 1 : -1, true);
         if (k === 'enter' && base?.shape?.kind === 'pen') return ui({ points: true, page: 'draw' });
         if (k === 'backspace' || k === 'delete') {
           eat();
-          if (s.points && base) { const i = s.node, sh = s.variant ? base.variants?.[s.variant] : base.shape; if (i !== null && sh?.nodes && sh.nodes.length > 2) { edit((q) => { const x = q.parts.find((y) => y.id === base.id)!; (s.variant ? x.variants![s.variant] : x.shape!).nodes!.splice(i, 1); }); ui({ node: null }); } return; }
+          if (s.points && base) { const i = s.node, sh = s.variant ? base.variants?.[s.variant] : base.shape; if (i !== null && sh?.nodes && sh.nodes.length > 2) { edit((q) => { const x = q.parts.find((y) => y.id === base.id)!; if (!s.variant) shiftWeights(x, i, -1); (s.variant ? x.variants![s.variant] : x.shape!).nodes!.splice(i, 1); }); ui({ node: null }); } return; }
           return remove();
         }
         if (k.startsWith('arrow') && base) { eat(); const by = e.shiftKey ? 10 : 1, dx = k === 'arrowleft' ? -by : k === 'arrowright' ? by : 0, dy = k === 'arrowup' ? -by : k === 'arrowdown' ? by : 0; edit((q) => { for (const id of new Set(s.sel.map((z) => baseOf(q, z)?.part.id))) { const x = q.parts.find((y) => y.id === id); if (x) x.at = [x.at[0] + dx, x.at[1] + dy]; } }, 'nudge'); }
@@ -124,6 +138,7 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
         <span className="topbar-group" role="group" aria-label="History"><button className="btn ghost icon" onClick={history.undo} title="Undo (⌘Z)" aria-label="Undo"><Icon name="undo" size={17} /></button><button className="btn ghost icon" onClick={history.redo} title="Redo (⇧⌘Z)" aria-label="Redo"><Icon name="redo" size={17} /></button></span>
         <span className="spacer" />
         <span className="px-note">{puppet.size[0]} × {puppet.size[1]} · {puppet.parts.length} parts</span>
+        {docs.button}
         <WhatsNewButton surface="editor" />
         <TourMenu tours={STUDIO_TOURS} label="Show me around" />
         <MoreMenu head={`${puppet.parts.length} parts · ${puppet.clips.length} clips · ${puppet.layers.reduce((n, l) => n + l.states.length, 0)} states`} items={[
@@ -140,6 +155,7 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
           { min: 320, scroll: false, content: bottom ? <Split direction="column" storageKey={`px-${page}`} flexIndex={0} panes={[{ scroll: false, content: center }, { min: 130, max: 640, scroll: false, default: Math.round(Math.min(340, window.innerHeight * 0.36)), content: bottom }]} /> : center },
           { min: 230, max: 480, default: page === 'deliver' ? 360 : 288, scroll: false, content: page === 'states' ? <StatePanel /> : page === 'deliver' ? <Deliver /> : <Inspector /> },
         ]} />
+        {docs.dock}
       </div>
       <nav className="px-pages" aria-label="Pages" data-tour="px-pages">{PAGES.map((q) => <button key={q.id} aria-current={page === q.id ? 'page' : undefined} title={q.title} data-tour={`px-page-${q.id}`} onClick={() => goTo(q.id)}>{q.icon}<span>{q.name}</span></button>)}</nav>
       <Tooltips />

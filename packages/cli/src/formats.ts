@@ -1,11 +1,14 @@
 import { buildLive, CapabilityError, type ExportedFile } from '@blooby/studio/engine';
 import { dirname, resolve } from 'node:path';
 import { appOf } from './describe';
+import { PUT_AWAY } from '@blooby/studio/components';
+import { away } from './names';
 import { exportTo, type Made, type OpenFile } from './studio';
 import { exportVideo, VIDEO } from './video';
 
 /** The one way to make a file of any format (names.ts lists them). */
 export async function makeFile(o: OpenFile, format: string, out: string | undefined, a: Record<string, unknown>, strict?: boolean): Promise<Made> {
+  if (away(format, false)) throw new CapabilityError('INVALID_VALUE', PUT_AWAY, { field: 'format', suggestion: '--format dotlottie keeps every state and input for a dotLottie player. What must follow a pointer is a character: blooby new x.bloobypuppet --from buddy' });
   if (VIDEO.includes(format)) return exportVideo(o, format, out, a);
   if (format === 'live') return exportTo(o, format, out, a, strict, () => live(o, out, a));
   return exportTo(o, format, out, a, strict);

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import {
   AssetPreview, CHARACTERS, ChipBar, Dialog, EmptyState, ErrorState, LiveCharacter, LoadingGrid, PageHeader, ProjectCard, SearchBar,
   builtinPresets, projectsApi, useAsync, type ProjectRow,
@@ -49,9 +50,9 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
       </PageHeader>
 
       <div className="page-body">
-        <div style={{ marginBottom: 15 }}>
+        {!!data?.items.length && <div style={{ marginBottom: 15 }}>
           <ChipBar options={SORTS} value={sort} onChange={setSort} />
-        </div>
+        </div>}
 
         {loading && <LoadingGrid />}
         {error && <ErrorState message={error} onRetry={reload} />}
@@ -61,11 +62,7 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
           q
             ? <EmptyState title="No matches" note={`Nothing here matches “${q}”.`} />
             : <>
-                <EmptyState
-                  title="No projects yet"
-                  note="Create your first project and start animating, or open an example and make it yours."
-                  action={<button className="btn primary" onClick={() => setCreating(true)}>Create project</button>}
-                />
+                <FirstSteps onOpen={onOpen} onBlank={() => setCreating(true)} />
                 <h2 className="examples-more">Examples</h2>
                 <ExampleGrid onOpen={onOpen} />
               </>
@@ -110,6 +107,51 @@ export function Dashboard({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+const BUDDY = CHARACTERS.find((c) => c.id === 'buddy')!;
+/** the whole animal, called what the person called it */
+const buddy = (name: string) => ({ puppet: BUDDY.text.replace(/^puppet \S+/m, `puppet ${JSON.stringify(name)}`) });
+const TERMINAL = 'npx @divyanshu-patil/blooby new nori.bloobypuppet --from buddy';
+
+/** An account with nothing in it: three ways to have something on the stage a moment from now, and somebody doing it to watch. */
+function FirstSteps({ onOpen, onBlank }: { onOpen: (id: string) => void; onBlank: () => void }) {
+  const [busy, setBusy] = useState(''), [error, setError] = useState<string | null>(null), [copied, setCopied] = useState(false);
+  const make = async (what: string, name: string, project?: unknown) => {
+    if (busy) return;
+    setBusy(what); setError(null);
+    try { onOpen((await projectsApi.create({ name, ...(project ? { project } : {}) })).id); }
+    catch (e) { setError(e instanceof Error ? e.message : 'Could not create the project.'); setBusy(''); }
+  };
+  return (
+    <section className="first" aria-labelledby="first-h">
+      <h2 id="first-h">No projects yet. Pick a way to start</h2>
+      {error && <p className="setting-alert" role="alert">{error}</p>}
+      <div className="first-ways">
+        <button type="button" className="start" title="Make a copy of Buddy and open it" disabled={!!busy} onClick={() => void make('buddy', 'My character', buddy('My character'))}>
+          <span className="start-stage" aria-hidden><LiveCharacter text={BUDDY.text} /></span>
+          <b>{busy === 'buddy' ? 'Opening…' : 'Dress up a ready character'}</b>
+          <small>Buddy already waves, hops and sleeps. Change the colours, the ears, the clothes, and download it for your app.</small>
+        </button>
+        <button type="button" className="start" title="Open the round Blooby with its library of animations" disabled={!!busy} onClick={() => void make('classic', 'My first animation')}>
+          <span className="start-stage" aria-hidden><AssetPreview kind="preset" data={HELLO} /></span>
+          <b>{busy === 'classic' ? 'Opening…' : 'Animate the round Blooby'}</b>
+          <small>Click one of {builtinPresets().length} finished animations, then change it on the timeline. Exports to Lottie, GIF and video.</small>
+        </button>
+        <div className="start first-code">
+          <b>Stay in your code editor</b>
+          <small>Everything here is also a command line, for you or your coding agent. It needs no account.</small>
+          <code>{TERMINAL}</code>
+          <span className="first-row">
+            <button type="button" className="btn sm" title="Copy the command" onClick={() => void navigator.clipboard.writeText(TERMINAL).then(() => setCopied(true))}>{copied ? 'Copied' : 'Copy'}</button>
+            <Link className="btn ghost sm" to="/docs/cli" title="The command line, explained">Command line</Link>
+            <Link className="btn ghost sm" to="/docs/agents" title="Claude Code, Codex and Cursor">Coding agents</Link>
+          </span>
+        </div>
+      </div>
+      <p className="first-more">Rather watch first? <Link to="/docs/tutorials">See it done, key by key</Link>. Rather draw from nothing? <button type="button" className="link" title="Name it, and choose an empty stage" onClick={onBlank}>Create project</button></p>
+    </section>
+  );
+}
+
 /** The ready characters, alive. Opening one makes a copy that is yours to take apart. */
 function ExampleGrid({ onOpen }: { onOpen: (id: string) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
@@ -149,14 +191,14 @@ export function Examples({ onOpen }: { onOpen: (id: string) => void }) {
 /** The two things a project can be, side by side and each doing what it does. */
 const KINDS = [
   { id: 'classic', name: 'Blooby Classic', note: 'The round mascot. Drop in ready-made animations, then change them on a timeline.' },
-  { id: 'puppet', name: 'Blooby Puppet', note: 'Your own character, from an empty stage. Every layer moves by a rule: it looks, swings, stretches and answers taps.' },
+  { id: 'puppet', name: 'Blooby Puppet', note: 'Your own character. Every layer moves by a rule: it looks, swings, stretches and answers taps.' },
 ] as const;
 const HELLO = builtinPresets().find((p) => p.id === 'p_hii')!;
 
 /** Name it, pick which of the two it is, and land straight in the editor (spec §11). */
 function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectRow) => void }) {
   const [name, setName] = useState('Untitled');
-  const [kind, setKind] = useState<(typeof KINDS)[number]['id']>('classic');
+  const [kind, setKind] = useState<(typeof KINDS)[number]['id']>('classic'), [empty, setEmpty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -165,8 +207,7 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
     setBusy(true); setError(null);
     const called = name.trim() || 'Untitled';
     try {
-      // a puppet starts with nothing on its stage: the finished ones are under Examples
-      onCreated(await projectsApi.create({ name: called, ...(as === 'puppet' ? { project: { puppet: `puppet ${JSON.stringify(called)} 480\n` } } : {}) }));
+      onCreated(await projectsApi.create({ name: called, ...(as === 'puppet' ? { project: empty ? { puppet: `puppet ${JSON.stringify(called)} 480\n` } : buddy(called) } : {}) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create the project.');
       setBusy(false);
@@ -192,6 +233,15 @@ function CreateDialog({ onClose, onCreated }: { onClose: () => void; onCreated: 
           </button>
         ))}
       </div>
+      {kind === 'puppet' && (
+        <div className="field-row">
+          <span id="pstart" className="field-label">Start with</span>
+          <div className="seg" role="group" aria-labelledby="pstart">
+            <button type="button" aria-pressed={!empty} title="A whole animal that already moves, to make your own" onClick={() => setEmpty(false)}>Buddy, ready to dress</button>
+            <button type="button" aria-pressed={empty} title="Nothing on it: draw every part yourself" onClick={() => setEmpty(true)}>An empty stage</button>
+          </div>
+        </div>
+      )}
       <div className="field-row">
         <label htmlFor="pname">Project name</label>
         <input id="pname" value={name} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)}

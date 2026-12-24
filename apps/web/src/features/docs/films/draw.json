@@ -1,0 +1,69 @@
+{
+ "seconds": 81,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Click **New project**, then **Blooby Puppet**, then **An empty stage**."
+  },
+  {
+   "t": 4.4,
+   "text": "Give it a name and press [[↵ Enter]]."
+  },
+  {
+   "t": 7.3,
+   "text": "Press [[O]] for the ellipse tool and drag on the stage. This is the body."
+  },
+  {
+   "t": 11.8,
+   "text": "Name it at the top right: type `body` and press [[↵ Enter]]. Rules and animations will call it that."
+  },
+  {
+   "t": 17.6,
+   "text": "Click the colour under **Paint**, type `59b89c` and press [[↵ Enter]]."
+  },
+  {
+   "t": 22,
+   "text": "On the left, under **Ready-made parts**, click **gems** for eyes, then **smile**, then **cheeks**. They go on the body, in the right size, and already blink."
+  },
+  {
+   "t": 28,
+   "text": "Press [[Esc]] until the body is selected: each press goes up to what a part hangs on."
+  },
+  {
+   "t": 33,
+   "text": "Press [[O]] again and drag a small ear at the top left. Name it `earL`."
+  },
+  {
+   "t": 38.9,
+   "text": "Click **Mirror**. The other ear is now a copy that follows this one."
+  },
+  {
+   "t": 43.2,
+   "text": "Press [[⇧ []] to put both ears behind the body."
+  },
+  {
+   "t": 46.5,
+   "text": "Press [[⌘ 2]] for the **Rig** page. A rule says how a part moves by itself, so nobody has to animate it."
+  },
+  {
+   "t": 52.4,
+   "text": "With the ear picked, click **Swing** under **Add a rule**. It now hangs from its joint and turns when the head moves."
+  },
+  {
+   "t": 58.4,
+   "text": "Set **Joint Y** to `30`: the joint goes to the bottom of the ear, where it meets the head."
+  },
+  {
+   "t": 63.7,
+   "text": "Press [[Esc]] to go up to the body, and click **Look**. The whole head turns to the pointer; the eyes had this rule from the start."
+  },
+  {
+   "t": 69.7,
+   "text": "Press [[L]] for **Live** and move the mouse about. It looks at you, blinks, and the ears swing along."
+  },
+  {
+   "t": 75.7,
+   "text": "It is saved as you go: the green dot at the top says so. Press [[⌘ S]] to save at once."
+  }
+ ]
+}

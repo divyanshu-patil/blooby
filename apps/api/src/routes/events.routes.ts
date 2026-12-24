@@ -1,8 +1,7 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { optionalAuth } from '../middlewares/authenticate.js';
 import { validate } from '../middlewares/validateDto.js';
-import { caller } from '../middlewares/rateLimiter.js';
+import { viewLimiter } from '../middlewares/rateLimiter.js';
 import { pageViewsService } from '../services/pageViews.service.js';
 import { env } from '../config/env.js';
 import { pageViewDto, type PageViewDto } from '../dtos/events/index.js';
@@ -19,23 +18,6 @@ import { pageViewDto, type PageViewDto } from '../dtos/events/index.js';
  * the database.
  */
 export const eventsRoutes = Router();
-
-/**
- * Its own limit, tighter than the app's.
- *
- * This is the one endpoint anybody can call without an account, and its whole job is to
- * insert rows, so it is the obvious thing to point a script at. 120 a minute is far more
- * than a person clicking around can produce and far less than a flood.
- */
-const viewLimiter = rateLimit({
-  windowMs: 60_000,
-  limit: 120,
-  keyGenerator: caller,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  passOnStoreError: true,
-  message: { error: 'Too many events.', code: 'rate_limited' },
-});
 
 const selfHost = (() => { try { return new URL(env.appUrl).hostname.replace(/^www\./, ''); } catch { return ''; } })();
 

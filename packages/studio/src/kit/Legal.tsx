@@ -132,7 +132,7 @@ function Terms() {
       <p>You own the projects, artwork and animations you create. You give us permission to store, process and
         display them only as needed to run blooby for you — and, for anything you make public or publish to the
         library, to show it to other people and let them view and copy it inside blooby.</p>
-      <p>Exports (Lottie, .lottie, GIF, video, PNG and the React Native pack) are yours to use anywhere, including
+      <p>Exports (Lottie, .lottie, JavaScript, GIF, video and PNG) are yours to use anywhere, including
         commercially. The built-in presets and mascots may be used in what you make and export.</p>
 
       <h2>What you mustn’t do</h2>

@@ -1,0 +1,45 @@
+{
+ "seconds": 67,
+ "steps": [
+  {
+   "t": 0,
+   "text": "A walk is one foot, done once. Open Volt, press [[⌘ 3]] and make a clip `walk` of 800 ms, two steps, that goes round."
+  },
+  {
+   "t": 6,
+   "text": "**Contact.** At 0 the front foot is ahead and on its heel: **Move X** `36`, **Rotate** `-16`."
+  },
+  {
+   "t": 12.9,
+   "text": "At 100 it is flat: **Rotate** `0`. At 400, half way, it is behind: **Move X** `-36`."
+  },
+  {
+   "t": 21.8,
+   "text": "While it is down the ground carries it along, at one speed. Click the key at 400 and pick **Even**."
+  },
+  {
+   "t": 27.5,
+   "text": "**Lift.** Off the toes at 500, `26`; up and forward at 600: **Move Y** `-40`. At 800 it is back where it began."
+  },
+  {
+   "t": 36.2,
+   "text": "The back foot does the same half a round later. [[⌘ A]] and [[⌘ C]] copy the keys, then select `footB`, go to 400 and press [[⌘ V]]."
+  },
+  {
+   "t": 42.2,
+   "text": "The clip goes round, so what ran over its end came in at the start. Both feet walk."
+  },
+  {
+   "t": 47.1,
+   "text": "The weight: the `torso` sinks as a foot takes it, `11` at 100, and is highest as the other one passes, `-4` at 300."
+  },
+  {
+   "t": 53.9,
+   "text": "Twice a round, so copy those three to 400. The feet stay on the ground while the body moves: that is what the targets are for."
+  },
+  {
+   "t": 59.9,
+   "text": "Press [[Space]]. Two feet and a torso; knees, hips and arms have not one key."
+  }
+ ]
+}

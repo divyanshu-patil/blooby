@@ -380,19 +380,19 @@ FILMS.classic = {
 
 // one each, for a table
 
-// the two agents of docs/agent-test: what each wrote in the first round
+// the two agents of docs/agent-test: what each wrote in the last round
 
 FILMS.tokens = {
-  alt: 'Two bars race: how many tokens an agent writes to make the same animated character, in one test from words alone. It is 73,959 without Blooby and 42,849 with it. The gap is marked: 31,110 fewer, 42% less to write. Below, the whole bill: 2.93 dollars without, 2.32 with. A red panda rides the end of the Blooby bar, and hops and waves when it is over.',
+  alt: 'Two bars race: how many tokens an agent writes to make the same animated character, in one test from words alone. It is 67,203 without Blooby and 38,361 with it. The gap is marked: 28,842 fewer, 43% less to write. Below, the whole bill: 2.49 dollars without, 1.81 with. A small green dragon rides the end of the Blooby bar, and hops and waves when it is over.',
   make: () => {
-    const at0 = join(import.meta.dirname, '../../../docs/agent-test'), log = (JSON.parse(readFileSync(join(at0, 'tokens.json'), 'utf8')) as Record<'without' | 'with', { tokens: number; cost: number }>[]).slice(0, 1), sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
+    const at0 = join(import.meta.dirname, '../../../docs/agent-test'), log = (JSON.parse(readFileSync(join(at0, 'tokens.json'), 'utf8')) as Record<'without' | 'with', { tokens: number; cost: number }>[]).slice(-1), sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
     const rows = ([['Without Blooby', '#3565c4', 'without', 118], ['With Blooby', '#c2620e', 'with', 398]] as const).map(([name, color, who, y]) => { const each = log.map((q) => q[who].tokens); return { name, color, y, each, all: sum(each), cost: sum(log.map((q) => q[who].cost)) }; });
     const page = '#d8e7ef', ink = '#1d1c21', soft = '#4a5660', line = '#b9cdd8', X = 60, TALL = 36, RUN = 2900, END = 4680, most = Math.max(...rows.map((r) => r.all)), px = (W - 2 * X) / most;
     const less = rows[0].all < rows[1].all ? 0 : 1, few = rows[less], many = rows[1 - less], gap = many.all - few.all, dear = rows[1].cost - rows[0].cost;
     const figure = (v: number) => Math.round(v).toLocaleString('en-US'), money = (v: number) => `$${v.toFixed(2)}`;
     /** how much of each round is written by now: they take turns, a third of the time each */
     const step = RUN / log.length, part = (i: number, ms: number) => ramp(ms, i * step + (i ? 90 : 0), (i + 1) * step - 60), soFar = (r: (typeof rows)[number], ms: number) => sum(r.each.map((v, i) => v * part(i, ms)));
-    const panda = puppet(join(at0, 'round-1/with/panda.bloobypuppet'), 'look=.8,.1 poke@2950ms look=0,0@3300ms', { warm: MS, even: true, box: [70, 80, 400, 455] });
+    const rider = puppet(join(at0, 'round-4/with/juniper.bloobypuppet'), 'look=.8,.1 poke@2950ms look=0,0@3300ms', { warm: MS, even: true, box: [40, 20, 560, 632] });
     const hatch = Array.from({ length: 60 }, (_, i) => `M${X + few.all * px - 40 + i * 14} ${few.y + TALL}l${TALL} ${-TALL}`).join('');
     return (ms) => {
       const back = 1 - into(ms, END, MS - 30), here = (a: number) => out(ms, a, a + 260) * (1 - ramp(ms, END - 60, END + 160));
@@ -409,7 +409,7 @@ FILMS.tokens = {
         + say(Math.abs(dear) < 0.005 ? 'the same' : `${money(Math.abs(dear))} ${dear > 0 ? 'more' : 'less'} with Blooby`, W - X, 638, { size: 22, fill: soft, align: 'right' }), here(RUN + 700));
       const PW = 140, PH = 158, px0 = clamp(X + ends[1] - PW * 0.7, X - 20, W - PW);
       return rect(0, 0, W, H, page) + say('The same character, by two agents', X, 74, { size: 34, face: 'bold', fill: ink }) + say('one test, from words alone', W - X, 74, { size: 24, fill: soft, align: 'right' })
-        + bars.join('') + margin + put(panda, ms, [px0, rows[1].y - PH + 4, PW, PH], { fill: 1, stand: 1 }) + said + bill;
+        + bars.join('') + margin + put(rider, ms, [px0, rows[1].y - PH + 4, PW, PH], { fill: 1, stand: 1 }) + said + bill;
     };
   },
 };

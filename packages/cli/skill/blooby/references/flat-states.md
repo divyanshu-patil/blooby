@@ -21,4 +21,4 @@ npx @divyanshu-patil/blooby export buddy.blooby.json --format dotlottie -o buddy
 - Give every value a rule, including the way back to rest.
 - `add_rule` works from whatever state is current. `add_transition` is for one exact pair.
 - In the app, set inputs. Do not call `play()`: it runs every state end to end.
-- With `--format live` the same states become the `mood` prop. Each is one held pose: the component picks the longest-held moment, and `--pose Happy=1200` picks another.
+

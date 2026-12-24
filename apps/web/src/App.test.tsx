@@ -15,7 +15,6 @@ vi.mock('@blooby/studio', async () => {
     // the splash covers the app until it finishes; in a test it should get out of the way
     Splashscreen: ({ onDone }: { onDone: () => void }) => { queueMicrotask(onDone); return null; },
     startTour: vi.fn(),
-    startTourWhenReady: vi.fn(),
     projectsApi: new Proxy({}, { get: (_, k: string) => (...a: unknown[]) => h.api[k]?.(...a) ?? new Promise(() => {}) }),
     authApi: { seenRelease: h.seenRelease },
     configureWhatsNew: (c: { save: (v: string) => void }) => { h.saves.push(c.save); (actual.configureWhatsNew as (c: unknown) => void)(c); },
@@ -98,11 +97,11 @@ it('offers a way back from a URL that does not exist', () => {
 
 const ann = { id: 'u1', email: 'ann@example.com' };
 
-it('navigates between sections and replays the tour', async () => {
+it('navigates between sections and shows the way round when asked', async () => {
   useSession.mockReturnValue({ user: { ...ann, name: 'Ann' }, ready: true });
   at('/projects');
   expect(screen.getByText('Ann')).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: /replay the tour/i }));
+  await userEvent.click(screen.getByRole('button', { name: /show me around/i }));
   expect(startTour).toHaveBeenCalled();
   await userEvent.click(screen.getByText('Library'));
   expect(screen.getByRole('heading', { name: 'Library' })).toBeInTheDocument();

@@ -91,7 +91,8 @@ export function useAutosave(projectId: string | null, project: Project, enabled:
   useEffect(() => {
     if (!projectId || !enabled || conflict) return;
     if (adopting.current) { adopting.current = false; setState('saved'); return; }
-    setState((s) => (s === 'saving' ? s : 'dirty'));
+    // only when it changes: a drag edits on every move, and React stops counting at fifty in a row
+    if (state !== 'dirty') setState((s) => (s === 'saving' ? s : 'dirty'));
     const t = setTimeout(() => void flush(), DEBOUNCE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

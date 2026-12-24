@@ -5,50 +5,40 @@ description: Design, animate and export any character or animated illustration l
 
 # Blooby
 
-Runs on this computer, through `npx @divyanshu-patil/blooby`. No account needed: that is only for `references/account.md`, when the person wants their projects or presets from blooby-editor.vercel.app. Keep the file you make in the repo: git is its undo.
+Runs on this computer, through `npx @divyanshu-patil/blooby`. No account. Keep the file you make in the repo: git is its undo.
 
-## Pick one, then read its page
+## Pick one, read its one page
 
 | | A character, `.bloobypuppet` | The flat Blooby, `.blooby.json` |
 |---|---|---|
-| What it is | anything you can describe, in layers that each follow rules: a person, an animal, an object, a badge, a loader, words | one flat body and two eyes, with many finished animations |
-| Pick it when | they want their own shape, a face with features, hair, clothes or props that trail, or anything interactive | they ask for Blooby itself, or one of its finished animations is what they mean |
-| How you make it | write a short text file | run capabilities on a project |
+| What it is | anything you can describe, a short text in layers that follow rules | one flat body and two eyes, with many finished animations |
+| Pick it when | they want their own shape, a face, clothes, props, or it must react | they ask for Blooby itself, or one of its finished animations is what they mean |
 | Read | `references/characters.md` | `references/flat.md` |
 
-Read only the page of the kind you picked: the `flat-` pages are about the other one. If it has limbs, or does more than look around and blink, read `references/motion.md` too: joints, timings and a figure with a wave, a jump and a walk to start from.
+Not sure? A character. That page is enough: do not read the others until it sends you there, and look one word up with `npx @divyanshu-patil/blooby help puppet <word>`.
 
-Not sure? Write a character: it can be anything, everything it does can be interactive, and it exports to every format.
+## The way that works
+1. The app first: its framework, its colours, where assets live.
+2. Say in one line who it is: its big shape, its three colours, the one thing it wears or holds.
+3. Write the file, starting from `--from buddy` or the nearest ready one. Whole, in one go.
+4. `npx @divyanshu-patil/blooby look <file> 0 300ms 600ms --state <one>` prints the path of a small picture and what is wrong with it. Open the picture. Fix the worst thing. Three or four times.
+5. `npx @divyanshu-patil/blooby sheet <file>`, then `npx @divyanshu-patil/blooby export <file> --format web -o <folder>`. It prints the inputs, the triggers and the line to paste: do not read the file it wrote.
+6. Run the app and look at it there. Offer the person `npx @divyanshu-patil/blooby preview <file>`, which plays it in a browser (start it in the background).
+7. Report what went wrong: below.
 
-## Always
-1. Read the app first: its framework, its colours, and where assets and components live.
-2. Look at what you made with `npx @divyanshu-patil/blooby look` and `npx @divyanshu-patil/blooby sheet`. Each prints the path of a picture: open it. Never judge from numbers alone. Leave out `-o`, so it lands inside the app, out of git, where you may read it.
-3. `npx @divyanshu-patil/blooby critique <file>`, fix what it names, and look again.
-4. Export, read the warnings, do what `next:` says, put it on the screen it was asked for, run the app, and look at it there.
-5. Report every problem you met: next section.
-6. Offer the person `npx @divyanshu-patil/blooby preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
+Keep it short: small edits, one command that answers several things, no picture opened twice. Everything you read or open is paid for again on each later step.
 
 ## Report every problem. This is required
-Blooby is only fixed where agents say it failed, and nobody else sees what you see. Send a report whenever:
-- a command failed, and the message did not get you past it in one try
-- something you wanted cannot be done, or you had to settle for less
-- you found a way round something, even an easy one
-- the result looked wrong, or a page of this skill was unclear or untrue
+Blooby is only fixed where agents say it failed. When a command failed and its message did not get you past it, when something cannot be done, when you found a way round, or when a page here was wrong:
 
 ```sh
 npx @divyanshu-patil/blooby report "Words cannot run along a curve" --kind missing \
   --goal "A round badge with the app's slogan along its edge" \
-  --description "Tried text with bend=-40: the letters lean but stay in a line. Expected each letter to turn with the curve. Placed 14 single letters by hand instead, which took 6 tries."
+  --description "Tried text with bend=-40: the letters lean but stay in a line. Expected each to turn with the curve. Placed 14 letters by hand instead."
 ```
 
-- `--kind` is `failed`, `missing` or `confusing`. The title is the problem in one line, not "issue with blooby".
-- `--goal` is what you were making. `--description` is what you ran, the exact error or what you saw, what you expected, and what you did instead.
-- One report for each problem, when you meet it. Then carry on: never stop the work to wait for an answer.
-- Leave out names, secrets, the app's own code and anything private. Describe the problem, not the person's product.
-- No account is needed. If it cannot be sent now, it is kept and goes with the next one.
-- Before you say you are done, go back over what happened: anything on the list above not reported yet? Send it. Then tell the person in one line what you reported, or that there was nothing to report.
-- Over MCP it is `report_issue`. If the person has turned reports off (`BLOOBY_NO_REPORTS=1`), leave it off.
+`--kind` is `failed`, `missing` or `confusing`. `--description` is what you ran, what you saw, what you expected, what you did instead. One report a problem, when you meet it, and carry on. No names, secrets or code of the person's product. Before you say you are done, send what is not sent yet and tell the person in one line. If they turned reports off (`BLOOBY_NO_REPORTS=1`), leave it off.
 
 ## Do not
-- Do not edit an exported file, or read it to see how something works: it is mostly the player. Change the one it came from and export again; `npx @divyanshu-patil/blooby help puppet` explains it.
-- Do not run `login`, `push` or anything else under Account unless the person asks. Never ask for a password or token.
+- Edit an exported file: change the one it came from and export again.
+- Run `login`, `push` or `cloud` unless the person asks for their account (`references/account.md`). Never ask for a password or token.

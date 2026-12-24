@@ -92,9 +92,9 @@ Everything else reads a `Project`.
 | `export/lottie.ts` | bakes a timeline to Lottie JSON |
 | `export/dotlottie.ts` | the `.lottie` container, **and imports one back** |
 | `export/strip.ts` | lays every pose into ONE composition with morph frames between — read this before touching the exporter |
-| `export/runtime.ts` | the React Native pack: generated `Mascot.tsx` + config |
+| `export/runtime.ts` | the React Native pack: generated `Mascot.tsx` + config. **Put away**: React and React Native exports are off everywhere until `COMPONENTS` in `engine/components.ts` is true; do not mention them in docs, skill or site |
 | `export/zip.ts` | hand-rolled zip read/write, no dependency |
-| `export/live.ts` | `--format live`: one RN or React component whose head, eyes and mood move at runtime; `live.test.ts` renders it and holds it to `buildScene` within half a pixel |
+| `export/live.ts` | (put away too) one RN or React component whose head, eyes and mood move at runtime; `live.test.ts` renders it and holds it to `buildScene` within half a pixel |
 | `export/raster.ts` | GIF / MP4 / PNG, in the browser (`packages/cli/src/video.ts` is the one without) |
 
 ### UI
@@ -129,10 +129,10 @@ A second kind of project: `Project.puppet` holds the text of a `.bloobypuppet` f
 | `shape.ts` / `kits.ts` | the shapes (`SHAPES`: a radius per corner, smoothing, taper, pen, text) and `use eyes`-style kits |
 | `compile.ts` → `runtime.js` | the text → a small `Doc`; `tick` runs it: springs, gaze, states, clips. **Plain JS on purpose: it is copied whole into exports**, so no imports, and every function a worklet |
 | `player.js` | the same on a web page: pointer, taps, drags, resting off screen, reduced motion |
-| `export.ts` / `lottie.ts` | React, React Native, web, html / Lottie and dotLottie (baked) |
+| `export.ts` / `lottie.ts` | web, script, html (React, React Native: put away) / Lottie and dotLottie (baked) |
 | `edit.ts` | every change the Studio makes. `edit.test.ts` holds each one to "the file still opens" on every example |
 | `review.ts` / `frames.ts` / `guide.ts` | what a person would notice in words; any moment as a picture; the format on one page, for agents |
-| `studio/` | the UI: Draw, Rig, Animate, States, Deliver. `state.ts` is its store and `edit()` |
+| `studio/` | the UI: Draw, Rig, Animate, States, Deliver. `Bones.tsx`: the Bone tool, binding, weights and targets on the stage. `state.ts` is its store and `edit()` |
 
 ### MCP (AI apps driving the Studio)
 
@@ -149,19 +149,33 @@ The API runs studio source under `tsx`; `apps/api/src/loaders/raw.mjs` answers `
 
 Its README is the user's view. `commands.ts` is every command, `mcp.ts` the local MCP server, `studio.ts` files,
 PNG and fonts, `formats.ts` + `video.ts` exports, `preview.ts` the page that plays a file, `puppet.ts` the same for `.bloobypuppet`
-files, `report.ts` what an agent could not do (`POST /api/reports`, no account; the admin's Reports page). `account.ts` (OAuth, tokens)
+files, `against.ts` a drawing measured against a reference picture, `report.ts` what an agent could not do (`POST /api/reports`, no account; the admin's Reports page). `account.ts` (OAuth, tokens)
 and `sync.ts` (pull, push, cloud presets) are, with `report.ts`, the only files that talk to Blooby's server; everything else stays offline.
 Drawing and file exports are shared with the API in `packages/studio/src/engine/output.ts`. The skill is
 `packages/cli/skill/blooby/`: `skill.test.ts` runs its command blocks, and its capability list is generated (`-u`).
 `references/motion.md` there is what we know about animating a character; add to it when you learn something.
 The README's pictures are drawn by the engine: `pnpm --filter @blooby/api readme:films [name]` (`apps/api/scripts/readme-films.ts`) and `readme:hero`.
-The launch film, with its sound, is `scripts/launch-film/make.sh`; `film.ts` there is the picture at any second.
+The films with music are `scripts/launch-film/make.sh`: `film.ts` (the launch) and `rig.ts` (Stilt: IK and states, on the docs as `stilt`; its Studio screens are `takes.mjs`) are the picture at any second, `stage.ts` what both are made with, `sound.py` plays each one's score.
 Bundled with esbuild through `packages/studio/raw-plugin.mjs`, as the API is.
+Every word an agent reads is paid for at each of its steps: AGENT_MAP → Token use, before adding to the skill, a help text or an answer.
+
+### The skill has a repo of its own
+
+People install it from https://github.com/divyanshu-patil/blooby-skill (`npx skills add divyanshu-patil/blooby-skill`). That repo is a copy:
+**change the skill here, in `packages/cli/skill/blooby/`, never there.** Its workflow copies this folder from `main` every six hours; after a merge
+that touches the skill, a command or the `.bloobypuppet` format, do it at once and see that it passed:
+`gh workflow run sync.yml -R divyanshu-patil/blooby-skill`. Its README and AGENTS.md are its own: read them again when what they say has changed.
 
 ### Landing page (`apps/web/src/features/landing/`)
 
 `Landing.tsx` is the page, `Cast.tsx` the characters on it: the Studio's own examples, alive (`LiveCharacter`), with what each can do in one table
 (`CAST`). A crowd is a list of places on a 1440×560 stage. Off screen and with reduced motion they rest by themselves.
+The big name in the footer is a character too: `wordmark.bloobypuppet`. `Ride.tsx` is Stilt on the road, with his bones read from the live player, and the film.
+
+### Docs (`apps/web/src/features/docs/`)
+
+`/docs` on the site: one markdown file per page in `pages/`, listed in `pages.ts`. **A command, key, limit or screen that changes is changed there too**;
+`docs.test.tsx` fails on a link, command or film that is not there. The tutorial films are recorded by `scripts/tutorials/`. Both editors open these pages in a dock (`packages/studio/src/kit/Docs.tsx`).
 
 ### API
 
@@ -170,7 +184,7 @@ Standard layering, one file per resource at each level:
 DTOs in `dtos/`, cross-cutting concerns in `middlewares/`.
 
 **One round trip to the pooler is ~580ms**, so the count of serial hops IS the latency —
-see AGENT_MAP → Latency before adding one. `utils/ttlCache.ts` + `utils/invalidate.ts`
+see AGENT_MAP → Latency before adding one. Nothing slow runs on the main thread either: pictures are drawn on resvg's. `utils/ttlCache.ts` + `utils/invalidate.ts`
 (Redis pub/sub, optional) are how a read is answered without one.
 
 Analytics: `services/analytics.service.ts` derives everything it can from timestamps on

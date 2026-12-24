@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
+import { AssetPreview, BloobyMark, CHARACTERS, EFFECTS, LiveCharacter, MODIFIER_KINDS, builtinPresets, type Preset } from '@blooby/studio';
 import { Answers, Crowd, Scenes, useInView, type Place } from './Cast';
+import { Ride, WatchFilm } from './Ride';
+import WORDMARK from './wordmark.bloobypuppet?raw';
 
 /**
  * The public front door. The characters on it are the Studio's own examples, alive (Cast.tsx); every
- * animation is a built-in preset played live by the editor's own preview, and every screen recording is the real editor, scripted through /harness.html.
+ * animation is a built-in preset played live by the editor's own preview, and every screen recording is the real Studio (scripts/tutorials/landing.mjs).
  * The numbers are counted from the code, so they cannot drift from what ships.
  */
 
@@ -47,23 +49,37 @@ const REEL: { id: string; title: string; color: string }[] = [
   { id: 'p_txt_scatter', title: 'Let the letters fall into place', color: '#17161b' },
 ];
 
-const WORKFLOW = [
-  { clip: 'presets', title: 'Pick a preset', body: 'Browse the library, click one, and it plays on your mascot straight away.' },
-  { clip: 'timeline', title: 'Make it yours', body: 'Retime clips on the strip, add keyframes, layer moves on top of each other.' },
-  { clip: 'export', title: 'Ship it', body: 'Lottie, .lottie with its state machine, a React Native pack, GIF or MP4.' },
+/** The Studio's own five pages, in the order a character goes through them. */
+const PAGES = [
+  { id: 'draw', title: 'Draw', body: 'Shapes, a pen, your own SVG, or eyes and mouths that already blink and smile.' },
+  { id: 'rig', title: 'Rig', body: 'Bones inside, and hands and feet to pull. Lower the body and the knees bend.' },
+  { id: 'animate', title: 'Animate', body: 'Move it and a key is kept. Shape it as a curve, see where it was and will be.' },
+  { id: 'states', title: 'States', body: 'Say what takes it from one to the next, and try it with what your app will send.' },
+  { id: 'deliver', title: 'Deliver', body: 'One JavaScript file that is alive, dotLottie, Lottie, a film or a GIF.' },
 ];
 
 type Paint = 'cobalt' | 'lime' | 'pink' | 'orange';
 const CAPABILITIES: { clip?: string; preset?: string; paint: Paint; tall?: boolean; title: string; body: string }[] = [
-  { clip: 'keyframes', paint: 'lime', tall: true, title: 'Keyframes and curves', body: 'Every property animates. Shape the easing in the graph editor, or let a preset write the keys for you.' },
-  { clip: 'effects', paint: 'pink', title: 'Effects, stacked per layer', body: 'Glow, blur, RGB split, scanlines, goo and more — each one scoped to the moment it plays.' },
-  { clip: 'controls', paint: 'orange', title: 'Controls you can feel', body: 'Drag a number, turn the head, nudge an eye. Features sit on a sphere, so they arc like a real face.' },
-  { clip: 'states', paint: 'cobalt', tall: true, title: 'A real state machine', body: 'Inputs and transitions that export as a genuine dotLottie state machine. Your app sets an input; the mascot decides.' },
-  { preset: 'p_txt_helloarc', paint: 'cobalt', title: 'Words that move', body: 'Text on an arc, along a path, letter by letter — in any Google Font.' },
-  { preset: 'p_follow', paint: 'lime', tall: true, title: 'Motion without keyframes', body: 'Shake, float, pendulum, walk, jelly — dial in procedural motion on any layer.' },
+  { clip: 'weights', paint: 'lime', tall: true, title: 'Bones with weights', body: 'An arm is one drawing that bends, not two that show a joint. Every point knows how much of it each bone moves, and you can say otherwise.' },
+  { clip: 'reach', paint: 'pink', title: 'Feet that stay on the ground', body: 'Drag a foot or a hand and the limb works itself out. A crouch is one drag, a walk is one foot done once.' },
+  { clip: 'live', paint: 'orange', title: 'Alive without a key', body: 'Give a part a rule: it looks, blinks, swings, trails behind. It all runs at once, on top of what you animate.' },
+  { clip: 'input', paint: 'cobalt', tall: true, title: 'Your app’s own numbers', body: 'A progress, a rating, a mood. Tie it to a part and it follows on a spring, whatever your app sends and whenever.' },
+  { preset: 'p_txt_helloarc', paint: 'cobalt', title: 'Words that move', body: 'Text on an arc, along a path, letter by letter, in any Google Font.' },
+  { preset: 'p_follow', paint: 'lime', tall: true, title: 'The round one, too', body: 'Blooby Classic is the flat mascot with a timeline, effects and finished animations. Shake, float, walk and jelly are one click each.' },
 ];
 
-const FORMATS = ['React', 'React Native', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
+/** The one command to have it all on your computer: in apricot wherever it stands. */
+const INSTALL = 'npm install -D @divyanshu-patil/blooby';
+
+/** Where people build. Each ends at the page that goes on from there. */
+const DOORS = [
+  { title: 'In your terminal', body: 'Make a character, look at it, and turn it into one JavaScript file, a Lottie or a film. No account.', run: [INSTALL, 'npx blooby new nori.bloobypuppet --from buddy'], to: '/docs/cli', link: 'Command line docs' },
+  { title: 'With your coding agent', body: 'One skill teaches Claude Code, Codex and Cursor to draw, animate and check a character. Then ask in plain words.', run: ['npx skills add divyanshu-patil/blooby-skill'], to: '/docs/agents', link: 'Agent guide' },
+  { title: 'From any AI app', body: 'Two MCP servers: one on your computer that works on your files, one in the cloud that works on your projects.', run: ['npx -y @divyanshu-patil/blooby mcp', 'https://blooby-opal.vercel.app/mcp'], to: '/docs/mcp', link: 'Connect it' },
+  { title: 'In the browser', body: 'Draw and animate by hand in the Studio, from a ready character or an empty stage. Free, with an account.', run: [], to: '/docs/studio', link: 'Studio guide' },
+];
+
+const FORMATS = ['JavaScript', 'Web page', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
 
 const STEP_MS = 5000;
 
@@ -100,8 +116,9 @@ export function Landing() {
             <a href="#characters" title="Characters that answer your app">Characters</a>
             <a href="#workflow" title="How it works">How it works</a>
             <a href="#features" title="What blooby can do">Features</a>
-            <a href="#presets" title="The preset library">Presets</a>
-            <a href="#faq" title="Questions">FAQ</a>
+            <Link to="/docs/cli" title="Install it and make a character from your terminal">Command line</Link>
+            <Link to="/docs/mcp" title="Connect Claude, ChatGPT or Cursor">MCP</Link>
+            <Link to="/docs/start" title="Documentation and tutorials">Docs</Link>
           </nav>
           <div className="lp-nav-end">
             <Link className="lp-login" to="/login" title="Sign in to your account">Sign in</Link>
@@ -121,14 +138,32 @@ export function Landing() {
             </p>
             <div className="lp-actions">
               <Link className="lp-btn" to="/login?mode=signup" title="Create a free account">Start for free</Link>
-              <a className="lp-btn lp-btn-outline" href="#characters" title="Try the characters">Play with them</a>
+              <WatchFilm className="lp-btn-outline">Watch the film</WatchFilm>
             </div>
+            <p className="lp-get">Or get the command line. No account needed.</p>
+            <Command text={INSTALL} />
           </div>
         </div>
         <Crowd places={EVERYBODY} label="Eleven animated characters, watching your pointer. Click one and it performs." />
       </section>
 
-      {/* 2 — what's in the box, counted from the code */}
+      {/* 2 — the ways in, for whoever came to build */}
+      <section id="start" className="lp-wrap lp-chapter lp-first">
+        <h2 className="lp-heading">Start where you already work.</h2>
+        <div className="lp-doors">
+          {DOORS.map((d) => (
+            <article key={d.title}>
+              <h3 className="lp-ftitle">{d.title}</h3>
+              <p className="lp-fcopy">{d.body}</p>
+              {d.run.map((r) => <Command key={r} text={r} />)}
+              <Link to={d.to} title={d.link}>{d.link}</Link>
+            </article>
+          ))}
+        </div>
+        <p className="lp-lead lp-center">New to all of this? <Link className="lp-inline" to="/docs/tutorials">Watch it being done</Link>, key by key.</p>
+      </section>
+
+      {/* what's in the box, counted from the code */}
       <section className="lp-wrap lp-proofstrip" aria-label="What’s built in">
         <p className="lp-trust-caption">Everything built in,<br />from the first click.</p>
         {counts.map((c) => (
@@ -144,7 +179,7 @@ export function Landing() {
       {/* 3 — inputs you can try */}
       <section id="characters" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">Your app talks. They answer.</h2>
-        <p className="lp-lead lp-center">Each one is a component with a few props. Try them: the line under each is all your app has to say.</p>
+        <p className="lp-lead lp-center">Each one is a file with a few words it listens to. Try them: the line under each is all your app has to say.</p>
         <Answers />
       </section>
 
@@ -154,18 +189,15 @@ export function Landing() {
         <Scenes />
       </section>
 
-      {/* 4 — numbered workflow */}
+      {/* one of them from the inside: IK, live, and the film about it */}
+      <Ride />
+
+      {/* 4 — the Studio, a page at a time */}
       <section id="workflow" className="lp-wrap lp-chapter">
         <h2 className="lp-heading">From blank stage to shipped.</h2>
-        <div className="lp-workflow">
-          {WORKFLOW.map((w, n) => (
-            <article key={w.clip}>
-              <div className="lp-frame lp-frame-blue"><Clip name={w.clip} /></div>
-              <h3 className="lp-ftitle"><span>{n + 1}</span>{w.title}</h3>
-              <p className="lp-fcopy">{w.body}</p>
-            </article>
-          ))}
-        </div>
+        <p className="lp-lead lp-center">The Studio has five pages, and you go through them from left to right.</p>
+        <StudioPages />
+        <p className="lp-lead lp-center">See this robot being made, <Link className="lp-inline" to="/docs/tutorial-volt-bones">step by step in six films</Link>.</p>
       </section>
 
       {/* 5 — staggered capabilities */}
@@ -206,7 +238,7 @@ export function Landing() {
             <span aria-live="polite" key={`t${i}`}>{slide?.title}</span>
             <i aria-hidden><svg width="18" height="18" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" d="M12 19V5m-6 6 6-6 6 6" /></svg></i>
           </div>
-          <div className="lp-dots" role="tablist">
+          <div className="lp-dots" role="tablist" aria-label="Animations">
             {reel.map((r, n) => (
               <button key={r.id} role="tab" aria-selected={n === i} className="lp-dot" title={r.title} aria-label={r.title} onClick={() => setI(n)} />
             ))}
@@ -245,10 +277,13 @@ export function Landing() {
             blooby is free and runs in your browser. <Link to="/login?mode=signup">Create an account</Link> and your projects save to the cloud as you work.
           </Faq>
           <Faq q="Will the animation work in my app?">
-            Yes. A character exports as one live file for React, React Native or any web page, 55 to 75 KB, with its inputs as props. An animation exports as Lottie, as a .lottie with a working dotLottie state machine, or as a React Native pack. GIF, MP4 and PNG are there for everything else.
+            Yes. A character exports as one live JavaScript file for any web page, 50 to 80 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
+          </Faq>
+          <Faq q="Where do I get the command line?">
+            From npm: <code>{INSTALL}</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>
           </Faq>
           <Faq q="Can Claude or ChatGPT edit my project?">
-            Yes. Connect Claude, ChatGPT, Claude Code or Cursor from the AI apps page once you’re signed in, and choose what they’re allowed to do.
+            Yes. Paste one link into the app, approve it, and choose what it may do. <Link to="/docs/mcp">How to connect each one</Link>. A coding agent with a terminal needs no connection: <Link to="/docs/agents">give it the skill</Link>.
           </Faq>
         </div>
       </section>
@@ -258,6 +293,10 @@ export function Landing() {
         <h2>Give your app a face before your next release.</h2>
         <Link className="lp-btn" to="/login?mode=signup" title="Create a free account"
           onMouseEnter={() => setCheer(true)} onMouseLeave={() => setCheer(false)} onFocus={() => setCheer(true)} onBlur={() => setCheer(false)}>Start for free</Link>
+        <div>
+          <p className="lp-get">Or get the command line. No account needed.</p>
+          <Command text={INSTALL} />
+        </div>
       </section>
       <Crowd places={FAREWELL} every={3200} cheer={cheer} label="Six of the characters. They cheer when you are about to start." />
 
@@ -265,6 +304,7 @@ export function Landing() {
         <div className="lp-foot-cols">
           <div><BloobyMark size={30} /></div>
           <div><h4>Product</h4><a href="#characters">Characters</a><a href="#workflow">How it works</a><a href="#features">Features</a><a href="#presets">Presets</a></div>
+          <div><h4>Build</h4><Link to="/docs/start">Start here</Link><Link to="/docs/cli">Command line</Link><Link to="/docs/agents">Coding agents</Link><Link to="/docs/mcp">MCP</Link><Link to="/docs/tutorials">Tutorials</Link><a href="https://github.com/divyanshu-patil/blooby" target="_blank" rel="noopener noreferrer">GitHub</a></div>
           <div><h4>Account</h4><Link to="/login?mode=signup">Create an account</Link><Link to="/login">Sign in</Link></div>
           <div><h4>Legal</h4><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a></div>
         </div>
@@ -276,6 +316,7 @@ export function Landing() {
             <svg width="22" height="22" viewBox="0 0 16 16" aria-hidden><path fill="currentColor" d="M8 0a8 8 0 0 0-2.5 15.6c.4 0 .5-.2.5-.4v-1.5c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.3.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8a7.5 7.5 0 0 1 4 0c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.8-3.6 4 .3.3.6.8.6 1.5v2.2c0 .2.1.5.6.4A8 8 0 0 0 8 0Z" /></svg>
           </a>
         </div>
+        <Wordmark />
       </footer>
     </div>
   );
@@ -283,13 +324,23 @@ export function Landing() {
 
 /* --- pieces ------------------------------------------------------------------ */
 
+/** Something to paste, and a button that puts it on the clipboard. */
+function Command({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button type="button" className="lp-command" data-main={text === INSTALL || undefined} title={`Copy: ${text}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+      <code>{text}</code><span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
+
 function Live({ preset }: { preset: Preset | undefined }) {
   const [ref, seen] = useInView<HTMLDivElement>();
   return <div ref={ref} className="lp-live">{seen && <AssetPreview kind="preset" data={preset} className="lp-svg" />}</div>;
 }
 
 /** A recording of the real editor; plays only while visible. */
-function Clip({ name }: { name: string }) {
+function Clip({ name, onEnded }: { name: string; onEnded?: () => void }) {
   const [ref, seen] = useInView<HTMLVideoElement>();
   useEffect(() => {
     const v = ref.current!;
@@ -298,8 +349,28 @@ function Clip({ name }: { name: string }) {
   }, [seen, ref]);
   return (
     <video ref={ref} className="lp-clip" src={CLIP(name)} poster={`/landing/${name}.jpg`}
-      muted loop playsInline preload="none" aria-label={`Screen recording: ${name}`} />
+      muted loop={!onEnded} onEnded={onEnded} playsInline preload="none" aria-label={`Screen recording: ${name}`} />
   );
+}
+
+/** The Studio in one window, with its pages under it. It goes on to the next when one is over. */
+function StudioPages() {
+  const [i, setI] = useState(0), page = PAGES[i];
+  return (
+    <div className="lp-studio">
+      <Clip key={page.id} name={`studio-${page.id}`} onEnded={() => setI((n) => (n + 1) % PAGES.length)} />
+      <div role="tablist" aria-label="Pages of the Studio">
+        {PAGES.map((p, n) => <button key={p.id} type="button" role="tab" aria-selected={n === i} title={`See ${p.title}`} onClick={() => setI(n)}><b>{p.title}</b><span>{p.body}</span></button>)}
+      </div>
+    </div>
+  );
+}
+
+/** The name, printed in overlapping shapes. It is a character like the others (wordmark.bloobypuppet): it looks at the pointer, and hops when it is seen or clicked. */
+function Wordmark() {
+  const [ref, seen] = useInView<HTMLDivElement>(), [met, setMet] = useState(false);
+  if (seen && !met) setMet(true);
+  return <div ref={ref} className="lp-wordmark" aria-hidden>{met && <LiveCharacter text={WORDMARK} />}</div>;
 }
 
 /** Twelve live tiles that walk through the whole library, one swap at a time. */

@@ -1,0 +1,45 @@
+{
+ "seconds": 65,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Pico again, with an arm bound to two bones, `upper` and `fore`. Open it, press [[⌘ 2]] for **Rig** and select the arm."
+  },
+  {
+   "t": 6,
+   "text": "**Blend** is how far the bend reaches round the elbow. At `0` it is a hard fold."
+  },
+  {
+   "t": 10.8,
+   "text": "At `2` it is a rubber hose. `1` is where it starts, and right for most arms and legs."
+  },
+  {
+   "t": 16.9,
+   "text": "Click **Weights**. Every point of the outline is a pie of the bones that move it, and one point always adds up to 100%."
+  },
+  {
+   "t": 22.9,
+   "text": "Click a point on the inside of the elbow. The sliders say who has it: about half and half."
+  },
+  {
+   "t": 28.2,
+   "text": "Give all of it to `upper`, and the crook stays with the upper arm. The other bone gets what is left over."
+  },
+  {
+   "t": 34.1,
+   "text": "**Automatic** gives a point back to the bone nearest to it. With no point picked it does that for all of them."
+  },
+  {
+   "t": 40.1,
+   "text": "Press [[Esc]] when you are done, and drag the hand to see it."
+  },
+  {
+   "t": 48,
+   "text": "A watch must not bend. So it is not bound: in **Layers**, drag `watch` onto `fore`. It stays where it is and hangs from that bone."
+  },
+  {
+   "t": 54,
+   "text": "Drag the hand again. The arm bends, the watch turns with the forearm in one piece. That is the choice for every part: bound if it is soft, on a bone if it is hard."
+  }
+ ]
+}

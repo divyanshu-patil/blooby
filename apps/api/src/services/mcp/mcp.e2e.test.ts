@@ -212,7 +212,10 @@ it('runs a whole agent workflow through MCP alone', async () => {
 
   const c = await connect(token!.access_token);
   const tools = (await c.listTools()).tools.map((t) => t.name);
-  expect(tools).toEqual(expect.arrayContaining(['project_create', 'add_keyframe', 'render_frame', 'invoke', 'export_start', 'preset_save']));
+  expect(tools).toEqual(expect.arrayContaining(['project_create', 'add_keyframe', 'render_frame', 'invoke', 'export_start', 'character_edit']));
+  // the rest is reached through invoke, and not read again on every turn
+  expect(tools).not.toContain('add_modifier');
+  expect(tools.length).toBeLessThan(28);
   expect(c.getInstructions()).toContain('guide_get');
   // the ceilings are told at connect, not discovered by being refused
   expect(c.getInstructions()).toMatch(/300 renders|300 calls/);
@@ -1177,7 +1180,7 @@ it('rendering and exporting: every option, every format, and the job lifecycle',
 
   // exports: each format, trimming, and an unknown one that fails inside the job
   await ok('export_start', { format: 'lottie', fromMs: 0, toMs: 400, background: '#ffffff' });
-  await ok('export_start', { format: 'runtime' });
+  expect((await ok('export_start', { format: 'runtime' })).body.warnings[0]).toContain('for now');
   const png = await ok('export_start', { format: 'png', atMs: 200 });
   expect(png.resource?.mimeType).toBe('image/png');
   const svg = await ok('export_start', { format: 'svg', atMs: 50 });
@@ -1331,7 +1334,6 @@ it('a stale project says so on the first call after the editor saved, whichever 
 it('the small corners of the server capabilities', async () => {
   const { conn, run } = await pipeline();
   const { workspace } = await import('./workspace.js');
-  const { Resvg } = await import('@resvg/resvg-js');
   const user = '3c000000-0000-4000-8000-00000000000a';
   const c = conn(user);
 
@@ -1372,10 +1374,11 @@ it('the small corners of the server capabilities', async () => {
   const bigSvg = await callToolParts(c, 'export_start', { format: 'svg' });
   expect(bigSvg.resources).toHaveLength(0);
   frameSvg.mockRestore();
-  const render = vi.spyOn(Resvg.prototype, 'render').mockReturnValueOnce({ asPng: () => Buffer.alloc(1_600_000) } as never);
+  // noise does not compress: a real picture too big to send inline
+  const noise = vi.spyOn(o.session, 'frameSvg').mockResolvedValueOnce('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720"><filter id="n" x="0" y="0" width="1" height="1"><feTurbulence baseFrequency="0.9"/></filter><rect width="720" height="720" filter="url(#n)"/></svg>');
   const bigPng = await callToolParts(c, 'export_start', { format: 'png' });
   expect(bigPng.resources).toHaveLength(0);
-  render.mockRestore();
+  noise.mockRestore();
   // artwork with nothing readable in it is named in the export note, not drawn as a stand-in
   await run(c, 'add_svg', { markup: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5">hi</text></svg>', name: 'unreadable' });
   const noted = await run(c, 'export_start', { format: 'lottie' });

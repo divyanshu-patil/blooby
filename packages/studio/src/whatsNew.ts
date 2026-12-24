@@ -38,6 +38,67 @@ const step = (element: string, title: string, description: string): DriveStep =>
 
 export const RELEASES: Release[] = [
   {
+    version: '2026.12.24',
+    date: '24 December 2026',
+    title: 'Bones, documentation, tutorials and Buddy',
+    items: [
+      {
+        id: 'docs', surface: 'dashboard',
+        title: 'Documentation, and sixteen filmed tutorials',
+        body: 'Docs and tutorials in the sidebar has everything on a page of its own: the command line, coding agents, MCP, the Studio with all its keys, and what goes in which file. The tutorials are recordings of Blooby being used, with every key that is pressed shown large. Six of them build Volt the robot, from his skeleton to the file you put in your app. And one has music: Stilt, a stork on a bike, shows IK, states and layers in two minutes. He is in Examples too.',
+        tour: [step('/docs', 'Docs and tutorials', 'Start here explains which way in is yours: a terminal, a coding agent, or this browser.')],
+      },
+      {
+        id: 'first-steps', surface: 'dashboard',
+        title: 'Three ways to start',
+        body: 'With no projects yet, the dashboard shows where to begin: dress Buddy, draw your own on an empty stage, or work in your code editor with the one line to copy. All of them are still there under New project.',
+        tour: [step('new-project', 'New project', 'Choose Blooby Puppet, then Buddy or an empty stage.')],
+      },
+      {
+        id: 'buddy', surface: 'dashboard',
+        title: 'Buddy, a whole animal to dress',
+        body: 'Arms, legs, a tail and a face that already wave, hop, cheer, sulk and sleep. Change his colours and ears, hang clothes on him, and he is somebody else. He is under New project and in Examples.',
+        tour: [step('/examples', 'Examples', 'Buddy is the first one. Open him and he becomes a project of yours.')],
+      },
+      {
+        id: 'bones', surface: 'editor',
+        title: 'Bones, as you know them from other animation tools',
+        body: 'In a character, open Rig and press B. Click the shoulder, the elbow and the hand, and there are two bones. Bind a drawing to them and it bends in one piece, with weights you can set point by point. IK lets you place the hand and works out the arm: as many bones as you like, softness, stretch and how strongly. A part can also copy some of what another one does.',
+      },
+      {
+        id: 'docs-beside', surface: 'editor',
+        title: 'The docs, beside your work',
+        body: 'Docs at the top opens the documentation at the right of the stage, on the page about what you are doing.',
+        tour: [step('docs', 'Docs', 'Open it while you work. It closes where it opened, and nothing you did is lost.')],
+      },
+      {
+        id: 'half-a-walk', surface: 'editor',
+        title: 'Half a walk is enough',
+        body: 'In a character, copy the keys of one foot, select the other and paste them half a round later: in a clip that goes round, what runs over the end comes in at the start. And Layers opens by itself to show the part you picked on the stage.',
+      },
+      {
+        id: 'link-cards', surface: 'dashboard',
+        title: 'Links show the character',
+        body: 'Share a public project and the preview in a chat has its name on it, and the character itself if that is what it is.',
+      },
+      {
+        id: 'character-outline', surface: 'editor',
+        title: 'Ink a whole character at once',
+        body: 'Under Paint, Outline inks a part and everything on it, thinner on the small ones, like a sticker. And eyes have an iris now: gems, under Ready-made parts, are big and shiny, and close in one curve.',
+      },
+      {
+        id: 'character-kits', surface: 'editor',
+        title: 'Ready-made parts find their place',
+        body: 'Eyes, a smile, cheeks and the rest go on the head you have picked, in its size. A wave, a hop, a nod and nine more movements are ready-made too: write “use wave” in the file.',
+      },
+      {
+        id: 'studio-keys', surface: 'editor',
+        title: 'Smaller things that were in the way',
+        body: 'You can type or paste a colour without it changing under your hands. Escape closes only the colour picker, not your selection too. In a character, ⇧] and ⇧[ bring a part to the very front or back. Eyes close without a smudge, sleepy z’s fade where they are, and pulling a long clip on the timeline is smoother.',
+      },
+    ],
+  },
+  {
     version: '2026.12.22',
     date: '22 December 2026',
     title: 'Blooby Puppet: characters that look back',
@@ -66,7 +127,7 @@ export const RELEASES: Release[] = [
       {
         id: 'character-pointer', surface: 'editor',
         title: 'You decide how much it follows the mouse',
-        body: 'Pointer in a character’s Rig page turns following on or off, and sets how strongly, how far away and how quickly it looks. The same settings are in the code you export: a pointer prop in React and React Native, m.pointer() on a web page.',
+        body: 'Pointer in a character’s Rig page turns following on or off, and sets how strongly, how far away and how quickly it looks. The same settings are in the code you export, as m.pointer().',
       },
       {
         id: 'character-words', surface: 'editor',
@@ -101,7 +162,7 @@ export const RELEASES: Release[] = [
       {
         id: 'character-deliver', surface: 'editor',
         title: 'A character goes into your app alive',
-        body: 'Deliver turns a character into one small file for React Native, React or any web page, 55 to 75 KB (about 20 KB zipped) with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',
+        body: 'Deliver turns a character into one small file for any web page, 55 to 75 KB (about 20 KB zipped) with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',
       },
       {
         id: 'floating-shapes', surface: 'editor',

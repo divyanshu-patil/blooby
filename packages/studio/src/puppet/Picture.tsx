@@ -39,7 +39,7 @@ export function LiveCharacter({ text, label, inputs, onReady }: { text: string; 
 export function FrontDoor({ brand, mood = 'calm', line, note, children }: { brand: string; mood?: 'calm' | 'happy' | 'cross' | 'sleepy'; line: string; note: string; children: ReactNode }) {
   return (
     <main className="auth door">
-      <div className="auth-show" aria-hidden><LiveCharacter text={CHARACTERS[0].text} inputs={{ mood }} /><p>{line}<small>{note}</small></p></div>
+      <div className="auth-show" aria-hidden><LiveCharacter text={CHARACTERS.find((c) => c.id === 'bram')!.text} inputs={{ mood }} /><p>{line}<small>{note}</small></p></div>
       <div className="auth-inner"><div className="auth-brand"><BloobyMark size={30} /><span>{brand}</span></div>{children}</div>
     </main>
   );

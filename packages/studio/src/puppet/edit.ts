@@ -1,5 +1,7 @@
-import { asName, isGaze, names, numeric, ownHand, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { reaching, asName, isGaze, names, numeric, ownHand, parse, pointsOf, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { pathBounds } from '../core/path';
 import { fromSvg } from './import';
+import { KITS } from './kits';
 import { ease } from './runtime';
 import { handles, matched, shapePath, type Node, type Shape } from './shape';
 
@@ -40,13 +42,28 @@ export function addPart(p: Puppet, part: Part): string {
   return id;
 }
 
+const FACE = new Set(Object.values(KITS).flatMap((k) => [...k.text.matchAll(/^(\w+) /gm)].map((m) => m[1])));
+/** Where a ready-made part belongs when this one is selected: a smile goes on the head, not on the eye that was added before it. */
+export function faceOf(p: Puppet, id?: string): string | undefined {
+  let x = id === undefined ? undefined : partOf(p, id);
+  while (x && FACE.has(x.id.replace(/\d+$/, ''))) x = x.parent === undefined ? undefined : partOf(p, x.parent);
+  return x?.id;
+}
+/** A ready-made part as big as what it goes on asks for: the kits are drawn for a head 230 wide. */
+export function kitLine(p: Puppet, kit: string, parent?: string): string {
+  const s = parent === undefined ? undefined : partOf(p, parent)?.shape, b = s && s.kind !== 'hose' ? pathBounds(shapePath(s)) : null, k = b && kit !== 'badge' ? Math.min(3, Math.max(0.15, Math.min(b.x1 - b.x0, (b.y1 - b.y0) * 1.15) / 230)) : 1;
+  const says = Math.abs(k - 1) < 0.08 ? [] : Object.entries(KITS[kit].with).filter(([n, v]) => ['x', 'y', 'size', 'gap', 'w', 'h', 'width'].includes(n) && +v).map(([n, v]) => `${n}=${Math.round(+v * k * 10) / 10}`);
+  return ['use', kit, ...says].join(' ');
+}
+
 /** Whole lines of the format — a kit, something copied — put on a part. Names already taken get a number. */
 export function addLines(p: Puppet, text: string, parent?: string): string[] {
   const { puppet: q } = parse(`puppet x 100\n${text}`), renamed = new Map<string, string>(), out: string[] = [];
   for (const x of q.parts) renamed.set(x.id, freeId({ ...p, parts: [...p.parts, ...[...renamed.values()].map((id) => ({ id, at: [0, 0] as [number, number] }))] }, x.id));
   const to = (id?: string) => (id === undefined ? undefined : renamed.get(id) ?? id);
   for (const x of q.parts) {
-    const part: Part = { ...x, id: renamed.get(x.id)!, parent: x.parent ? to(x.parent) : parent, ...(x.mask ? { mask: to(x.mask) } : {}), ...(x.cut ? { cut: to(x.cut) } : {}), ...(x.on ? { on: to(x.on) } : {}), ...(x.shape?.target ? { shape: { ...x.shape, target: to(x.shape.target) } } : {}) };
+    const part: Part = { ...structuredClone(x), id: renamed.get(x.id)!, parent: x.parent ? to(x.parent) : parent };
+    refer(part, (n) => to(n)!);
     if (part.twin && names(p).some((n) => n.id === part.twin)) part.twin = freeId(p, part.twin);
     if (part.parent === undefined) delete part.parent;
     out.push(addPart(p, part));
@@ -66,16 +83,22 @@ export function removePart(p: Puppet, id: string) {
   p.parts = p.parts.filter((x) => !gone.has(x.id));
   forget(p);
 }
+/** every `mix.part=` there is, on a state or on the way to one */
+const mixes = (p: Puppet) => p.layers.flatMap((l) => [...l.states, ...l.moves]).flatMap((x) => (x.mix?.parts ? [x.mix] : []));
 /** Lets go of names that are not there any more, a twin's included. */
 function forget(p: Puppet) {
   const all = names(p), left = new Set(all.map((x) => x.id)), lost = (id?: string) => id !== undefined && id !== '^' && !left.has(id);
   // an arm with nothing left to reach for cannot be drawn
   const arm = p.parts.find((x) => lost(x.shape?.target));
   if (arm) return removePart(p, arm.id);
-  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (lost(x.on)) delete x.on; }
+  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (x.ik?.bones) { const n = reaching(p.parts, x).length; if (n < x.ik.bones) x.ik.bones = n; } if (lost(x.on)) delete x.on;
+    if (x.copy) { x.copy = x.copy.filter((c) => !lost(c.part) && !under(p, x.id).some((y) => y.id === c.part)); if (!x.copy.length) delete x.copy; }
+    // the shares of a skin are one for each of its bones, so without one of them they are worked out again
+    const kept = x.skin?.bones.filter((b) => !lost(b) && !under(p, x.id).some((y) => y.id === b)); if (kept && kept.length < x.skin!.bones.length) { delete x.weights; if (kept.length) x.skin!.bones = kept; else delete x.skin; } }
   const lives = (target: string) => isGaze(target, 'x') || targets(all, target).length > 0;
   for (const x of p.poses) x.set = x.set.filter((s) => lives(s.target));
   for (const c of p.clips) c.tracks = c.tracks.filter((t) => lives(t.target));
+  for (const m of mixes(p)) m.parts = m.parts!.filter((x) => lives(x.target));
 }
 const refer = (x: Part, to: (id: string) => string) => {
   if (x.mask) x.mask = to(x.mask);
@@ -83,6 +106,8 @@ const refer = (x: Part, to: (id: string) => string) => {
   if (x.on) x.on = to(x.on);
   if (x.aim) x.aim.part = to(x.aim.part);
   if (x.ik) x.ik.part = to(x.ik.part);
+  if (x.skin) x.skin.bones = x.skin.bones.map(to);
+  for (const c of x.copy ?? []) c.part = to(c.part);
   if (x.shape?.target) x.shape.target = to(x.shape.target);
 };
 
@@ -96,6 +121,7 @@ export function renamePart(p: Puppet, id: string, want: string): string {
   for (const x of p.parts) refer(x, to);
   for (const x of p.poses) for (const s of x.set) s.target = say(s.target);
   for (const c of p.clips) for (const t of c.tracks) t.target = say(t.target);
+  for (const m of mixes(p)) for (const x of m.parts!) x.target = say(x.target);
   return called;
 }
 
@@ -170,7 +196,7 @@ export function trackValue(t: Track, ms: number): Value {
 }
 /** an easing as it is written, at a point of the way */
 export const easeOf = (e: string | undefined, u: number) => ease(e?.startsWith('b(') ? e.slice(2, -1).split(',').map(Number) : e, u);
-const restOf = (p: Puppet, target: string, prop: string): Value => (prop === 'o' ? partOf(p, target)?.o ?? 1 : numeric(prop) ? PROPS[prop]?.rest ?? 0 : 'rest');
+const restOf = (p: Puppet, target: string, prop: string): Value => (prop === 'o' ? partOf(p, target)?.o ?? 1 : prop === 'ik' ? partOf(p, target)?.ik?.mix ?? 1 : numeric(prop) ? PROPS[prop]?.rest ?? 0 : 'rest');
 
 /** A key at a moment. The first one on a property also holds how it was at the start, so it moves from there. */
 export function writeKey(p: Puppet, clip: string, target: string, prop: string, ms: number, v: Value) {
@@ -219,10 +245,19 @@ export function nearestOn(nodes: Node[], x: number, y: number, closed: boolean):
   return best;
 }
 
+/** Shares set by hand go with their points: one was put in after point `at` (from 0), or that one was taken out. Where a point is not one of the outline's (a rounded corner is two), they are worked out again. */
+export function shiftWeights(x: Part, at: number, by: 1 | -1) {
+  if (!x.weights) return;
+  if (pointsOf(x.shape!).length !== x.shape!.nodes?.length) { delete x.weights; return; }
+  x.weights = Object.fromEntries(Object.entries(x.weights).flatMap(([k, w]) => (by < 0 && +k === at + 1 ? [] : [[+k > at + 1 ? +k + by : k, w]])));
+}
+/** Lets go of shares for points an outline no longer has. */
+export function tidyWeights(p: Puppet) { for (const x of p.parts) if (x.weights) { const n = x.shape ? pointsOf(x.shape).length : 0; for (const k of Object.keys(x.weights)) if (+k > n) delete x.weights[+k]; if (!x.skin || !Object.keys(x.weights).length) delete x.weights; } }
+
 /** Every colour said anywhere, through a function: to rename one, or put another in its place. */
 export function mapColors(p: Puppet, f: (c: string) => string) {
   for (const x of p.parts) {
-    for (const q of [x.fill, x.line] as ({ color?: string; linear?: { stops: string[] }; radial?: string[] } | undefined)[]) { if (q?.color) q.color = f(q.color); if (q?.linear) q.linear.stops = q.linear.stops.map(f); if (q?.radial) q.radial = q.radial.map(f); }
+    for (const q of [x.fill, x.line, x.outline] as ({ color?: string; linear?: { stops: string[] }; radial?: string[] } | undefined)[]) { if (q?.color) q.color = f(q.color); if (q?.linear) q.linear.stops = q.linear.stops.map(f); if (q?.radial) q.radial = q.radial.map(f); }
     if (x.sticker) { x.sticker.color = f(x.sticker.color); if (x.sticker.edge) x.sticker.edge = f(x.sticker.edge); }
   }
   const prop = (k: string) => k.replace(/^(fill|line)\/(.+)$/, (_, a: string, c: string) => `${a}/${f(c)}`), is = (k: string) => k === 'fill' || k === 'line';
@@ -232,6 +267,21 @@ export function mapColors(p: Puppet, f: (c: string) => string) {
 
 export interface KeyAt { target: string; prop: string; t: number }
 const isKey = (refs: KeyAt[], t: Track, ms: number) => refs.some((r) => r.target === t.target && r.prop === t.prop && r.t === ms);
+/** Keys put down again from `at` on. In a clip that goes round, what runs over its end comes in at its start: so half a walk is the other leg. */
+export function pasteKeys(p: Puppet, clip: string, keys: { target: string; prop: string; t: number; v: number | string; ease?: string }[], at: number): { target: string; prop: string; t: number }[] {
+  const c = p.clips.find((x) => x.name === clip)!, put = [] as { target: string; prop: string; t: number }[];
+  for (const k of keys) {
+    const t = at + k.t;
+    for (const to of !c.loop ? [Math.min(c.ms, t)] : t === c.ms ? [t, 0] : [t % c.ms]) {
+      writeKey(p, clip, k.target, k.prop, to, k.v);
+      const key = c.tracks.find((x) => x.target === k.target && x.prop === k.prop)?.keys.find((x) => x.t === to);
+      if (key && k.ease && to) key.ease = k.ease;
+      put.push({ target: k.target, prop: k.prop, t: to });
+    }
+  }
+  return put;
+}
+
 /** Slides keys along a clip, or a copy of them. One that lands on another takes its place. */
 export function moveKeys(p: Puppet, clip: string, refs: KeyAt[], by: number, copy = false): KeyAt[] {
   const c = p.clips.find((x) => x.name === clip)!, to = (t: number) => Math.round(Math.max(0, Math.min(c.ms, t + by)));

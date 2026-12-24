@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useEditor } from '../../core/store';
 import { compile } from '../compile';
 import { print, type Part, type Puppet, type Value } from '../doc';
-import { baseOf, bothOf, setPose, trackValue, writeKey } from '../edit';
+import { baseOf, bothOf, setPose, tidyWeights, trackValue, writeKey } from '../edit';
 import { film } from '../frames';
 import type { Doc, St } from '../runtime';
 import type { ShapeKind } from '../shape';
@@ -10,7 +10,7 @@ import type { ShapeKind } from '../shape';
 /** What the character Studio is showing. The character itself is `project.puppet`, one text, in the editor's own store and history. */
 
 export type Page = 'draw' | 'rig' | 'animate' | 'states' | 'deliver';
-export type Tool = 'select' | 'pen' | 'hand' | 'pin' | ShapeKind;
+export type Tool = 'select' | 'pen' | 'hand' | 'pin' | 'bone' | 'bind' | ShapeKind;
 /** which clip or pose the Animate page is writing to */
 export interface Target { kind: 'clip' | 'pose'; name: string }
 /** a key in the timeline */
@@ -22,6 +22,8 @@ interface Ui {
   sel: string[];
   /** editing the points of the selected outline; and which point */
   points: boolean; node: number | null;
+  /** showing how much each bone has of the points of the selected outline; and which of them are picked */
+  weights: boolean; pts: number[];
   /** which of a part's shapes is on the stage while drawing: its own, or another by name */
   variant: string | null;
   /** what is said of one side of a pair is said of both */
@@ -33,19 +35,20 @@ interface Ui {
   zoom: number | null; pan: [number, number];
 }
 export const useStudio = create<Ui>(() => ({
-  page: 'draw', tool: 'select', sel: [], points: false, node: null, variant: null, both: true, on: null, at: 0, turns: 0, playing: false, keys: [], graph: false, onion: false, live: false, bones: true, pick: null, zoom: null, pan: [0, 0],
+  page: 'draw', tool: 'select', sel: [], points: false, node: null, weights: false, pts: [], variant: null, both: true, on: null, at: 0, turns: 0, playing: false, keys: [], graph: false, onion: false, live: false, bones: true, pick: null, zoom: null, pan: [0, 0],
 }));
 export const ui = (patch: Partial<Ui>) => useStudio.setState(patch);
-export const select = (sel: string[]) => { const had = useStudio.getState().sel; if (sel.join() !== had.join()) ui({ sel, points: false, node: null, variant: null }); };
+export const select = (sel: string[]) => { const had = useStudio.getState().sel; if (sel.join() !== had.join()) ui({ sel, points: false, node: null, weights: false, pts: [], variant: null }); };
 
 /** To a page. Rigging and animating start with something in hand, so there is a handle to drag: the whole character, unless a part is picked. */
-export const goTo = (page: Page) => { const s = useStudio.getState(), root = current().parts.find((x) => !x.parent); ui({ page, playing: false, tool: 'select', points: false, ...((page === 'rig' || page === 'animate') && !s.sel.length && root ? { sel: [root.id] } : {}) }); };
+export const goTo = (page: Page) => { const s = useStudio.getState(), root = current().parts.find((x) => !x.parent); ui({ page, playing: false, tool: 'select', points: false, weights: false, pts: [], ...((page === 'rig' || page === 'animate') && !s.sel.length && root ? { sel: [root.id] } : {}) }); };
 
 export const usePuppet = () => { useEditor((s) => s.fontsVersion); return film(useEditor((s) => s.project.puppet ?? '')); };
 export const current = () => film(useEditor.getState().project.puppet ?? '').puppet;
 /** One change to the character: one step of undo, or part of the last one when the label is the same. */
 export function edit<T>(fn: (p: Puppet) => T, label = '', from: Puppet = current()): T {
   const p = structuredClone(from), out = fn(p);
+  tidyWeights(p);
   useEditor.getState().setPuppet(print(p), label);
   return out;
 }

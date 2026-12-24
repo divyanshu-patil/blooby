@@ -7,10 +7,10 @@
  * which is what the 'worklet' lines are for (and why each one is written above whatever calls it).
  */
 
-// slots of a part's animated values; scales, trim and blink multiply, the rest add
-// 0 x · 1 y · 2 rot · 3 s · 4 sx · 5 sy · 6 q · 7 o · 8 dash · 9 trim · 10 blink · 11+ weights
-const SLOTS = 11;
-function mul(slot) { 'worklet'; return (slot > 2 && slot < 7) || slot === 9 || slot === 10; }
+// slots of a part's animated values; scales, trim, blink and sticker multiply, the rest add
+// 0 x · 1 y · 2 rot · 3 s · 4 sx · 5 sy · 6 q · 7 o · 8 dash · 9 trim · 10 blink · 11 sticker · 12 z · 13 ik · 14+ weights
+const SLOTS = 14;
+function mul(slot) { 'worklet'; return (slot > 2 && slot < 7) || (slot > 8 && slot < 12); }
 
 export function ease(e, t) {
   'worklet';
@@ -41,7 +41,7 @@ function rgba(c) {
 }
 function css(c) { 'worklet'; return c[3] < 1 ? `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.round(c[3] * 1000) / 1000})` : `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`; }
 
-/** A colour with others mixed over it; a gradient is left as it is. */
+/** A colour with others mixed over it. A gradient has nothing mixed into it: what it turns into is drawn over it (`ov`). */
 function paint(st, list, w, from) {
   'worklet';
   if (!list) return null;
@@ -84,6 +84,21 @@ function pulled(pins, B, x, y) {
   return o;
 }
 
+/** What the bones do to a point, each by its share of it */
+function shared(w, B) { 'worklet'; const o = [0, 0, 0, 0, 0, 0]; for (let j = 0; j < w.length; j++) if (w[j]) for (let k = 0; k < 6; k++) o[k] += w[j] * B[j][k]; return o; }
+function undo(m) { 'worklet'; const det = m[0] * m[3] - m[1] * m[2]; return Math.abs(det) < 1e-6 ? null : [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det]; }
+function scaleOf(q, P) { 'worklet'; const sq = Math.max(0.05, P[6]); return [((q.s ? q.s[0] : 1) * P[3] * P[4]) / Math.sqrt(sq), (q.s ? q.s[1] : 1) * P[3] * P[5] * sq]; }
+
+/** How far each of a row of bones turns so that the last one's tip is at x, y: every joint after the first bends as much as the next, the one way (1) or the other (-1). Degrees, each on the one before it. */
+function reach(V, x, y, side) {
+  'worklet';
+  const n = V.length, own = V.map((v) => Math.atan2(v[1], v[0])), long = V.map((v) => Math.hypot(v[0], v[1])), far = Math.hypot(x, y);
+  let lo = 0, hi = n > 1 ? 6.283185 / n : 0, ex = 0, ey = 0, bend = 0;
+  for (let i = 0; i < (n > 1 ? 26 : 1); i++) { bend = (lo + hi) / 2; ex = 0; ey = 0; for (let j = 0; j < n; j++) { ex += long[j] * Math.cos(bend * j); ey += long[j] * Math.sin(bend * j); } if (ex * ex + ey * ey > far * far) lo = bend; else hi = bend; }
+  const first = Math.atan2(y, x) - side * Math.atan2(ey, ex);
+  return V.map((v, j) => ((j ? side * bend - own[j] + own[j - 1] : first - own[0]) * 180) / Math.PI);
+}
+
 function blendShapes(part, w) {
   'worklet';
   const base = part.v[0];
@@ -94,6 +109,18 @@ function blendShapes(part, w) {
 function outlineOf(q, P, B) {
   'worklet';
   const subs = q.v.length > 1 ? blendShapes(q, P) : q.v[0];
+  // a handle goes with the point it belongs to, and leans the way the shares are changing there: both by the same rule, so a smooth line stays smooth
+  if (q.skin) return subs.map((s, k) => {
+    const o = [s[0]];
+    let m = null, at = -1, x = 0, y = 0, gx = 0, gy = 0;
+    for (let i = 1; i < s.length; i += 2) {
+      const n = Math.round((i - 1) / 6), e = 1 + n * 6;
+      if (n !== at) { at = n; x = s[e]; y = s[e + 1]; m = shared(q.sw[k][n], B); const g = shared(q.sg[k][n], B); gx = g[0] * x + g[2] * y + g[4]; gy = g[1] * x + g[3] * y + g[5]; }
+      const l = (i < e ? -1 : 1) * Math.hypot(s[i] - x, s[i + 1] - y);
+      o.push(m[0] * s[i] + m[2] * s[i + 1] + m[4] + l * gx, m[1] * s[i] + m[3] * s[i + 1] + m[5] + l * gy);
+    }
+    return o;
+  });
   if (!q.pins) return subs;
   return subs.map((s) => { const o = [s[0]]; for (let i = 1; i < s.length; i += 2) { const m = pulled(q.pins, B, s[i], s[i + 1]); o.push(m[0] * s[i] + m[2] * s[i + 1] + m[4], m[1] * s[i] + m[3] * s[i + 1] + m[5]); } return o; });
 }
@@ -176,8 +203,12 @@ function holds(st, tests, since, done) {
 /** Everything one state says at a moment, as one number per channel. */
 function stateValues(d, state, t) {
   'worklet';
-  const out = d.ch.map((c) => (mul(c[1]) ? 1 : 0));
-  const add = (c, v) => { if (mul(d.ch[c][1])) out[c] *= v; else out[c] += v; };
+  const out = d.ch.map((c) => (mul(c[1]) ? 1 : 0)), said = [];
+  const add = (c, v) => {
+    const [i, s] = d.ch[c];
+    // opacity is kept as the difference from how the part was drawn. The first to say it says it; one more is that much of it
+    if (s === 7 && i >= 0) { const own = d.parts[i].o === undefined ? 1 : d.parts[i].o; out[c] = said[c] ? (out[c] + own) * (v + own) - own : v; said[c] = true; } else if (mul(s)) out[c] *= v; else out[c] += v;
+  };
   for (let i = 0; i < state.p.length; i++) { const pose = d.poses[state.p[i]]; for (let j = 0; j < pose.length; j += 2) add(pose[j], pose[j + 1]); }
   for (let i = 0; i < state.c.length; i++) {
     const clip = d.clips[state.c[i]], at = clip.loop ? t % clip.ms : Math.min(t, clip.ms);
@@ -195,7 +226,17 @@ function stateValues(d, state, t) {
 function enter(d, st, i, to, mix) {
   'worklet';
   const l = st.L[i], s = d.layers[i].states[to], m = mix || s.mix || [220, null];
-  l.from = m[0] > 0 ? l.vals : null; l.mix = m[0]; l.ease = m[1]; l.s = to; l.at = st.t;
+  // some parts may take their own time over it: [ms, ease, after] by channel
+  l.own = m[3] || null; l.wait = m[2] || 0; l.end = m[0] + l.wait;
+  if (l.own) for (const c in l.own) l.end = Math.max(l.end, l.own[c][0] + l.own[c][2]);
+  // what a clip carried off stays there while it fades: a z does not slide back down. Unless the next state plays it on
+  const was = d.layers[i].states[l.s], next = stateValues(d, s, 0), gone = {}; l.stay = {};
+  for (let pass = 0; pass < 3; pass++) for (let a = 0, list = pass ? was.c : []; a < list.length; a++) for (let b = 0, k = d.clips[list[a]].k; b < k.length; b++) {
+    const c = k[b][0], q = d.ch[c][0], o = d.ch[c][1];
+    if (pass === 1 && q >= 0 && o === 7 && (d.parts[q].o === undefined ? 1 : d.parts[q].o) + next[c] <= 0.001 && !s.c.some((x) => d.clips[x].k.some((y) => y[0] === c))) gone[q] = true;
+    if (pass === 2 && gone[q] && o < 7) l.stay[c] = true;
+  }
+  l.from = l.end > 0 ? l.vals : null; l.mix = m[0]; l.ease = m[1]; l.s = to; l.at = st.t;
   st.events.push(['state', d.layers[i].n, s.n]);
   if (s.emit) st.events.push(['emit', s.emit]);
 }
@@ -215,6 +256,16 @@ function follow(s, x, y, k, c, dt) {
   s[4] = x; s[5] = y;
   return s;
 }
+
+/** The layers under each part, back to front, by the z they have now */
+function arrange(d, st, nodes, order) {
+  'worklet';
+  const z = (n) => d.parts[n[0]].z[0] + st.P[n[0]][12];
+  return nodes.slice().sort((a, b) => z(a) - z(b) || d.parts[a[0]].z[1] - d.parts[b[0]].z[1]).map((n) => { const kids = n[1].concat(n[2]), back = arrange(d, st, kids.filter((k) => z(k) < 0), order); order.push(n[0]); return [n[0], back, arrange(d, st, kids.filter((k) => z(k) >= 0), order)]; });
+}
+
+/** How much of what is drawn over a part shows: a gradient it is turning into */
+export function turned(d, st, i, k) { 'worklet'; const q = d.parts[i], x = q.ov[k], nv = q.v ? q.v.length - 1 : 0; return Math.min(1, Math.max(0, st.P[i][SLOTS + nv + (x[1] && q.f ? q.f.length - 1 : 0) + x[0] - 1])); }
 
 export function tick(d, st, dt) {
   'worklet';
@@ -244,8 +295,19 @@ export function tick(d, st, dt) {
     }
     const now = stateValues(d, layer.states[l.s], st.t - l.at);
     if (l.from) {
-      const f = l.mix ? (st.t - l.at) / l.mix : 1;
-      if (f >= 1) l.from = null; else { const e = ease(l.ease, f); for (let c = 0; c < now.length; c++) now[c] = l.from[c] + (now[c] - l.from[c]) * e; }
+      const far = st.t - l.at;
+      if (far >= l.end) l.from = null;
+      else {
+        const e = ease(l.ease, l.mix ? (far - l.wait) / l.mix : far >= l.wait ? 1 : 0);
+        for (let c = 0; c < now.length; c++) {
+          if (l.stay[c]) { now[c] = l.from[c]; continue; }
+          const o = l.own && l.own[c];
+          let k = o ? ease(o[1], o[0] ? (far - o[2]) / o[0] : far >= o[2] ? 1 : 0) : e;
+          // an eye closes as in a blink: its colour comes last, and goes first when it opens
+          if (st.lid[c]) k = Math.abs(now[c]) > Math.abs(l.from[c]) ? k * k * k : 1 - (1 - k) * (1 - k) * (1 - k);
+          now[c] = l.from[c] + (now[c] - l.from[c]) * k;
+        }
+      }
     }
     l.vals = now;
   }
@@ -273,10 +335,15 @@ export function tick(d, st, dt) {
       follow(g, on ? st.drag.x * k : 0, on ? st.drag.y * k : 0, on ? 500 : 220, on ? 34 : 11, dt);
       P[0] += g[0]; P[1] += g[1];
     }
+  }
+  // then where that puts it
+  for (let i = 0; i < d.parts.length; i++) {
+    const q = d.parts[i], P = st.P[i];
+    if (q.copy) for (let j = 0; j < q.copy.length; j++) { const [n, s, k] = q.copy[j], v = st.P[n][s]; if (s === 2) continue; if (mul(s)) P[s] *= 1 + (v - 1) * k; else P[s] += v * k; }
     // where it is: its joint on the part it hangs from, turned and scaled about its own pivot
     let M = q.p < 0 ? [Math.cos(tx), 0, 0, Math.cos(ty), d.w / 2, d.h / 2] : st.m[q.p];
     // a pin held to another part goes with that; anything else on a part with pins goes with the skin under it
-    if (q.on) M = times(st.m[q.on[0]], q.on.slice(1)); else if (!q.pin && q.p >= 0 && d.parts[q.p].pins) M = times(M, pulled(d.parts[q.p].pins, st.B[q.p], q.at[0], q.at[1]));
+    if (q.on) M = times(st.m[q.on[0]], q.on.slice(1)); else if (!q.pin && q.p >= 0 && d.parts[q.p].pins) M = times(M, pulled(d.parts[q.p].pins, st.B[q.p], q.at[0], q.at[1])); else if (q.held) M = times(M, shared(q.held, st.B[q.p]));
     const pv = q.pv || [0, 0], ax = q.at[0] + P[0] + pv[0], ay = q.at[1] + P[1] + pv[1];
     let ex = M[0] * ax + M[2] * ay + M[4] + (q.lift || 0) * sinX, ey = M[1] * ax + M[3] * ay + M[5] + (q.lift || 0) * sinY;
     let rot = (q.rot || 0) + P[2];
@@ -290,32 +357,44 @@ export function tick(d, st, dt) {
       const T = st.m[q.aim[0]], hx = T[4] - ex, hy = T[5] - ey, ux = M[0] * q.tip[0] + M[2] * q.tip[1], uy = M[1] * q.tip[0] + M[3] * q.tip[1];
       rot += ((Math.atan2(ux * hy - uy * hx, ux * hx + uy * hy) * 180) / Math.PI) * q.aim[1];
     }
-    // ponytail: the lengths are as drawn; an upper arm keyed longer with s or q reaches past the hand
-    // two bones that reach: this one turns so that the joint and the far end of the next work out, whatever the hand does
+    if (q.copy) for (let j = 0; j < q.copy.length; j++) if (q.copy[j][1] === 2) rot += st.R[q.copy[j][0]] * q.copy[j][2];
+    let wide = 1, tall = 1;
     if (q.ik) {
-      const [to, tx, ty, low, ax1, ay1, bx1, by1, side] = q.ik, T = st.m[to], wx = T[0] * tx + T[2] * ty + T[4] - ex, wy = T[1] * tx + T[3] * ty + T[5] - ey, det = M[0] * M[3] - M[1] * M[2] || 1e-6;
-      const vx = (M[3] * wx - M[2] * wy) / det, vy = (M[0] * wy - M[1] * wx) / det, a = Math.hypot(ax1, ay1) || 1, b = Math.hypot(bx1, by1) || 1, far = Math.min(a + b, Math.max(Math.abs(a - b), Math.hypot(vx, vy))) || 1e-3;
-      const up = Math.atan2(vy, vx) - side * Math.acos(Math.min(1, Math.max(-1, (a * a + far * far - b * b) / (2 * a * far)))), len = Math.hypot(vx, vy) || 1;
-      rot = ((up - Math.atan2(ay1, ax1)) * 180) / Math.PI;
-      st.bend[low] = ((Math.atan2((vy / len) * far - a * Math.sin(up), (vx / len) * far - a * Math.cos(up)) - Math.atan2(by1, bx1)) * 180) / Math.PI - rot;
+      // the bones of a limb, from this one on, as long as they are now. ponytail: one that is stretched only along or only across, and bent, is a little off its hand
+      const V = [], was = [], T = st.m[q.ik[0]], wx = T[0] * q.ik[1] + T[2] * q.ik[2] + T[4] - ex, wy = T[1] * q.ik[1] + T[3] * q.ik[2] + T[5] - ey, det = M[0] * M[3] - M[1] * M[2] || 1e-6, end = q.chain[q.chain.length - 1][0], hold = Math.min(1, Math.max(0, (d.parts[end].mix === undefined ? 1 : d.parts[end].mix) + st.P[end][13]));
+      let cx = 1, cy = 1, all = 0;
+      for (let j = 0; j < q.chain.length; j++) { const n = q.chain[j], k = scaleOf(d.parts[n[0]], st.P[n[0]]); cx *= k[0]; cy *= k[1]; V.push([n[1] * cx, n[2] * cy]); all += Math.hypot(n[1] * cx, n[2] * cy); was.push(j ? (d.parts[n[0]].rot || 0) + st.P[n[0]][2] : rot); }
+      let vx = (M[3] * wx - M[2] * wy) / det, vy = (M[0] * wy - M[1] * wx) / det;
+      const far = Math.hypot(vx, vy) || 1e-3;
+      if (q.ik[5] && far > all) { const k = 1 + (far / all - 1) * hold; if (Math.abs(q.chain[0][1]) >= Math.abs(q.chain[0][2])) wide = k; else tall = k; } else if (q.ik[4] && far > all - q.ik[4]) { const k = (all - q.ik[4] * Math.exp(-(far - all + q.ik[4]) / q.ik[4])) / far; vx *= k; vy *= k; }
+      const to = reach(V, vx, vy, q.ik[3]);
+      for (let j = 0; j < to.length; j++) { const by = to[j] - was[j], r = was[j] + (by - 360 * Math.round(by / 360)) * hold; if (j) st.bend[q.chain[j][0]] = r; else rot = r; }
     } else if (st.bend[i] !== null) rot = st.bend[i];
+    st.R[i] = rot - (q.rot || 0);
     if (q.swing) {
       // the far end trails on a spring; the turn is whatever gets there
       const a0 = (rot * Math.PI) / 180, c0 = Math.cos(a0), s0 = Math.sin(a0), vx = q.tip[0] * c0 - q.tip[1] * s0, vy = q.tip[0] * s0 + q.tip[1] * c0;
       const ux = M[0] * vx + M[2] * vy, uy = M[1] * vx + M[3] * vy, s = st.tip[i] || (st.tip[i] = [ex + ux, ey + uy, 0, 0, ex + ux, ey + uy]);
       follow(s, ex + ux, ey + uy, q.swing[0], q.swing[1], dt);
-      const hx = s[0] - ex, hy = s[1] - ey, max = q.swing[2] || 60, a = ((Math.atan2(ux * hy - uy * hx, ux * hx + uy * hy) * 180) / Math.PI) * (q.swing[3] || 1) * (M[0] * M[3] - M[1] * M[2] < 0 ? -1 : 1);
+      // left behind past its own joint it would turn over in one frame, so there it only comes straight
+      const hx = s[0] - ex, hy = s[1] - ey, max = q.swing[2] || 60, a = ((Math.atan2(ux * hy - uy * hx, Math.max(Math.abs(ux * hx + uy * hy), 0.1 * (ux * ux + uy * uy))) * 180) / Math.PI) * (q.swing[3] || 1) * (M[0] * M[3] - M[1] * M[2] < 0 ? -1 : 1);
       rot += max * Math.tanh(a / max);
     }
-    const sq = Math.max(0.05, P[6]), sx = (q.s ? q.s[0] : 1) * P[3] * P[4] / Math.sqrt(sq), sy = (q.s ? q.s[1] : 1) * P[3] * P[5] * sq, r = (rot * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r);
+    const size = scaleOf(q, P), sx = size[0] * wide, sy = size[1] * tall, r = (rot * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r);
     const a = (M[0] * co + M[2] * si) * sx, b = (M[1] * co + M[3] * si) * sx, c = (-M[0] * si + M[2] * co) * sy, e = (-M[1] * si + M[3] * co) * sy;
     st.m[i] = [a, b, c, e, ex - a * pv[0] - c * pv[1], ey - b * pv[0] - e * pv[1]];
     if (q.pin) {
-      const m = st.m[q.p], det = m[0] * m[3] - m[1] * m[2];
-      st.B[q.p][q.pin[0]] = Math.abs(det) < 1e-6 ? [1, 0, 0, 1, 0, 0] : times(times([m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det], st.m[i]), q.pin.slice(1));
+      const back = undo(st.m[q.p]);
+      st.B[q.p][q.pin[0]] = back ? times(times(back, st.m[i]), q.pin.slice(1)) : [1, 0, 0, 1, 0, 0];
     }
+    if (q.skin) { const back = undo(st.m[i]); for (let j = 0; j < q.skin.length; j++) st.B[i][j] = back ? times(times(back, st.m[q.skin[j][0]]), q.skin[j].slice(1)) : [1, 0, 0, 1, 0, 0]; }
     st.o[i] = q.show && !holds(st, [q.show], 0, false) ? 0 : Math.min(1, Math.max(0, (q.o === undefined ? 1 : q.o) + P[7]));
     st.a[i] = st.o[i] * (q.p < 0 ? 1 : st.a[q.p]);
+  }
+  // what is in front of what, when that changes
+  if (d.zs) {
+    const key = st.P.map((P) => r2(P[12])).join();
+    if (key !== st.zkey) { st.zkey = key; st.order = []; st.tree = arrange(d, st, d.tree, st.order); }
   }
   // outlines and colours
   for (let i = 0; i < d.parts.length; i++) {
@@ -327,8 +406,12 @@ export function tick(d, st, dt) {
     } else if (q.v) {
       let key = '';
       for (let j = 1; j < q.v.length; j++) key += `${r2(P[SLOTS + j - 1] * 10)},`;
-      if (q.pins) for (let j = 0; j < q.pins.length; j++) for (let k = 0; k < 6; k++) key += `${Math.round(st.B[i][j][k] * (k < 4 ? 1000 : 20))},`;
-      if (st.keys[i] !== key) { st.keys[i] = key; st.d[i] = pathOf(outlineOf(q, P, st.B[i])); }
+      for (let j = 0; j < st.B[i].length; j++) for (let k = 0; k < 6; k++) key += `${Math.round(st.B[i][j][k] * (k < 4 ? 1000 : 20))},`;
+      if (st.keys[i] !== key) {
+        const subs = outlineOf(q, P, st.B[i]); st.keys[i] = key; st.d[i] = pathOf(subs);
+        // bent out of the box it was drawn in, so where it can be pressed goes with it
+        if (st.B[i].length) { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (let k = 0; k < subs.length; k++) for (let j = 1; j < subs[k].length; j += 6) { a = Math.min(a, subs[k][j]); c = Math.max(c, subs[k][j]); b = Math.min(b, subs[k][j + 1]); e = Math.max(e, subs[k][j + 1]); } st.box[i] = [a, b, c, e]; }
+      }
     }
     const nv = q.v ? q.v.length - 1 : 0;
     if (q.f && (st.fresh || q.f.length > 1 || dt === 0)) st.f[i] = paint(st, q.f, P, SLOTS + nv);
@@ -364,11 +447,11 @@ export function start(d, opts) {
   'worklet';
   const st = {
     t: 0, seed: (opts && opts.seed) || 1, inp: [], now: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
-    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
+    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, tree: d.tree, order: d.order, zkey: '', blinkIn: 0, blink: 0, blinkT: -1, L: [], lid: d.ch.map((c) => c[0] >= 0 && !!d.parts[c[0]].blink && (c[1] === 7 || c[1] >= SLOTS + (d.parts[c[0]].v ? d.parts[c[0]].v.length - 1 : 0))), P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], R: [], box: [], keys: {}, fresh: true,
   };
   for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); if (i < 4) st.now.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
-  for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null });
-  for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.bend.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.B.push((d.parts[i].pins || []).map(() => [1, 0, 0, 1, 0, 0])); }
+  for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null, stay: {} });
+  for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.bend.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.R.push(0); st.box.push(null); st.B.push((d.parts[i].pins || d.parts[i].skin || []).map(() => [1, 0, 0, 1, 0, 0])); }
   st.blinkIn = d.blink ? d.blink.every[0] * 1000 * 0.6 : 1e9;
   if (opts && opts.state) for (let i = 0; i < d.layers.length; i++) for (let j = 0; j < d.layers[i].states.length; j++) if (d.layers[i].states[j].n === opts.state) { st.L[i].s = j; st.L[i].hold = true; }
   if (opts && opts.inputs) for (const k in opts.inputs) set(d, st, k, opts.inputs[k], true);
@@ -399,8 +482,8 @@ export function point(d, st, dx, dy, w, far) {
 /** The top part under a point that can be tapped or dragged, or -1. ponytail: by its box; by its outline if near misses ever matter. */
 export function hit(d, st, x, y, key) {
   'worklet';
-  for (let n = d.order.length - 1; n >= 0; n--) {
-    const i = d.order[n], b = d.parts[i].box, m = st.m[i], det = m[0] * m[3] - m[1] * m[2];
+  for (let n = st.order.length - 1; n >= 0; n--) {
+    const i = st.order[n], b = st.box[i] || d.parts[i].box, m = st.m[i], det = m[0] * m[3] - m[1] * m[2];
     if (!b || !st.o[i] || Math.abs(det) < 1e-6) continue;
     const wx = x - m[4], wy = y - m[5], px = (m[3] * wx - m[2] * wy) / det, py = (m[0] * wy - m[1] * wx) / det, pad = 4;
     if (px < b[0] - pad || px > b[2] + pad || py < b[1] - pad || py > b[3] + pad) continue;
@@ -431,12 +514,14 @@ export function markup(d, st, o) {
   const clipOf = (i) => { const q = d.parts[i]; return `${q.mask >= 0 ? ` clip-path="url(#${id}-m${q.mask})"` : ''}`; };
   for (const i of d.masks) defs.push(`<clipPath id="${id}-m${i}"${clipOf(i)}><path data-p="${i}" data-r="m" d="${st.d[i]}" transform="${matrix(st.m[i])}"/></clipPath>`);
   for (const i of d.cuts) defs.push(`<clipPath id="${id}-c${i}"><path data-p="${i}" data-r="c" clip-rule="evenodd" d="${outside(d, st, i)}"/></clipPath>`);
-  const shape = (i, extra, r) => {
-    const q = d.parts[i], w = (q.lw || 0) + (extra ? extra[0] * 2 : 0);
+  const shape = (i, extra, r, by) => {
+    const q = d.parts[i], w = (q.lw || 0) + (extra ? extra[0] * 2 * st.P[by][11] : 0);
     const dash = !extra && st.k[i] ? ` stroke-dasharray="${st.k[i][0].join(' ')}" stroke-dashoffset="${num(st.k[i][1])}"` : '';
-    return `<path data-p="${i}" data-r="${r}" d="${st.d[i]}" transform="${matrix(st.m[i])}" fill="${extra ? (q.f ? extra[1] : 'none') : url(st.f[i]) || 'none'}"${w ? ` stroke="${extra ? extra[1] : url(st.l[i])}" stroke-width="${num(w)}" stroke-linecap="${q.cap || 'round'}" stroke-linejoin="round"${dash}` : ''}${extra && st.a[i] < 1 ? ` opacity="${num(st.a[i])}"` : ''}/>`;
+    return `<path data-p="${i}" data-r="${r}"${extra ? ` data-o="${by}" data-w="${num(extra[0])}"${st.P[by][11] < 0.01 ? ' display="none"' : ''}` : ''} d="${st.d[i]}" transform="${matrix(st.m[i])}" fill="${extra ? (q.f ? extra[1] : 'none') : url(st.f[i]) || 'none'}"${w ? ` stroke="${extra ? extra[1] : url(st.l[i])}" stroke-width="${num(w)}" stroke-linecap="${q.cap || 'round'}" stroke-linejoin="round"${dash}` : ''}${extra && st.a[i] < 1 ? ` opacity="${num(st.a[i])}"` : ''}/>`;
   };
   const drawn = (i) => d.parts[i].d !== undefined || d.parts[i].v || d.parts[i].hose;
+  // what it is turning into, where colours cannot be mixed: drawn over it, as much as it is that already
+  const overs = (i) => (d.parts[i].ov || []).map((x, k) => { const q = d.parts[i], c = st.cols[(x[1] ? q.l : q.f)[x[0]]], col = Array.isArray(c) ? css(c) : `url(#${id}-${(x[1] ? q.l : q.f)[x[0]]})`; return `<path data-p="${i}" data-r="o${k}" d="${st.d[i]}" transform="${matrix(st.m[i])}" opacity="${num(turned(d, st, i, k))}" fill="${x[1] ? 'none' : col}"${x[1] ? ` stroke="${col}" stroke-width="${num(q.lw || 0)}" stroke-linecap="${q.cap || 'round'}" stroke-linejoin="round"` : ''}/>`; }).join('');
   const under = (n, top) => (d.parts[n[0]].mask >= 0 && !top ? [] : [...n[1].flatMap((x) => under(x)), ...(drawn(n[0]) ? [n[0]] : []), ...n[2].flatMap((x) => under(x))]);
   const node = (n) => {
     const i = n[0], q = d.parts[i], has = q.f || q.l;
@@ -444,16 +529,16 @@ export function markup(d, st, o) {
     if (q.cut >= 0) g += `<g clip-path="url(#${id}-c${q.cut})">`;
     if (q.st) {
       const all = under(n, true);
-      if (q.st[2]) { const c = rgba(q.st[2]); g += `<g opacity="${num(c[3])}" transform="translate(0 ${num(q.st[0] * 0.55)})">${all.map((j) => shape(j, [q.st[0] + 1, css([c[0], c[1], c[2], 1])], 'h')).join('')}</g>`; }
-      g += all.map((j) => shape(j, [q.st[0], q.st[1]], 'h')).join('');
+      if (q.st[2]) { const c = rgba(q.st[2]); g += `<g opacity="${num(c[3])}" transform="translate(0 ${num(q.st[0] * 0.55)})">${all.map((j) => shape(j, [q.st[0] + 1, css([c[0], c[1], c[2], 1])], 'h', i)).join('')}</g>`; }
+      g += all.map((j) => shape(j, [q.st[0], q.st[1]], 'h', i)).join('');
     }
-    g += n[1].map(node).join('') + (drawn(i) && has ? shape(i, null, 's') : '') + n[2].map(node).join('');
+    g += n[1].map(node).join('') + (drawn(i) && has ? shape(i, null, 's') + overs(i) : '') + n[2].map(node).join('');
     return `${g}${q.cut >= 0 ? '</g>' : ''}</g>`;
   };
   const b = (o && o.box) || [0, 0, d.w, d.h], bg = o && o.bg !== undefined ? o.bg : d.bg;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b.map(num).join(' ')}" width="${num((o && o.width) || b[2])}" height="${num((o && o.height) || b[3])}">`);
   if (defs.length) out.push(`<defs>${defs.join('')}</defs>`);
   if (bg) out.push(`<rect x="${num(b[0])}" y="${num(b[1])}" width="${num(b[2])}" height="${num(b[3])}" fill="${bg}"/>`);
-  out.push(d.tree.map(node).join(''), (o && o.over) || '', '</svg>');
+  out.push(st.tree.map(node).join(''), (o && o.over) || '', '</svg>');
   return out.join('');
 }

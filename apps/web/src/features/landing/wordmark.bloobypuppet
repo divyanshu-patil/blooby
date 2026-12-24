@@ -1,0 +1,46 @@
+// The word at the end of the landing page. Two or three plain shapes a letter, printed over each other; the two o's are Bloobies.
+puppet Wordmark 1240x500
+colors cobalt=#2f62e8 coral=#f0604f apricot=#fbbf79 pink=#ff9ec2 green=#3fae85 sun=#ffcb52 ink=#17161b
+
+word group at=0,0 tap=poke
+  L0 group at=-488,110 pivot=0,0
+    stemB rect 92x330 at=-78,-165 fill=cobalt blend=multiply look=-7,-4
+    bowlTop rect 168x166 r=0,83,83,0 at=6,-247 fill=pink blend=multiply look=6,4
+    bowlLow rect 200x180 r=0,90,90,0 at=22,-90 fill=coral blend=multiply look=9,5
+  L1 group at=-334,110 pivot=0,0
+    stemL rect 88x330 r=44,44,0,0 at=0,-165 fill=green blend=multiply look=-6,-4
+  L2 group at=-186,110 pivot=0,0
+    faceO ellipse 236x236 at=0,-118 fill=apricot blend=multiply look=7,4
+      eyeO rect 34x72 r=17 at=-34,-8 fill=ink look=34,24 blink=.1 twin=eyeOr
+      eyeO/happy arc 46x-30 thick=15
+  L3 group at=34,110 pivot=0,0
+    faceP ellipse 236x236 at=0,-118 fill=pink blend=multiply look=-5,-3
+      eyeP rect 34x72 r=17 at=-34,-8 fill=ink look=40,26 blink=.1 twin=eyePr
+      eyeP/happy arc 46x-30 thick=15
+  L4 group at=264,110 pivot=0,0
+    bowlB ellipse 236x236 at=12,-118 fill=sun blend=multiply look=8,5
+    stemB2 rect 90x330 at=-79,-165 fill=coral blend=multiply look=-7,-4
+  L5 group at=502,110 pivot=0,0
+    armY pen -110,-236 -14,-236 43,0 -53,0 fill=cobalt blend=multiply look=7,4
+    tailY pen 14,-236 110,-236 6,130 -90,130 fill=green blend=multiply look=-6,-4
+
+input poke trigger
+blink every=2.4..5.5
+clip hello 1400
+  L0.y=0@0,0@130,-64@330/out,0@540/in
+  L0.q=1@0,.84@130/out,1.1@260,1@400,.86@590/out,1.04@720,1@860
+  L1.y=0@0,0@75,0@205,-64@405/out,0@615/in
+  L1.q=1@0,1@75,.84@205/out,1.1@335,1@475,.86@665/out,1.04@795,1@935
+  L2.y=0@0,0@150,0@280,-64@480/out,0@690/in
+  L2.q=1@0,1@150,.84@280/out,1.1@410,1@550,.86@740/out,1.04@870,1@1010
+  eyeO*.shape=rest@0,happy@300,happy@640,rest@760
+  eyeP*.shape=rest@0,happy@375,happy@715,rest@835
+  L3.y=0@0,0@225,0@355,-64@555/out,0@765/in
+  L3.q=1@0,1@225,.84@355/out,1.1@485,1@625,.86@815/out,1.04@945,1@1085
+  L4.y=0@0,0@300,0@430,-64@630/out,0@840/in
+  L4.q=1@0,1@300,.84@430/out,1.1@560,1@700,.86@890/out,1.04@1020,1@1160
+  L5.y=0@0,0@375,0@505,-64@705/out,0@915/in
+  L5.q=1@0,1@375,.84@505/out,1.1@635,1@775,.86@965/out,1.04@1095,1@1235
+state hi play=hello then=still
+state still
+on poke -> hi

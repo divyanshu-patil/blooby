@@ -9,14 +9,14 @@ export interface McpTool {
   annotations: { title: string; readOnlyHint: boolean; idempotentHint?: boolean; destructiveHint: boolean; openWorldHint: boolean };
 }
 
-/** The everyday tools of the compact profile. Each host lists the ones it has; `invoke` reaches the rest. */
+/**
+ * The everyday tools of the compact profile. Each host lists the ones it has; `invoke` reaches the rest.
+ * Every tool listed is read again on every turn of every conversation, so one earns its place by being used in most of them.
+ */
 export const EVERYDAY = new Set([
-  'project_list', 'project_open', 'project_create', 'project_save', 'project_current', 'editor_get_state', 'timeline_get', 'inspector_get',
-  'layer_find', 'search', 'capabilities_search', 'capability_get', 'guide_get', 'preset_search', 'preset_get', 'preset_apply', 'preset_save',
-  'character_get', 'character_edit', 'render_frame', 'render_sequence', 'evaluate', 'critique', 'export_start', 'job_get', 'history_undo', 'history_redo', 'transaction_begin',
-  'transaction_commit', 'transaction_rollback', 'checkpoint_create', 'checkpoint_restore', 'checkpoint_diff', 'batch_execute', 'playhead_set',
-  'set_property', 'add_keyframe', 'remove_keyframe', 'move_keyframe', 'add_layer', 'add_text', 'add_emitter', 'add_modifier',
-  'set_layer_effect', 'create_preset', 'add_preset_to_timeline', 'apply_squish_preset', 'set_pose', 'add_mascot', 'run_get', 'report_issue',
+  'project_list', 'project_open', 'project_create', 'project_save', 'editor_get_state', 'search', 'capability_get', 'guide_get',
+  'preset_search', 'preset_get', 'preset_apply', 'character_get', 'character_edit', 'render_frame', 'render_sequence', 'critique',
+  'export_start', 'job_get', 'history_undo', 'batch_execute', 'set_property', 'add_keyframe', 'add_layer', 'report_issue',
 ]);
 
 export const INVOKE: McpTool = {
@@ -24,18 +24,25 @@ export const INVOKE: McpTool = {
   title: 'Run any capability',
   description: 'Runs ANY Blooby capability by its id with its arguments — including every one not listed as a tool of its own here '
     + '(store actions like editor_set_easing, editor_group_layers, editor_add_timeline; text, curve, state-machine and mascot tools…). '
-    + 'capabilities_search finds them; capability_get shows one\'s arguments and usage. Same validation, scopes and undo as a direct call.',
+    + 'search finds them; capability_get shows one\'s arguments and usage. Same validation, scopes and undo as a direct call.',
   inputSchema: { type: 'object', properties: { capability: { type: 'string' }, args: { type: 'object' } }, required: ['capability'], additionalProperties: false },
   annotations: { title: 'Run any capability', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
 };
 
+/** taken by every edit: listed so a strict client lets them through, explained by SHARED_HELP */
+const SHARED = new Set(['requestId', 'dryRun', 'expectedRevision']);
+export const SHARED_HELP = 'Every edit also takes dryRun (true: say what would change, change nothing), requestId (a retry with the same one is not done twice) and expectedRevision (refuse unless the project is still at that revision).';
+
 export function toTool(c: Capability, destructive = false): McpTool {
   const effect = c.mutates ? `changes the project${c.reversible ? ' (undoable)' : ''}` : 'read-only';
   const example = c.examples?.[0] ? `\nExample: ${JSON.stringify(c.examples[0])}` : '';
+  // the schema has the arguments already, and what every edit takes is said once, in the instructions
+  const { properties, ...schema } = c.inputSchema as McpTool['inputSchema'] & { properties?: Record<string, object> };
+  const own = Object.fromEntries(Object.entries(properties ?? {}).map(([k, v]) => [k, SHARED.has(k) ? {} : v]));
   return {
     name: c.id, title: c.title,
-    description: `${c.description}\n\n[${c.category} · ${c.scope} · ${effect}]${example}`,
-    inputSchema: c.inputSchema as McpTool['inputSchema'],
+    description: `${c.description.split('\n\nArguments:')[0]}\n[${effect}]${example}`,
+    inputSchema: { ...schema, properties: own } as McpTool['inputSchema'],
     annotations: {
       title: c.title, readOnlyHint: !c.mutates, idempotentHint: !c.mutates, openWorldHint: false,
       destructiveHint: destructive || /^(remove|delete)_|_(remove|delete)/.test(c.id),

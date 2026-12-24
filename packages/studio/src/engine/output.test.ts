@@ -1,9 +1,9 @@
 import { it } from 'vitest';
 import { check } from '../core/testkit';
 import { defaultProject } from '../core/defaults';
-import { unzip } from '../export/zip';
 import { capabilities } from './registry';
 import { EditorSession } from './session';
+import { PUT_AWAY } from './components';
 import { exportFile, FILE_FORMATS, rasterizer, renderFrame, renderSequence } from './output';
 import { EVERYDAY, resultText, toTool } from './mcpTools';
 
@@ -38,10 +38,9 @@ const s = await EditorSession.open(defaultProject());
 
 // --- files ------------------------------------------------------------------------------
 {
-  const out = Object.fromEntries(await Promise.all(FILE_FORMATS.map(async (format) => [format, await exportFile(s, { format }, png)] as const)));
+  const out = Object.fromEntries(await Promise.all(FILE_FORMATS.filter((f) => f !== 'runtime').map(async (format) => [format, await exportFile(s, { format }, png)] as const)));
   it('every format is named after the project', check(out.lottie.filename === 'untitled-mascot.json' && out.dotlottie.filename.endsWith('.lottie') && out.png.filename === 'untitled-mascot-0ms.png' && out.svg.filename.endsWith('.svg')));
-  const pack = await unzip(out.runtime.bytes);
-  it('the runtime pack holds the component', check(pack.has('Mascot.tsx')));
+  it('the React Native pack is put away, and says so', check((await exportFile(s, { format: 'runtime' }, png).catch((e) => e)).message === PUT_AWAY));
   await exportFile(s, { format: 'png', width: 512, atMs: 40 }, png);
   it('a png takes a width', check(asked.at(-1)!.width === 512));
   const cut = await exportFile(s, { format: 'lottie', fromMs: 0, toMs: 1000, background: '#fff' }, png);
@@ -53,7 +52,7 @@ const s = await EditorSession.open(defaultProject());
   await glow.rename('');
   await glow.invoke('set_layer_effect', { nodeId: 'body', kind: 'glow' });
   await glow.invoke('add_svg', { markup: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="5">hi</text></svg>', name: 'unreadable' });
-  for (const format of ['lottie', 'dotlottie', 'runtime']) {
+  for (const format of ['lottie', 'dotlottie']) {
     const f = await exportFile(glow, { format }, png);
     it(`${format} says what it dropped`, check(f.warnings.some((w) => w.includes('glow')) && f.warnings.some((w) => w.startsWith('skipped:')), f.warnings.join(' | ')));
     it(`${format} of a nameless project still has a name`, check(f.filename.length > 5));
@@ -66,6 +65,9 @@ const s = await EditorSession.open(defaultProject());
   it('a removal is marked destructive, a read is not', check(toTool(byId('remove_layer')).annotations.destructiveHint && !toTool(byId('evaluate')).annotations.destructiveHint && toTool(byId('evaluate'), true).annotations.destructiveHint));
   it('a tool says what it does to the project', check(toTool(byId('add_keyframe')).description.includes('(undoable)') && toTool(byId('evaluate')).description.includes('read-only') && toTool(byId('transaction_rollback')).description.includes('changes the project]')));
   it('the everyday list names real edit tools', check(EVERYDAY.has('add_keyframe')));
+  // every listed tool is paid for on every turn: this is the budget, and it only goes down
+  const listed = JSON.stringify(capabilities().filter((c) => EVERYDAY.has(c.id)).map((c) => toTool(c))).length;
+  it('the everyday tools stay small', check(listed < 16_000, `${listed} characters`));
   it('results print sets and big numbers, and are cut before they flood a context', check(resultText({ a: new Set([1]), b: 2n }).includes('2') && resultText('x'.repeat(90_000)).includes('cut at 80,000')));
 }
 
@@ -110,8 +112,8 @@ const s = await EditorSession.open(defaultProject());
   it('a state it has not got is refused', check((await renderFrame(c, { state: 'nope' }, png).catch((e) => e)).code === 'INVALID_VALUE'));
   // a moment a year away is not a year of steps
   it('nor does a far moment run for ever', check((await renderFrame(c, { atMs: 3e10 }, png)).atMs === 3e10));
-  const files = await Promise.all([{ format: 'lottie', state }, { format: 'dotlottie' }, { format: 'runtime' }, { format: 'runtime', target: 'web' }, { format: 'svg' }].map((a) => exportFile(c, a, png)));
-  it('and leaves as every kind of file', check(files.map((f) => f.filename.split('.').pop()).join() === 'json,lottie,tsx,js,svg', files.map((f) => f.filename).join()));
+  const files = await Promise.all([{ format: 'lottie', state }, { format: 'dotlottie' }, { format: 'runtime' }, { format: 'runtime', target: 'html' }, { format: 'svg' }].map((a) => exportFile(c, a, png)));
+  it('and leaves as every kind of file', check(files.map((f) => f.filename.split('.').pop()).join() === 'json,lottie,js,html,svg', files.map((f) => f.filename).join()));
 }
 {
   const c = await EditorSession.open(defaultProject()), rev = async (id: string, a: Record<string, unknown>) => { const r = await c.invoke(id, a); return { revision: r.revision, changed: r.changed }; };

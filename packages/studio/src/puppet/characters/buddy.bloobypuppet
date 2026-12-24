@@ -1,0 +1,61 @@
+// A whole animal to dress: change its colours, ears, tail and face, hang clothes and things on it. It breathes, waves, hops, cheers, is sad and sleeps.
+puppet Buddy 480x600
+colors fur=#f2a44f limb=#e8923c deep=#c0652a cream=#fff1dc ink=#2a1710 pink=#ff8b94
+
+shadow ellipse 230x26 at=0,276 fill=radial(#0000004d,#00000000)
+me group at=0,24 pivot=0,250 look=3,0,.8 tap=poke
+  tail pen 0,0~34,18 78,-44~10,-44 52,-116~-20,-20 open at=58,206 pivot=0,0 line=deep,38 z=-3 swing=80,7,16 move=rot,5,.4
+  hips group pivot=0,214
+    legL hose reach=footL,0,-12 length=50 thick=60,46 side=-1 at=-42,176 fill=limb z=-1 twin=legR
+    body pen -50,30~ -80,140~2,40 0,208~46,0 80,140~-2,-40 50,30~ fill=soft(fur,.7)
+      belly ellipse 100x140 at=0,142 fill=cream mask=^
+    armL hose reach=handL length=108 thick=42,34 elbow=.4 side=2 at=-58,70 fill=limb twin=armR
+    handL ellipse 42x44 at=-92,154 fill=deep twin=handR
+    head group at=0,-56 pivot=0,96 look=9,6,5
+      earL ellipse 86x92 at=-88,-96 pivot=14,36 fill=fur look=-4,-3 swing=150,9,12 z=-1 twin=earR
+        inL ellipse 50x54 at=2,4 fill=deep
+      skull pen 0,-118~70,0 122,-34~10,34 116,52~-10,34 0,104~-70,0 -116,52~-10,-34 -122,-34~10,-34 fill=soft(fur,.7) look=1,1
+        blaze ellipse 60x96 at=0,-112 fill=cream mask=^ look=5,3
+      face group at=0,8 look=12,8
+        use cheeks y=30 gap=172 size=40 color=pink
+        muzzle ellipse 112x78 at=0,40 fill=cream look=3,2
+          mouth arc 36x12 thick=6 at=0,14 fill=ink look=1,1
+          mouth/open pen -22,-7:7 22,-7:7 0,25~-23,0
+            tongue ellipse 28x20 at=0,20 fill=pink mask=^
+          nose ellipse 30x20 at=0,-20 fill=ink look=2,1
+            shine ellipse 9x5 at=-5,-4 fill=#ffffff88
+        use beads y=-8 gap=104 size=30 ink=ink
+        browL rect 30x9 r=5 bend=5 at=-54,-50 rot=-6 fill=deep look=2,3 twin=browR
+  footL rect 74x38 r=26,24,12,12 at=-45,232 fill=deep twin=footR
+use zzz x=122 y=-130 color=deep
+
+input poke trigger
+input wave trigger
+input cheer trigger
+input mood calm|happy|sad|asleep
+blink every=2.2..5
+
+pose glad eye*.shape=happy glint*.o=0 mouth.shape=open brow*.y=-6
+pose sunny mouth.shape=open brow*.y=-5
+pose down mouth.sy=-1 mouth.y=6 brow*.rot=-16 brow*.y=5 head.y=12 head.rot=3 ear*.rot=-12 look.y=.5
+pose doze eye*.shape=shut glint*.o=0 brow*.y=8 mouth.s=.7 head.y=16 head.rot=7 ear*.rot=-8
+use breathe
+use breathe name=slow ms=3600 much=.03
+use wave
+use hop
+use cheer
+
+state calm play=breathe
+state hops pose=glad play=hop then=calm mix=90
+state waves pose=sunny play=wave then=calm mix=110
+state cheers pose=glad play=cheer then=calm mix=90
+state happy pose=sunny play=breathe
+state sad pose=down play=slow mix=420
+state asleep pose=doze play=slow,zzz mix=600,io mix.head=900,io,120
+on poke -> hops
+on wave -> waves
+on cheer -> cheers
+on mood=happy in calm|sad|asleep -> happy
+on mood=sad in calm|happy|asleep -> sad
+on mood=asleep in calm|happy|sad -> asleep
+on mood=calm in happy|sad|asleep -> calm

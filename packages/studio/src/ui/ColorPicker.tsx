@@ -30,6 +30,10 @@ export function ColorPicker({ value, onChange, label = 'Colour', alpha = true }:
     setPos({ left: Math.max(8, Math.min(window.innerWidth - w - 8, r.left)), top: r.bottom + h + 8 > window.innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6 });
   }, [open]);
 
+  // what is being typed stays as typed: three digits are a colour too, and only the end of typing says they were meant
+  const [typed, setTyped] = useState<string | null>(null);
+  const hexed = (text: string) => { const c = readHex(text); if (c) onChange({ ...c, a: c.a ?? value.a }); };
+
   const hsv = rgbToHsv(value);
   const h = hsv.s > 0.001 && hsv.v > 0.001 ? hsv.h : hue;
   const set = (patch: Partial<{ h: number; s: number; v: number }>) => {
@@ -75,9 +79,10 @@ export function ColorPicker({ value, onChange, label = 'Colour', alpha = true }:
             </div>
           )}
           <div className="row" style={{ gap: 6 }}>
-            <input className="txt" spellCheck={false} aria-label={`${label} hex`} key={hexColor(value)} defaultValue={hexColor(value).toUpperCase()}
+            <input className="txt" spellCheck={false} aria-label={`${label} hex`} title="Six digits, such as 59B89C, or three" value={typed ?? hexColor(value).toUpperCase()}
               style={{ flex: 1, minWidth: 0, fontFamily: 'var(--mono, ui-monospace, monospace)' }}
-              onChange={(e) => { const c = readHex(e.target.value); if (c) onChange({ ...c, a: c.a ?? value.a }); }} />
+              onChange={(e) => { setTyped(e.target.value); if (e.target.value.replace('#', '').length >= 6) hexed(e.target.value); }}
+              onBlur={() => { if (typed !== null) hexed(typed); setTyped(null); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             {alpha && <span className="hint" style={{ width: 34, textAlign: 'right' }}>{Math.round(value.a * 100)}%</span>}
           </div>
           <div className="cp-presets" aria-label="Pastel presets">

@@ -253,3 +253,19 @@ it('bookkeeping that fails does not fail a duplicate or an open', async () => {
   await projectsService.duplicate('p1', 'u1');
   expect((await projectsService.touchOpened('p1', 'u1')).id).toBe('p1');
 });
+
+it('reads the community’s first page once for everybody, and again as soon as a project changes', async () => {
+  repo.listPublic.mockResolvedValue({ items: [project({ visibility: 'public', s3Key: 'k' })], nextCursor: null });
+  repo.findById.mockResolvedValue(project({ visibility: 'public' }));
+  const first = { limit: 24, sort: 'trending' as const };
+  const [a] = await Promise.all(Array.from({ length: 50 }, () => projectsService.listPublic(first)));
+  expect(a.items[0]).toMatchObject({ id: 'p1', owner: 'Ada', dataUrl: 'https://s3.test/k?sig' });
+  expect(a.items[0]).not.toHaveProperty('s3Key');
+  expect(repo.listPublic).toHaveBeenCalledTimes(1);
+  await projectsService.update('p1', 'u1', { visibility: 'private' });
+  await projectsService.listPublic(first);
+  expect(repo.listPublic).toHaveBeenCalledTimes(2);
+  // a search is somebody's own
+  await projectsService.listPublic({ ...first, q: 'cat' }); await projectsService.listPublic({ ...first, q: 'cat' });
+  expect(repo.listPublic).toHaveBeenCalledTimes(4);
+});

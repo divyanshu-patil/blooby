@@ -1,0 +1,25 @@
+{
+ "seconds": 116,
+ "sound": true,
+ "steps": [
+  { "t": 0, "text": "Two feet on two pedals. **Stilt** has eleven bones, and what makes him ride is two keyframes." },
+  { "t": 14, "text": "Turn the joints by hand, and the foot slips off the pedal between your keys. With **IK** you place the foot, and the leg is worked out." },
+  { "t": 20, "text": "[[⌘ 2]], then [[B]]. Click the hip, the knee, the ankle: two bones, called `thighF` and `shinF`." },
+  { "t": 25.6, "text": "Select the drawing of the leg, **Bind to bones**. It bends in one piece now." },
+  { "t": 28.7, "text": "Drag the feathers onto the thigh in **Layers**. They go where it goes." },
+  { "t": 31.7, "text": "Select the last bone, click **IK**. The shoe is at its tip, so that is what it reaches for." },
+  { "t": 35.1, "text": "[[⌘ 3]]. A clip `pedal`, 1000 ms long, that goes round." },
+  { "t": 37.5, "text": "Select `crank`: **Rotate** 0 at the start, 360 at the end. Then **Even**, so that it never slows down." },
+  { "t": 42.3, "text": "[[Space]]. The crank carries the pedals, the pedals carry the feet. Nobody animated the knee." },
+  { "t": 50, "text": "The wheels **Copy** the crank, times two. One thing turns, the rest follow." },
+  { "t": 58, "text": "Select the last bone of the neck: **IK**, **Bones** 3. It reaches for the head, which is not on the body." },
+  { "t": 60.6, "text": "Pull the body up and down. The head stays level, and so do the hands and the feet." },
+  { "t": 68, "text": "To wave, the wing lets go of the bar: in a clip `wave`, key **IK** from 1 to 0, and back to 1 at the end." },
+  { "t": 78, "text": "[[⌘ 4]], States. Drag a line from `riding` to `sprinting`." },
+  { "t": 81.2, "text": "Say when: `progress`, `>=`, `80`." },
+  { "t": 84.4, "text": "Be the app: move `progress`, and he sprints." },
+  { "t": 88, "text": "In a real app it is one line, `stilt.set('progress', 42)`. At 100 the parcel is delivered." },
+  { "t": 100, "text": "A tap, and he waves and keeps pedalling: waving is a state on a **layer** of its own." },
+  { "t": 103, "text": "[[⌘ 5]], Deliver. Everything he does is in one JavaScript file of 81 KB. Other colours are other values at the top of his file." }
+ ]
+}

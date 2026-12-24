@@ -76,19 +76,29 @@ async function withDataUrl<P extends { s3Key: string }>(rows: P[]) {
   return Promise.all(rows.map(async (p) => ({ ...p, dataUrl: await storage.presignedReadUrl(p.s3Key, DATA_URL_TTL_S) })));
 }
 
+/** public projects, each with its owner's public name (see usersService.publicNames) */
+async function loadPublic(opts: ListPublicProjectsDto) {
+  const { items, nextCursor } = await projectsRepository.listPublic(opts);
+  const names = await usersService.publicNames([...new Set(items.map((p) => p.userId))]);
+  const withUrls = await withDataUrl(items);
+  // the key itself is nobody's business; the signed link it produced is what travels
+  return { items: withUrls.map(({ s3Key: _k, ...p }) => ({ ...p, owner: names.get(p.userId)?.name ?? null })), nextCursor };
+}
+
+/**
+ * The first page of the community, the same for everybody who opens it: a thousand visitors in half a minute are one
+ * query. Searches and later pages are read as they are asked for. Whether a project is public is still never
+ * remembered past a change of it: `update` and `remove` empty this.
+ */
+const firstPages = ttlCache(30_000, (key) => loadPublic(JSON.parse(key) as ListPublicProjectsDto));
+const forgetFirstPages = shared('public-projects', firstPages.clear);
+
 export const projectsService = {
   /** Drop the remembered owner of a project. Called when one is deleted; exported so a
    *  test, or anything that removes a row outside this service, can do the same. */
   forgetOwner: (projectId: string) => forgetOwnerEverywhere(projectId),
 
-  /** public projects, each with its owner's public name (see usersService.publicNames) */
-  async listPublic(opts: ListPublicProjectsDto) {
-    const { items, nextCursor } = await projectsRepository.listPublic(opts);
-    const names = await usersService.publicNames([...new Set(items.map((p) => p.userId))]);
-    const withUrls = await withDataUrl(items);
-    // the key itself is nobody's business; the signed link it produced is what travels
-    return { items: withUrls.map(({ s3Key: _k, ...p }) => ({ ...p, owner: names.get(p.userId)?.name ?? null })), nextCursor };
-  },
+  listPublic: (opts: ListPublicProjectsDto) => (opts.q || opts.cursor ? loadPublic(opts) : firstPages(JSON.stringify(opts))),
 
   async list(userId: string, opts: ListProjectsDto) {
     const { items, nextCursor } = await projectsRepository.listByUser(userId, opts);
@@ -137,12 +147,15 @@ export const projectsService = {
 
   async update(projectId: string, userId: string, dto: UpdateProjectDto) {
     await ownedBy(projectId, userId);
-    return projectsRepository.update(projectId, dto);
+    const row = await projectsRepository.update(projectId, dto);
+    forgetFirstPages('');
+    return row;
   },
 
   async remove(projectId: string, userId: string) {
     await ownedBy(projectId, userId);   // 404/403 before anything is destroyed
     await projectsRepository.delete(projectId);
+    forgetFirstPages('');
     forgetOwnerEverywhere(projectId);
     // after the row, so a storage hiccup never leaves an undeletable project behind.
     // Listed by prefix rather than by version count, so anything left over from when

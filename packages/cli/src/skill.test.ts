@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { capabilities } from '@blooby/studio/engine';
+import { capabilities, DRAW_WELL } from '@blooby/studio/engine';
 import { expect, it } from 'vitest';
 
 const sh = promisify(execFile);
@@ -20,6 +20,10 @@ it('every command block in the skill runs as it is written, on the built package
     await expect(sh('sh', ['-e', '-c', npx + blocks.join('\n')], { cwd }), file).resolves.toBeTruthy();
   }));
 }, 90_000);
+
+it('says the same about drawing here and over MCP', async () => {
+  expect(await readFile(join(skill, 'references/characters.md'), 'utf8')).toContain(DRAW_WELL);
+});
 
 /** The reference is written from the registry: `npx vitest run src/skill.test.ts -u` */
 it('the capability reference is what the engine has', async () => {

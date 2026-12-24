@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render as mount, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import userEvent from '@testing-library/user-event';
 
 const list = vi.fn();
@@ -14,6 +15,7 @@ vi.mock('@blooby/studio', async () => {
 });
 
 const { Dashboard, Examples } = await import('./Dashboard');
+const render = (ui: React.ReactElement) => mount(ui, { wrapper: MemoryRouter });
 
 const row = (over: Record<string, unknown> = {}) => ({
   id: 'p1', name: 'My mascot', visibility: 'private', thumbnailUrl: null,
@@ -206,18 +208,23 @@ it('renames with Enter, and not with an empty name', async () => {
   expect(update).toHaveBeenCalledTimes(1);
 });
 
-it('starts a puppet on an empty stage, by picking it or by double-clicking', async () => {
+it('starts a puppet from Buddy or on an empty stage, by picking it or by double-clicking', async () => {
   const onOpen = vi.fn();
   render(<Dashboard onOpen={onOpen} />);
   await screen.findByText('My mascot');
   await userEvent.click(screen.getByRole('button', { name: /new project/i }));
   await userEvent.click(await screen.findByRole('radio', { name: 'Blooby Puppet' }));
   await userEvent.click(screen.getByRole('button', { name: /create project/i }));
-  await waitFor(() => expect(create).toHaveBeenCalledWith({ name: 'Untitled', project: { puppet: 'puppet "Untitled" 480\n' } }));
+  await waitFor(() => expect(create).toHaveBeenCalledWith({ name: 'Untitled', project: { puppet: expect.stringMatching(/^puppet "Untitled"[^]*state /m) } }));
+  await userEvent.click(screen.getByRole('button', { name: /new project/i }));
+  await userEvent.click(await screen.findByRole('radio', { name: 'Blooby Puppet' }));
+  await userEvent.click(screen.getByRole('button', { name: /an empty stage/i }));
+  await userEvent.click(screen.getByRole('button', { name: /create project/i }));
+  await waitFor(() => expect(create).toHaveBeenLastCalledWith({ name: 'Untitled', project: { puppet: 'puppet "Untitled" 480\n' } }));
   await userEvent.click(screen.getByRole('button', { name: /new project/i }));
   await userEvent.dblClick(await screen.findByRole('radio', { name: 'Blooby Classic' }));
   await waitFor(() => expect(create).toHaveBeenLastCalledWith({ name: 'Untitled' }));
-  expect(create).toHaveBeenCalledTimes(2);
+  expect(create).toHaveBeenCalledTimes(3);
 });
 
 it('opens one example at a time, and says why it could not', async () => {

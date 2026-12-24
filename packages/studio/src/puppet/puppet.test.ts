@@ -5,11 +5,11 @@ import * as E from './edit';
 import { film, frames, readCues, showing, watch } from './frames';
 import { CHARACTERS } from './characters';
 import { KITS } from './kits';
-import { toPage, toReact, toReactNative, toWeb } from './export';
+import { toPage, toReact, toReactNative, toScript, toWeb } from './export';
 import { toDotLottie, toLottie } from './lottie';
 import { unzip } from '../export/zip';
 import { review } from './review';
-import { hit, markup, recolor, set, settle, start, tick, point, pointer } from './runtime';
+import { go, hit, markup, recolor, set, settle, start, tick, point, pointer } from './runtime';
 import { fontDataFrom, projectFonts, registerFont } from '../core/fonts';
 import type { Project } from '../core/types';
 import { cubics, matched, nodesToPath, SHAPES, shapePath, type ShapeKind } from './shape';
@@ -385,4 +385,104 @@ it('looks from its eyes, and the eyes go before the head', () => {
 it('watches a long scene to its end', () => {
   const said = (at: number) => review(read(`puppet T 200\nbox rect 40 fill=#222\ninput go trigger\nclip long 5000\n  box.x=0@0,0@${at},140@${at + 200},140@${at + 400},0@${at + 600}\nclip rest 1000 loop\n  box.y=0@0,3@500,0@1000\nstate a play=rest\nstate b play=long,rest then=a\non go -> b`)).join('\n');
   expect(said(3800)).toMatch(/cut off .*box/);
+});
+
+  // what an agent met on 24 December 2026, rebuilding six bunnies from a film: each was silent
+  it('says and does what the help says', () => {
+    const at = (text: string, state: string, ms: number, part: string) => { const p = read(text), d = compile(p), st = watch(d, { state }, [ms], (x) => x)[0], i = d.parts.findIndex((q) => q.id === part); return { o: st.o[i], P: st.P[i], svg: markup(d, st), st, d }; };
+    const base = 'puppet a 200\nx rect 40 fill=#f00\nx/big rect 80\ny rect 40 fill=#00f o=0\n';
+
+    // opacity in a clip is that much of the pose's, and what is at 0 stays there
+    const fade = `${base}pose half x.o=.5\npose gone x.o=0\nclip c 1000 loop\n  x.o=.5@0,.5@1000\nclip in 1000 loop\n  y.o=.7@0,.7@1000\nstate a pose=half play=c,in\nstate b pose=gone play=c\nstate c play=c`;
+    check(Math.abs(at(fade, 'a', 300, 'x').o - 0.25) < 1e-6, at(fade, 'a', 300, 'x').o);
+    check(at(fade, 'b', 300, 'x').o === 0 && Math.abs(at(fade, 'c', 300, 'x').o - 0.5) < 1e-6, 'pose 0, and a clip alone');
+    check(Math.abs(at(fade, 'a', 300, 'y').o - 0.7) < 1e-6, 'a clip shows what is drawn hidden');
+
+    // part of the way to another shape, or another colour
+    const part = at(`${base}pose p x.shape=big:.5 x.fill=#0f0:.5\nstate a pose=p`, 'a', 0, 'x');
+    check(part.P[14] === 0.5 && part.st.f[part.d.parts.findIndex((q) => q.id === 'x')] === 'rgb(128,128,0)', part.st.f);
+    check(parse(`${base}pose p x.shape=huge:.5\nstate a pose=p`).problems.length === 1, 'a shape that is not there');
+
+    // a gradient as a key: drawn over what it was, as much as it is that already
+    const g = at(`${base}clip c 1000\n  x.fill=rest@0/linear,linear(90,#0f0,#00f)@1000\nstate a play=c`, 'a', 500, 'x');
+    check(/data-r="o0"[^>]*opacity="0.5" fill="url\(#p-\d+\)"/.test(g.svg) && g.svg.includes('<linearGradient'), g.svg);
+    check(toLottie(read(`${base}clip c 1000\n  x.fill=rest@0,linear(90,#0f0,#00f)@1000\nstate a play=c`), { state: 'a' }).text.includes('"ty":"gf"'), 'and in a Lottie');
+
+    // its place in the order, and its border, from a pose or a clip
+    const order = `${base}hand rect 30 fill=#0f0 sticker=6,#fff\npose back hand.z=-1 hand.sticker=0\nclip swap 1000 loop\n  hand.z=0@0,-1@500,0@1000\nstate front\nstate behind pose=back\nstate swaps play=swap`;
+    const lies = (state: string, ms: number) => { const s = at(order, state, ms, 'hand').svg; return s.indexOf('data-p="0" data-r="s"') < s.indexOf('data-p="2" data-r="s"'); };
+    check(lies('front', 100) && !lies('behind', 100) && lies('swaps', 400) && !lies('swaps', 600), 'z holds, then changes at once');
+    check(at(order, 'behind', 100, 'hand').svg.includes('data-r="h" data-o="2" data-w="6" display="none"') && !at(order, 'front', 100, 'hand').svg.includes('display="none" d='), 'a state without its border');
+    const lottie = toLottie(read(order), { state: 'swaps' });
+    check(lottie.warnings.some((w) => w.includes('keeps its place')), lottie.warnings);
+    check(hit(compile(read(order)), at(order, 'front', 0, 'hand').st, 100, 100, 'tap') === -1, 'and a tap still finds its way');
+
+    // parts that take their own time from one state to another
+    const slow = `${base}pose p x.x=100 y.x=100\nstate a\nstate b pose=p mix=100,linear mix.y=200,linear,100\non done -> a`, d = compile(read(slow)), st = start(d); st.P = st.P.slice();
+    d.layers[0].states[0].then = -1; d.layers[0].moves = [];
+    const tk = (ms: number) => { for (let t = 0; t < ms; t += 10) tick(d, st, 10); return [Math.round(st.P[0][0]), Math.round(st.P[1][0])]; };
+    go(d, st, 'b'); const a = tk(100), b = tk(100), c = tk(110);
+    check(a.join() === '100,0' && b.join() === '100,50' && c.join() === '100,100', [a, b, c]);
+    check(print(read(slow)).includes('mix=100,linear mix.y=200,linear,100'), print(read(slow)));
+    check(parse(`${base}state a mix=1 mix.nose=2`).problems.length === 1, 'a part that is not there');
+
+    // a spring is kept by everything that can glide, and refused by what cannot; nothing written is dropped without a word
+    const io = read('puppet a 9\ninput on1 on spring=90,9\ninput pick a|b start=b spring=80,8');
+    check(io.inputs.every((i) => i.spring) && print(io).includes('input pick a|b start=b spring=80,8'), io.inputs);
+    for (const line of ['input poke trigger spring=9,9', 'input m a|b start=c', 'input n 0..1 to=3', 'blink evry=2..3', 'puppet a 9 color=#fff', 'state a\non poke -> a speed=2', 'pose p\npose p']) check(parse(`${line}\n`).problems.length > 0, line);
+
+    // two words side by side were read as one input, and the advice was to add it
+    const on = (line: string) => parse(`input next trigger\ninput n 0..9\nstate idle\nstate two\n${line}`).problems;
+    check(on('on next idle -> two')[0].hint?.includes('on next in idle -> two'), on('on next idle -> two'));
+    for (const line of ['on next -> two', 'on next in idle|two -> two', 'on n >= 3 & next in idle -> two mix=100', 'on next & !next -> two']) check(on(line).length === 0, [line, on(line)]);
+
+    // critique watches a loop to its end, and leaves alone what the file says is meant
+    const late = `puppet a 200\neye rect 40 fill=#f00 look=1,1 blink=.1\nz rect 9 fill=#00f o=0\nclip c 4000 loop\n  z.o=0@0,0@3000,1@3200,0@4000\n  eye.x=0@0,150@2000,0@4000\nstate a play=c`;
+    const notes = review(read(late));
+    check(!notes.some((n) => n.startsWith('never seen')) && notes.some((n) => n.startsWith('cut off')), notes);
+    check(!review(read(`// fine: cut off by the edge\n${late}`)).some((n) => n.startsWith('cut off')), 'meant');
+    check(review(read('puppet a 200\nb rect 100 fill=#f00\n  p pin at=90,0\n  q pin at=-50,0\nstate a')).some((n) => n.includes('the pin p is 40px outside b')), 'a pin off its shape');
+  });
+
+  it('shades a colour, and plays where there are no modules', () => {
+    const p = read('puppet "my cat" 200\ncolors fur=#ffb35c\nx rect 40 fill=soft(fur)\ny rect 40 fill=soft(#fff,.5)\nstate a'), d = compile(p);
+    check(print(p).includes('fill=soft(fur)') && print(p).includes('fill=soft(#fff,.5)'), print(p));
+    check(d.cols.filter((c) => typeof c !== 'string' && c.s?.length === 3).length === 2, d.cols);
+    const f = toScript(p); check(f.filename === 'my-cat.script.js' && !/^(import|export) /m.test(f.text), f.text.slice(0, 200));
+    const window: Record<string, unknown> = {}; new Function('window', f.text)(window); check(typeof window.myCat === 'function', Object.keys(window));
+  });
+
+describe('outline', () => {
+  const doc = (more = '') => compile(parse(`puppet T 200\ncolors ink=#112233\nme group outline=ink,6\n  body ellipse 100 fill=#ff0000\n    belly ellipse 60 fill=#ffffff mask=^\n      spot ellipse 10 fill=#00ff00\n    toe ellipse 12 fill=#ffffff\n    bare ellipse 40 fill=#ffffff line=none\n    own ellipse 40 fill=#ffffff line=#00ff00,2\n  whisker pen 0,0 40,0 open line=#999999,3${more}`).puppet);
+  it('inks what is on it: thinner on what is small, not what is masked, bare or has a line', () => {
+    const d = doc(), w = Object.fromEntries(d.parts.map((p) => [p.id, p.l ? p.lw : 0]));
+    expect(w).toMatchObject({ me: 0, body: 6, belly: 0, spot: 0, bare: 0, own: 2, whisker: 3 });
+    expect(w.toe).toBeGreaterThan(2.9); expect(w.toe).toBeLessThan(4);
+  });
+  it('is written back, and follows its colour to a new name', () => {
+    const p = parse('puppet T 200\ncolors ink=#112233\nme group outline=ink,6\n  a rect 20x20 fill=ink line=none').puppet;
+    expect(print(p)).toMatch(/me group .*outline=ink,6/); expect(print(p)).toMatch(/line=none/);
+    E.mapColors(p, (c) => (c === 'ink' ? 'night' : c)); expect(print(p)).toContain('outline=night,6');
+  });
+});
+
+it('hears a jump between two states, and none in a quick move', () => {
+  const two = (to: string) => parse(`puppet X 400x400\nball ellipse 80 fill=#f00 move=y,3,.4\npose far ball.x=120\nstate a\nstate b pose=far ${to}\ninput go trigger\non go in a -> b\non go in b -> a`).puppet;
+  expect(review(two('mix=0')).join()).toContain('it jumps: ball by 120px in one frame (a to b');
+  // what swings is left behind past its own joint by a quick hop: it comes straight, it does not turn over
+  const hat = parse(CHARACTERS.find((c) => c.id === 'buddy')!.text.replace(/^( *)face group/m, '$1hat poly 60x84 at=6,-160 pivot=0,40 n=3 fill=#ffd23f swing=140,7,24\n$&')).puppet;
+  expect(hat.parts.some((x) => x.id === 'hat')).toBe(true);
+  expect(review(hat).join()).not.toContain('it jumps');
+  expect(review(two('mix=90')).join()).not.toContain('jumps');
+});
+
+it('leaves a z where it rose to while it fades, and closes an eye before it colours it', () => {
+  const { puppet } = parse('puppet X 400x400\nhead ellipse 200 fill=#0f0\n  use gems\nuse zzz\npose doze eye*.shape=shut eye*.fill=#000 iris*.o=0\nstate up\nstate asleep pose=doze play=zzz mix=600\ninput mood awake|asleep\non mood=asleep -> asleep\non mood=awake -> up'), d = compile(puppet), z = d.parts.findIndex((q) => q.id === 'zzz1'), eye = d.parts.findIndex((q) => q.id === 'eyeL');
+  const [up, going, gone] = watch(d, { cues: readCues('mood=asleep@0 mood=awake@1500') }, [1500, 1600, 2400], (st) => ({ y: st.m[z][5], o: st.o[z] }));
+  expect(up.o).toBeGreaterThan(0.5);
+  expect(going.o).toBeLessThan(up.o); expect(going.o).toBeGreaterThan(0);
+  expect(Math.abs(going.y - up.y)).toBeLessThan(12);
+  expect(gone.o).toBe(0);
+  const [half] = watch(d, { cues: readCues('mood=asleep@0') }, [300], (st) => st.f[eye]);
+  expect(Number(/\d+/.exec(String(half))![0])).toBeGreaterThan(200);     // still nearly white, as it was drawn
 });

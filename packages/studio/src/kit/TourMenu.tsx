@@ -123,6 +123,16 @@ export function TourMenu({
           <a
             className="tourmenu-item"
             role="menuitem"
+            href="/docs/studio"
+            target="_blank"
+            onClick={() => setOpen(false)}
+          >
+            <span className="tourmenu-label">Docs and tutorials</span>
+            <span className="tourmenu-blurb">Every key, and recordings of it being used</span>
+          </a>
+          <a
+            className="tourmenu-item"
+            role="menuitem"
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
@@ -134,7 +144,7 @@ export function TourMenu({
             >
               <GithubMark /> View on GitHub
             </span>
-            <span className="tourmenu-blurb">The source, issues and docs</span>
+            <span className="tourmenu-blurb">The source and issues</span>
           </a>
         </div>
       )}

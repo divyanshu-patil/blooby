@@ -1,5 +1,5 @@
-// Volt, a robot with a rig: hips, knees, ankles, shoulders, elbows and wrists. The clips only move the hands
-// and feet; ik= works out the knees and elbows. Fills its battery with `progress`, and at 100 throws it, catches it and cheers.
+// Volt, a robot on a skeleton: two bones a leg, two an arm, and the plates hang from them. The clips only move the
+// hands and feet; ik= has the bones reach for those, bending the way they are drawn. Fills its battery with `progress`, and at 100 throws it, catches it and cheers.
 puppet Volt 480x720
 colors shell=#a5dbb9 shade=#7fc09a leaf=#3f7d58 deep=#2b5a3f ink=#1f2a24 visor=#22332a glow=#b9f5c8 amber=#ffb92e charge=#4fc47a glass=#fffdf6
 
@@ -15,22 +15,28 @@ bot group at=0,140 pivot=0,180
       soleF rect 76x11 r=5 at=2,14 fill=ink
     cuffF rect 36x17 r=7 at=0,-6 fill=deep
   torso group at=0,-34 pivot=0,100
-    thighB rect 30x78 r=15 at=-28,130 pivot=0,-24 fill=shade z=-3
-      shinB rect 26x74 r=13 at=0,48 pivot=0,-24 fill=shade ik=footB
-      kneeB ellipse 31x31 at=0,24 fill=deep
-        capB ellipse 13x13 fill=shade
-    thighF rect 32x80 r=16 at=28,130 pivot=0,-24 fill=shell z=-1
-      shinF rect 28x74 r=14 at=0,48 pivot=0,-24 fill=shell ik=footF
-        stripeF rect 28x9 r=0 at=0,8 fill=shade mask=^
-      kneeF ellipse 34x34 at=0,24 fill=leaf
-        capF ellipse 14x14 fill=shell
+    thighB bone 48 at=-28,106 rot=66 z=-3
+      thighBPlate rect 78x30 r=15 at=24,0 fill=shade
+      shinB bone 48 rot=52 ik=footB
+        shinBPlate rect 74x26 r=13 at=24,0 fill=shade
+        kneeB ellipse 31x31 fill=deep
+          capB ellipse 13x13 fill=shade
+    thighF bone 48 at=28,106 rot=62 z=-1
+      thighFPlate rect 80x32 r=16 at=24,0 fill=shell
+      shinF bone 48 rot=52 ik=footF
+        shinFPlate rect 74x28 r=14 at=24,0 fill=shell
+          stripeF rect 9x28 r=0 at=8,0 fill=shade mask=^
+        kneeF ellipse 34x34 fill=leaf
+          capF ellipse 14x14 fill=shell
     hips rect 116x50 r=14,14,25,25 at=0,96 fill=deep z=-1
     neck rect 60x40 r=8 at=2,-34 fill=deep
-    armL rect 30x82 r=15 at=-88,34 pivot=0,-26 fill=shade z=-1 twin=armR
-      foreL rect 28x80 r=14 at=0,52 pivot=0,-26 fill=shell ik=handL,-1
-        ringL rect 28x9 r=0 at=0,8 fill=shade mask=^
-      elbowL ellipse 32x32 at=0,26 fill=leaf
-        capL ellipse 13x13 fill=shell
+    armL bone 52 at=-88,8 rot=117 z=-1 twin=armR
+      armLPlate rect 82x30 r=15 at=26,0 fill=shade
+      foreL bone 52 rot=-55 ik=handL
+        foreLPlate rect 80x28 r=14 at=26,0 fill=shell
+          ringL rect 9x28 r=0 at=8,0 fill=shade mask=^
+        elbowL ellipse 32x32 fill=leaf
+          capL ellipse 13x13 fill=shell
     body rect 176x136 r=46,46,40,40 at=0,38 fill=shell
       belly rect 176x34 r=0 at=0,56 fill=shade mask=^
     padL ellipse 46x46 at=-86,10 fill=leaf twin=padR

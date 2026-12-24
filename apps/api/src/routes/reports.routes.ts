@@ -1,8 +1,7 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
 import { reportsController } from '../controllers/reports.controller.js';
 import { createReportDto } from '../dtos/reports/index.js';
-import { caller, store } from '../middlewares/rateLimiter.js';
+import { reportLimiter } from '../middlewares/rateLimiter.js';
 import { validate } from '../middlewares/validateDto.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -13,9 +12,4 @@ import { asyncHandler } from '../utils/asyncHandler.js';
  */
 export const reportsRoutes = Router();
 
-const limiter = rateLimit({
-  windowMs: 10 * 60_000, limit: 20, keyGenerator: caller, standardHeaders: 'draft-7', legacyHeaders: false, passOnStoreError: true,
-  store: store('reports'), message: { error: 'Too many reports. Try again in a few minutes.', code: 'rate_limited' },
-});
-
-reportsRoutes.post('/', limiter, validate(createReportDto), asyncHandler(reportsController.create));
+reportsRoutes.post('/', reportLimiter, validate(createReportDto), asyncHandler(reportsController.create));

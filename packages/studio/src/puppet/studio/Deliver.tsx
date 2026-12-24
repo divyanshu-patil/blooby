@@ -4,6 +4,7 @@ import { download, exportGif, exportPng, exportVideo } from '../../export/raster
 import { frameSvg } from '../../export/frame';
 import { Icon } from '../../ui/bits';
 import { POINTER, print, type Input, type Puppet } from '../doc';
+import { COMPONENTS } from '../../engine/components';
 import { toPage, toReact, toReactNative, toWeb, type PuppetFile } from '../export';
 import { lengthOf } from '../frames';
 import { toDotLottie, toLottie } from '../lottie';
@@ -16,8 +17,8 @@ export const only = (p: Puppet, state: string): Puppet => ({ ...p, layers: p.lay
 const kb = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 
 const CODE: { id: string; name: string; about: string; make: (p: Puppet) => PuppetFile; use: (p: Puppet, f: PuppetFile) => string }[] = [
-  { id: 'react-native', name: 'React Native', about: 'Alive, on the UI thread. Needs react-native-svg and Reanimated', make: toReactNative, use: (p, f) => component(p, f) },
-  { id: 'react', name: 'React', about: 'Alive, with its inputs as props. Nothing to install', make: toReact, use: (p, f) => component(p, f) },
+  ...(!COMPONENTS ? [] : [{ id: 'react-native', name: 'React Native', about: 'Alive, on the UI thread. Needs react-native-svg and Reanimated', make: toReactNative, use: (p: Puppet, f: PuppetFile) => component(p, f) },
+  { id: 'react', name: 'React', about: 'Alive, with its inputs as props. Nothing to install', make: toReact, use: (p: Puppet, f: PuppetFile) => component(p, f) }]),
   { id: 'web', name: 'JavaScript', about: 'Alive in any page. One file, no dependencies', make: toWeb, use: (p, f) => script(p, f) },
   { id: 'html', name: 'Web page', about: 'Opens by itself, with a button for everything it does', make: toPage, use: () => '' },
   { id: 'lottie', name: 'Lottie', about: 'One state, played as it is: no gaze, taps or inputs', make: (p) => toLottie(p, {}), use: () => '' },
@@ -33,7 +34,7 @@ const component = (p: Puppet, f: PuppetFile) => {
 };
 
 export function Deliver() {
-  const { puppet } = usePuppet(), project = useEditor((s) => s.project), states = puppet.layers.flatMap((l) => l.states.map((s) => s.name)), [state, setState] = useState(states[0] ?? ''), [busy, setBusy] = useState<{ what: string; p: number } | null>(null), [note, setNote] = useState(''), [secs, setSecs] = useState<number | null>(null), [scale, setScale] = useState(2), [bg, setBg] = useState(true), [open, setOpen] = useState('react-native');
+  const { puppet } = usePuppet(), project = useEditor((s) => s.project), states = puppet.layers.flatMap((l) => l.states.map((s) => s.name)), [state, setState] = useState(states[0] ?? ''), [busy, setBusy] = useState<{ what: string; p: number } | null>(null), [note, setNote] = useState(''), [secs, setSecs] = useState<number | null>(null), [scale, setScale] = useState(2), [bg, setBg] = useState(true), [open, setOpen] = useState(CODE[0].id);
   const files = useMemo(() => CODE.map((c) => { try { return { ...c, file: c.make(c.id === 'lottie' && state ? only(puppet, state) : puppet) }; } catch (e) { return { ...c, file: { filename: '', text: '', warnings: [e instanceof Error ? e.message : String(e)] } }; } }), [puppet, state]);
   const [dot, setDot] = useState<Out>({ filename: '', text: '', warnings: [] });
   useEffect(() => { let on = true; toDotLottie(puppet).then((r) => on && setDot({ ...r, text: r.blob }), (e: Error) => on && setDot({ filename: '', text: '', warnings: [e.message] })); return () => { on = false; }; }, [puppet]);
@@ -41,7 +42,7 @@ export function Deliver() {
   const run = async (what: string, fn: (p: (n: number) => void) => Promise<void>) => { setBusy({ what, p: 0 }); setNote(''); try { await fn((p) => setBusy({ what, p })); } catch (e) { setNote(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); } };
   const o = { from: 0, to: ms, scale: scale / 2, background, fps: 60 };
   return <div className="px-side"><div className="px-tabs"><span className="px-title">Deliver</span></div><div className="px-scroll" data-tour="px-deliver">
-    <Section title="Alive, in an app" id="alive">{files.filter((f) => f.id !== 'lottie').map((f) => <Card key={f.id} f={f} puppet={puppet} open={open === f.id} toggle={() => setOpen(open === f.id ? '' : f.id)} />)}
+    <Section title="Alive, in a page" id="alive">{files.filter((f) => f.id !== 'lottie').map((f) => <Card key={f.id} f={f} puppet={puppet} open={open === f.id} toggle={() => setOpen(open === f.id ? '' : f.id)} />)}
       <Card f={{ id: 'dotlottie', name: 'dotLottie', about: 'Its states, inputs and taps, for the player your app may already have', file: dot, use: () => '' }} puppet={puppet} open={false} /></Section>
     <PointerSection />
     <Section title="A film or a picture" id="film">

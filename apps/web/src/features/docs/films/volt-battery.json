@@ -1,0 +1,37 @@
+{
+ "seconds": 54,
+ "steps": [
+  {
+   "t": 0,
+   "text": "Volt’s battery is empty: a glass, `well`, in a dark case. Open him and select the glass."
+  },
+  {
+   "t": 5.2,
+   "text": "Press [[R]] and draw a block over all of the glass. Call it `level`, and pick `amber` from his own colours."
+  },
+  {
+   "t": 11.2,
+   "text": "It should show only inside the glass. Under **Mask and blend** set **Only inside** to `well`. Nothing seems to change, but its edges are cut now."
+  },
+  {
+   "t": 17.2,
+   "text": "How full is not a clip: your app knows it. Press [[⌘ 4]], click **Number**, call it `progress` and let it go to 100."
+  },
+  {
+   "t": 23.2,
+   "text": "Press [[⌘ 2]], select `level` and click **Drive**. An input moves a part, all the time and with no keys."
+  },
+  {
+   "t": 29.1,
+   "text": "`progress` moves **Move X**, from `-172`, left of the glass and out of sight, to `0`, all the way in."
+  },
+  {
+   "t": 38.1,
+   "text": "Back to [[⌘ 4]]. Pull `progress`, as your app will. It arrives on a spring, which **Stiffness** and **Damping** set."
+  },
+  {
+   "t": 47.3,
+   "text": "[[⌘ 5]], **JavaScript**: the line for your app is `m.set(\"progress\", 100)`."
+  }
+ ]
+}

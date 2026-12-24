@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { Resvg } from '@resvg/resvg-js';
+import { renderAsync } from '@resvg/resvg-js';
 import {
   activeTimeline, builtinPresets, CapabilityError, compOf, defaultProject, EditorSession, exportFile, FILE_FORMATS, LIFE, presetData, presetTags,
-  rasterizer, registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, type Capability, type JsonSchema, type Preset, type Project,
+  registerCapabilities, RENDER_FRAME, RENDER_SEQUENCE, REPORT_HELP, REPORT_SCHEMA, renderFrame, renderSequence, SCHEMA_VERSION, searchPresets, threadedRasterizer, type Capability, type JsonSchema, type Preset, type Project,
 } from '@blooby/studio/engine';
 import { env } from '../../config/env.js';
 import { createReportDto } from '../../dtos/reports/index.js';
@@ -110,8 +110,8 @@ function asCapabilityError(e: unknown): never {
 // ---------------------------------------------------------------------------
 // rendering
 
-/** SVG → PNG, through the same rasteriser the command line uses (engine/output.ts). */
-export const png = (svg: string, width: number) => Buffer.from(rasterizer(Resvg)(svg, width));
+/** SVG → PNG, through the same rasteriser the command line uses (engine/output.ts), off the thread that answers requests. */
+export const png = threadedRasterizer(renderAsync);
 
 // ---------------------------------------------------------------------------
 // jobs
@@ -571,7 +571,7 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
       summary: '5 formats', data: {
         lottie: 'Lottie JSON of the active state (fromMs/toMs to trim) — plays in any Lottie player',
         dotlottie: '.lottie with EVERY state and the state machine — the interactive mascot',
-        runtime: 'React Native pack (zip): the .lottie, machine config, a generated Mascot.tsx and a README',
+        runtime: 'a character (.bloobypuppet) alive in a web page: one JavaScript file, or target html for a page that opens by itself',
         png: 'one frame (atMs) as a PNG at 2× the composition',
         svg: 'one frame (atMs) as SVG',
         notSupportedHere: 'GIF and MP4 are encoded in the browser, not here. project_current gives the project\'s `url`: send the person there and the editor\'s Export menu makes them.',
@@ -581,7 +581,7 @@ const HOST: (Omit<Capability, 'kind' | 'since' | 'requires' | 'reversible'> & { 
   {
     id: 'export_start', title: 'Export', category: 'export', mutates: false, scope: 'export:write', async: true,
     description: 'Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)',
-    inputSchema: obj({ format: { type: 'string', enum: [...FILE_FORMATS] }, fromMs: num, toMs: num, atMs: num, background: str, target: { type: 'string', enum: ['react-native', 'react', 'web', 'html'], description: 'runtime, of a character: what it is for' }, ...LIFE, wait: bool }, ['format']),
+    inputSchema: obj({ format: { type: 'string', enum: [...FILE_FORMATS] }, fromMs: num, toMs: num, atMs: num, background: str, target: { type: 'string', enum: ['web', 'html'], description: 'runtime: a character as a JavaScript file (web, the default) or a page' }, ...LIFE, wait: bool }, ['format']),
     examples: [{ format: 'lottie' }, { format: 'dotlottie' }],
     handler: async (conn, a) => {
       const { o } = await current(conn);

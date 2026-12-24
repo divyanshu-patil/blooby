@@ -318,9 +318,31 @@ clip c 400 loop
 layer face mix=200
 state idle play=c pose=up for=900 then=calm mix=120,out
 state calm
-on go>.5 !lit in idle -> calm mix=90
+on go>.5 & !lit in idle -> calm mix=90
 on after>800 -> idle`), text = print(p);
   expect(print(read(text))).toBe(text);
   expect(compile(read(text))).toEqual(compile(p));
   for (const id of ['a', 'b', 'body', 'hand']) expect(text).toMatch(new RegExp(`^ *${id} .{8,}`, 'm'));
+});
+
+it('half a walk pasted is the other leg: over the end of a loop comes in at its start', () => {
+  const p = read('puppet T 400\na rect 10\nb rect 10\nclip walk 800 loop\n  a.x=36@0,-36@400/linear,36@800\nclip once 800\n  a.x=0@0'), half = p.clips[0].tracks[0].keys.map((k) => ({ target: 'b', prop: 'x', t: k.t, v: k.v, ease: k.ease }));
+  E.pasteKeys(p, 'walk', half, 400); expect(p.clips[0].tracks[1].keys).toEqual([{ t: 0, v: -36 }, { t: 400, v: 36 }, { t: 800, v: -36, ease: 'linear' }]);
+  E.pasteKeys(p, 'once', half, 700); expect(p.clips[1].tracks[1].keys.at(-1)!.t).toBe(800);
+  sound(p, 'pasted keys');
+});
+
+it('ready-made parts go on the head, not on the eye added before them, and are as big as it asks for', () => {
+  const p = read('puppet T 400\nhead ellipse 115 fill=#fbbf79');
+  const add = (kit: string, on: string) => E.addLines(p, E.kitLine(p, kit, E.faceOf(p, on)), E.faceOf(p, on))[0];
+  const eye = add('gems', 'head'), smile = add('smile', eye), cheek = add('cheeks', smile);
+  for (const id of [eye, smile, cheek]) expect(E.partOf(p, id)!.parent).toBe('head');
+  expect(E.partOf(p, eye)!.at[0]).toBeCloseTo(-27.5, 0);
+  expect(E.partOf(p, smile)!.shape!.w).toBeCloseTo(35, 0);
+  // what a person drew keeps what is put on it, whatever it hangs from
+  p.parts.push({ id: 'hat', parent: 'head', at: [0, -60], shape: { kind: 'rect', w: 60, h: 30 } });
+  expect(E.faceOf(p, 'hat')).toBe('hat');
+  expect(E.kitLine(p, 'badge', 'head')).toBe('use badge');
+  expect(E.faceOf(read('puppet T 400\nuse gems'), 'eyeL')).toBeUndefined();
+  sound(p, 'kits on a small head');
 });

@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
-import { defaultProject } from '@blooby/studio/engine';
+import { defaultProject, setFontSource } from '@blooby/studio/engine';
 import { OG_HEIGHT, OG_WIDTH, ogService, readable } from './og.service.js';
+
+// no network in here: these cards keep live text (ogWords.test.ts has the outlines)
+setFontSource(async () => { throw new Error('offline'); });
 
 /** Built once: ~90ms each, and rastering the cards below is slow enough already. */
 let blank: ReturnType<typeof defaultProject> | null = null;
@@ -12,8 +15,8 @@ function pngSize(buf: Buffer) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-it('rasters a card at the size every unfurler expects', () => {
-  expect(pngSize(ogService.project(project(), 'My mascot', 'Made with blooby')))
+it('rasters a card at the size every unfurler expects', async () => {
+  expect(pngSize(await ogService.project(project(), 'My mascot', 'Made with blooby')))
     .toEqual({ width: OG_WIDTH, height: OG_HEIGHT });
 });
 
@@ -56,8 +59,8 @@ it('says a document with nothing to draw is not drawable, rather than throwing',
   expect(readable(project())).not.toBeNull();
 });
 
-it('draws the generic card, and a project with nothing in the scene', () => {
-  expect(pngSize(ogService.generic())).toEqual({ width: OG_WIDTH, height: OG_HEIGHT });
+it('draws the generic card, and a project with nothing in the scene', async () => {
+  expect(pngSize(await ogService.generic())).toEqual({ width: OG_WIDTH, height: OG_HEIGHT });
   const p = project();
   const empty = { ...p, rig: { ...p.rig, nodes: {} }, timelines: p.timelines.map((t) => ({ ...t, rig: { ...t.rig, nodes: {} } })) };
   expect(ogService.projectSvg(empty as never, 'x', 'y')).toContain('<svg');

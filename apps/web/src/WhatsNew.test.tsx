@@ -23,3 +23,15 @@ it('shows what is new since last time, and records it as seen when closed', asyn
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(within(screen.getByRole('button', { name: /what.s new/i })).queryByLabelText('unseen')).toBeNull();
 });
+
+it('does not tell somebody who has just arrived what changed since they last looked', async () => {
+  vi.useFakeTimers();
+  try {
+    const save = vi.fn();
+    configureWhatsNew({ seen: null, save });
+    render(<WhatsNewButton surface="dashboard" />);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(save).toHaveBeenCalledWith(LATEST_RELEASE);   // so the next release is news to them
+  } finally { vi.useRealTimers(); }
+});

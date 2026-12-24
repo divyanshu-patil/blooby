@@ -28,7 +28,7 @@ export const Pick = ({ label, title, value, options, onChange }: { label?: strin
 );
 export function Word({ label, title, value, onChange, placeholder }: { label?: string; title: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [draft, setDraft] = useState<string | null>(null), done = () => { if (draft !== null && draft !== value) onChange(draft); setDraft(null); };
-  return <label className="px-f" title={title}>{label && <span>{label}</span>}<input className="txt" aria-label={label ?? title} placeholder={placeholder} value={draft ?? value} onChange={(e) => setDraft(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') { done(); (e.target as HTMLInputElement).blur(); } if (e.key === 'Escape') setDraft(null); }} /></label>;
+  return <label className="px-f" title={title}>{label && <span>{label}</span>}<input className="txt" aria-label={label ?? title} placeholder={placeholder} value={draft ?? value} onChange={(e) => setDraft(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') setDraft(null); }} /></label>;
 }
 
 /** A colour. One of the palette's changes everywhere it is used; any other is this one's own. */

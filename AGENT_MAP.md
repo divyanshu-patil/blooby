@@ -157,13 +157,18 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   `targets` resolves `eye*` / `a+b`. Any edit that removes or renames a part goes through `forget` / `renamePart` so nothing
   is left pointing at a name that is gone.
 - `ik=hand` on the lower bone makes it and its parent reach `hand` (`tick`, after the rules, parents first). The hand hangs from the body, never from
-  the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach.
+  the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach. More: `bones:3`, `stretch`, `soft:12`, `mix:.5`
+  and the property `ik`, which clips and poses can animate. In the compiled doc the solver sits on the FIRST bone of the limb; the Studio finds a limb with `limbOf`.
+- `name bone 80 at=x,y rot=90` is drawn by nobody: a turn, a length and what hangs from it. A bone on a bone starts at its tip. `skin=a,b` on a shape: `compile`
+  gives every point a share per bone (nearest first, `blend:` = how wide the joint is), `weights=3:1/0` says otherwise, `runtime.js` moves the points (`q.skin`, `st.B`).
+  Points are added where a joint would crease. Soft drawings are bound; plates hang from bones. `copy=part,prop,amount` takes some of what another part does.
 - A `hose` with `thick=a,b` is a filled limb (`hose` → `limb` in `runtime.js`): always the same number of points, so it exports as one shape. `side=±2` is an arm:
   the bow flips from outside to below as the hand rises, passing through straight.
 - Eyes shut as one outline: variants `/happy` and `/shut` are `arc … thick=` (16 pieces, as an ellipse is split into, so the lids meet evenly) and `blink=shut[,colour]`
   is a weight on them, taken only from what a pose has left (`tick`). `kits.ts` has them; never fade an eye out over a line.
 - Gaze: `point()` measures from the parts that blink; those (and what is on them) take `look` at once, every other part has `late: 1` and takes it
   through a second spring (`st.late`), for `look=` and `drive=look.x`. A character where nothing blinks has one spring, as before.
+- What swings leans from where it rests and never turns over (`tick`, swing): a quick hop would leave a hat behind and above its head.
 - `nodesToPath` rounds corners beside curves too (`fit` is measured along the curve). A pen handle that doubles back is reported by `review.ts`, not corrected.
 - `hover` and `press` exist as inputs only when something asks for them (`compile` → `asks`). dotLottie sets them with PointerEnter/Exit/Down/Up.
 - Reduced motion: `settle` runs it to where it stops and shows that; web and React Native both.
@@ -189,6 +194,21 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   version. Order is load-bearing — a failed upload must leave the row on the whole object.
 - `config/redis.ts` is optional everywhere. It backs the HTTP rate limiters (so "60 a minute"
   is not 60 per instance), the invalidation channel and `utils/sharedState.ts` (MCP state). The MCP throttle stays in memory.
+
+- Many people at once: what is the same for everybody is made once. The community's first page 30s (`firstPages`, emptied by any project
+  update or delete; whether a project is public is still read live when it is opened), the public insights 5min, link cards a day at the CDN.
+- One thread answers everybody, so nothing slow may run on it. PNGs are drawn on resvg's own threads (`host.ts png` = `threadedRasterizer`):
+  ten cards at once used to stop the server for two seconds. Limits, one per kind of work, are all in `middlewares/rateLimiter.ts`.
+
+## Token use (what an agent pays for)
+- It pays for what it writes, and again at every step for all it has read. So: less to read, less to write, fewer steps. The measured rounds are
+  in `docs/agent-test/` (`tokens.json`); run one before claiming a change helped, and count cache reads.
+- Read: `SKILL.md` + `references/characters.md` make a character (14 KB); the other pages are each for one special case. `help puppet` lists the
+  words, `help puppet <word>` explains one (`guide.ts`), and `help puppet all` is the only way to get everything.
+- MCP lists `EVERYDAY` (`engine/mcpTools.ts`) and `invoke`; `capabilities_search` finds the other ~230. A tool added there costs every conversation.
+- Write: `buddy` to dress instead of drawing, `use wave` (`kits.ts MOTIONS`) instead of keys.
+- Steps: `look` = picture + critique in one answer; `export` says what to paste; `init` answers in five lines. Answers name what changed, never
+  repeat the document.
 
 ## Sharing (Open Graph)
 - The site's own card is `apps/web/public/og.png` (`node scripts/launch-film/render.mjs card <out.png>`, after its `build.mjs`).
@@ -246,6 +266,13 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   (session user `lastSeenRelease`, PUT `/api/auth/whats-new`, never backwards) wired by web `App` via `configureWhatsNew`,
   localStorage otherwise. UI `kit/WhatsNew.tsx WhatsNewButton` (editor toolbar, dashboard footer); item tours = driver steps
   on `data-tour` anchors, checked by `whatsNew.test.ts`. Every user-visible change adds an item (CLAUDE.md).
+
+## Docs site and tutorials
+- `/docs` = `apps/web/src/features/docs`: `pages.ts` is the list, `pages/*.md` the text, `films/*.json` a tutorial's steps and times. `vite.docs.ts`
+  serves the same pages to agents as `/docs/<id>.md` and `/llms.txt`. `docs.test.tsx` checks every link, anchor, command, film and limit in them.
+- Both editors open them in a dock beside the stage (`kit/Docs.tsx useDocs`, given the site's `/docs` by `CloudEditor`; `ABOUT` in `puppet/studio/Studio.tsx` is which page belongs to which part).
+- The films are recordings of the real terminal and the real Studio: `scripts/tutorials/record.mjs <name>` (its README has the rest), the landing page's too (`landing-*`). A changed
+  screen means a new recording, never an edited one. `agent` uses `claude -p`, since the interactive screen shows the owner's name.
 
 ## Tests
 - `pnpm --filter @blooby/studio test` (vitest, node). Style: script of `it(name, check(v, detail))`.

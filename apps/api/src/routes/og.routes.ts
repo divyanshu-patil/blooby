@@ -5,6 +5,7 @@ import { uuidParam } from '../dtos/common.js';
 import { projectsService } from '../services/projects.service.js';
 import * as storage from '../services/storage.service.js';
 import { OG_HEIGHT, OG_WIDTH, ogService, readable } from '../services/og.service.js';
+import { drawLimiter } from '../middlewares/rateLimiter.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 /**
@@ -23,6 +24,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
  * being shared with people who were never granted anything.
  */
 export const ogRoutes = Router();
+ogRoutes.use(drawLimiter);
 
 const id = validate(uuidParam('id'), 'params');
 
@@ -44,16 +46,16 @@ ogRoutes.get('/projects/:id.png', validate(uuidParam('id'), 'params'), asyncHand
   // somebody else's unfurler, and a broken image is a worse answer than a plain card
   let image: Buffer | null = null;
   if (found?.project) {
-    try { image = ogService.project(found.project, found.row.name, 'Made with blooby'); }
+    try { image = await ogService.project(found.project, found.row.name, 'Made with blooby'); }
     catch (e) { console.warn(`[og] ${req.params.id} did not render: ${e instanceof Error ? e.message : String(e)}`); }
   }
-  res.type('image/png').set('Cache-Control', CACHE).send(image ?? ogService.generic());
+  res.type('image/png').set('Cache-Control', CACHE).send(image ?? await ogService.generic());
 }));
 
 /** The site's own card, for the landing page and anything without a project behind it. */
-ogRoutes.get('/card.png', (_req, res) => {
-  res.type('image/png').set('Cache-Control', CACHE).send(ogService.generic());
-});
+ogRoutes.get('/card.png', asyncHandler(async (_req, res) => {
+  res.type('image/png').set('Cache-Control', CACHE).send(await ogService.generic());
+}));
 
 const escape = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
