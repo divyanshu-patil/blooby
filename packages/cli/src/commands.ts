@@ -94,7 +94,10 @@ const MORE: Record<string, string> = {
   render: 'blooby render <file> --at 420 -o frame.png      one frame. --width --background',
   init: 'blooby init      puts the Blooby skill in .agents/skills and .claude/skills of this repo, and a pointer in AGENTS.md if there is none; prints the MCP setup\n  --agents-md adds the pointer to an AGENTS.md that is there, --force replaces an older skill',
   doctor: 'blooby doctor      is Node new enough, can it draw, is ffmpeg here, is the skill in this repo',
-  mcp: 'blooby mcp [file] [--root <folder>]      a local MCP server over stdio, that touches nothing outside the folder. blooby init prints the setup for each agent',
+  mcp: `blooby mcp [file] [--root <folder>]      a local MCP server over stdio, that touches nothing outside the folder
+  Claude Code:  claude mcp add blooby -- npx -y @divyanshu-patil/blooby mcp
+  Codex:        codex mcp add blooby -- npx -y @divyanshu-patil/blooby mcp
+  Cursor, Claude Desktop:  { "mcpServers": { "blooby": { "command": "npx", "args": ["-y", "@divyanshu-patil/blooby", "mcp"] } } }`,
   report: `blooby report "<the problem in one line>" --goal "<what you were trying to make>"
   --description "<what you ran, what you expected, the exact error, what you did instead>" [--kind failed|missing|confusing]
   no account needed; BLOOBY_NO_REPORTS=1 turns it off`,
@@ -354,9 +357,14 @@ const COMMANDS: Record<string, Command> = {
   },
 
   async init(_args, f) {
-    const { init, MCP_LINES } = await import('./setup');
+    const { init } = await import('./setup');
     const { files, warnings } = await init(process.cwd(), { force: f.force, agentsMd: f['agents-md'] });
-    return { summary: files.length ? 'The Blooby skill is in this repo' : 'The Blooby skill was already in this repo', text: `To use it as an MCP server as well (optional):\n${MCP_LINES.map((l) => `  ${l}`).join('\n')}`, files, warnings, result: { mcp: MCP_LINES } };
+    return {
+      summary: files.length ? 'The Blooby skill is in this repo' : 'The Blooby skill was already in this repo',
+      text: 'Coding agents with a terminal need nothing more. For an app without one, blooby mcp is the same as an MCP server: blooby mcp --help',
+      // the folder, not each of its files: nobody reads twenty lines of paths
+      files: [...new Set(files.map((x) => x.replace(/(skills[\\/]blooby)[\\/].*/, '$1')))], warnings,
+    };
   },
 
   async login(_args, f) {
