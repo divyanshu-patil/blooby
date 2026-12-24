@@ -4,3 +4,4 @@ nitrogen/
 *.tgz
 android/build/
 android/.cxx/
+android/.gradle/

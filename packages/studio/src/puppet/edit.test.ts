@@ -21,7 +21,8 @@ const each = (what: string, list: (p: Puppet) => string[], act: (p: Puppet, name
 };
 const ids = (p: Puppet) => p.parts.map((x) => x.id);
 
-// one test a character: it draws each of them once per part, so the time limit must not depend on how many there are
+// one test a character: it draws each of them once per part, so the time limit must not depend on how many there are.
+// 20 s for the largest on CI by itself, and more beside the native player's C++
 it.each(all().map((p) => [p.name, p] as const))('any part of %s can be removed, renamed, copied, or put in another and back, and the file still opens', (_, one) => {
   each('remove', ids, (p, id) => { E.removePart(p, id); expect(E.partOf(p, id)).toBeUndefined(); }, [one]);
   // under another name it is still the same character, in every state
@@ -34,7 +35,7 @@ it.each(all().map((p) => [p.name, p] as const))('any part of %s can be removed, 
   each('duplicate', ids, (p, id) => { const n = p.parts.length, to = E.duplicatePart(p, id); expect(p.parts.length).toBe(n + 1 + E.under(p, id).length); expect(E.partOf(p, to)!.at[0]).toBe(E.partOf(p, id)!.at[0] + 12); }, [one]);
   // a pin belongs to the shape it is on
   each('move', (p) => p.parts.filter((x) => !x.pin).map((x) => x.id), (p, id) => { E.movePart(p, id, {}, [5, 6]); expect(E.partOf(p, id)).toMatchObject({ at: [5, 6] }); expect(E.partOf(p, id)!.parent).toBeUndefined(); }, [one]);
-});
+}, 120_000);
 
 it('any clip, pose, state or input can go or be called something else, and nothing still asks for the old one', () => {
   const lists = { clip: (p: Puppet) => p.clips.map((x) => x.name), pose: (p: Puppet) => p.poses.map((x) => x.name), state: (p: Puppet) => p.layers.flatMap((l) => l.states.map((s) => s.name)), input: (p: Puppet) => p.inputs.map((x) => x.name) };
