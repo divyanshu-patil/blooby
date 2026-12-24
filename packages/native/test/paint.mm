@@ -1,6 +1,7 @@
 // What an iPhone draws, on a Mac.
 //   paint bench size file.blooby…       how long a frame takes, on the CPU (up to handing it over) and on the GPU
 //   paint compare size file.blooby…     every state against CoreGraphics: the most a pixel is off, and how many are off by a lot, over grey
+//   paint against size in/ file.blooby…  the same, of what test/gl.cpp drew, here or on a phone
 //   paint shots size out/ file.blooby   a PNG of every state
 #import <Foundation/Foundation.h>
 #import <ImageIO/ImageIO.h>
@@ -32,8 +33,11 @@ int main(int argc, char** argv) {
     std::vector<uint8_t> cg(row * size), metal(row * size);
     CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGContextRef ctx = CGBitmapContextCreate(cg.data(), size, size, 8, row, space, static_cast<uint32_t>(kCGImageAlphaPremultipliedFirst) | static_cast<uint32_t>(kCGBitmapByteOrder32Little));
+    // what was drawn elsewhere is only read here
+    const bool read = what == "against", compares = read || what == "compare";
+    const int from = read || what == "shots" ? 4 : 3;
     printf("[");
-    for (int f = what == "shots" ? 4 : 3; f < argc; f++) {
+    for (int f = from; f < argc; f++) {
       std::ifstream in(argv[f], std::ios::binary);
       const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(in), {}};
       const Loaded got = load(bytes.data(), bytes.size());
@@ -47,16 +51,16 @@ int main(int argc, char** argv) {
       const Mat v = p.view();
       const auto draw = [&](bool wait) {
         scene.build(it, nullptr);
-        mesh.learn(scene.updates); if (what == "compare") painter.learn(scene.updates);
+        mesh.learn(scene.updates); if (compares) painter.learn(scene.updates);
         scene.taken();
         mesh.build(scene.ops, v, side, side);
-        gpu->begin(); gpu->draw(mesh, texture); gpu->end(wait);
+        if (!read) { gpu->begin(); gpu->draw(mesh, texture); gpu->end(wait); }
       };
       const std::vector<State> none, &states = got.doc->layers.empty() ? none : got.doc->layers[0].states;
       std::vector<double> times, gpus;
-      if (f > (what == "shots" ? 4 : 3)) printf(",");
+      if (f > from) printf(",");
       printf("{\"name\":\"%s\"", got.doc->name.c_str());
-      if (what == "compare") printf(",\"states\":[");
+      if (compares) printf(",\"states\":[");
       for (size_t s = 0; s < std::max<size_t>(1, states.size()); s++) {
         const std::string name = states.empty() ? "" : states[s].name;
         if (!name.empty()) it.go(name);
@@ -71,7 +75,10 @@ int main(int argc, char** argv) {
         }
         if (what == "bench") continue;
         draw(true);
-        [texture getBytes:metal.data() bytesPerRow:row fromRegion:MTLRegionMake2D(0, 0, size, size) mipmapLevel:0];
+        if (read) {
+          std::ifstream(std::string(argv[3]) + "/" + got.doc->name + "-" + std::to_string(s) + ".rgba", std::ios::binary).read(reinterpret_cast<char*>(metal.data()), static_cast<std::streamsize>(metal.size()));
+          for (size_t i = 0; i < metal.size(); i += 4) std::swap(metal[i], metal[i + 2]);
+        } else [texture getBytes:metal.data() bytesPerRow:row fromRegion:MTLRegionMake2D(0, 0, size, size) mipmapLevel:0];
         if (what == "shots") {
           cg = metal;
           CGImageRef image = CGBitmapContextCreateImage(ctx);
@@ -97,7 +104,7 @@ int main(int argc, char** argv) {
       }
       const auto at = [](std::vector<double>& l, double q) { std::sort(l.begin(), l.end()); return l[static_cast<size_t>(q * static_cast<double>(l.size() - 1))]; };
       if (what == "bench") printf(",\"steps\":%zu,\"pieces\":%zu,\"cpuP50\":%.0f,\"cpuP99\":%.0f,\"gpuP50\":%.0f", mesh.steps.size(), mesh.pieces.size(), at(times, 0.5), at(times, 0.99), at(gpus, 0.5));
-      printf(what == "compare" ? "]}" : "}");
+      printf(compares ? "]}" : "}");
     }
     printf("]\n");
   }
