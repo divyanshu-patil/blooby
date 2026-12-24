@@ -13,10 +13,15 @@ Films land in `apps/web/public/docs/`, their steps in `apps/web/src/features/doc
 
 | File | |
 |---|---|
-| `chrome.mjs` | A browser with a visible pointer and pressed keys, and the camera |
+| `chrome.mjs` | A browser with a visible pointer, and the camera. Words and pressed keys go in a strip UNDER the picture, so they never cover anything; keys fade after 2.5 s |
 | `terminal.mjs` | A window with a real shell in it, and a Claude Code with nothing of yours |
 | `studio.mjs`, `app.mjs` | The Studio on this computer, with an empty practice account |
-| `cli` `agent` `draw` `animate` `states` `classic` `connect` | One tutorial each. `step('…')` is what the page says, with the second it was said |
+| `cli` `agent` `draw` `animate` `rig` `weights` `states` `classic` `connect` | One tutorial each. `step('…')` is what the page says, with the second it was said, and it stays up long enough to be read |
+| `volt.mjs` | The robot in six pieces: `volt-bones` `volt-reach` `volt-walk` `volt-battery` `volt-toss` `volt-states` |
+| `landing.mjs` | The Studio on the landing page, without words: `landing-studio-draw`… and the close-ups, into `apps/web/public/landing/` |
+
+Name things and type numbers inside `fast(() => …)`: it plays three times as fast and says so. What is Blooby's own idea stays at the speed of a person.
+`BLOOBY_PACE=.3` shortens every pause, to try a film out. `TUTORIAL_PORT` lets two be recorded side by side.
 
 ## What is real in them
 

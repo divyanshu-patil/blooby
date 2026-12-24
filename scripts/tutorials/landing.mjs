@@ -26,7 +26,7 @@ export const clips = {
     await part(b, 'carry'); await b.drag(await at(246, 526), [10, -150, 'by'], { ms: 1200, after: 300 }); await b.drag(await at(253, 429), [60, 90, 'by'], { ms: 900, after: 500 }); await b.press('Meta+z', { after: 200 }); await b.press('Meta+z', { after: 500 });
   } },
   'studio-animate': { seed: { Volt }, start: async (b) => { await on(b, 'Volt', 3); await b.click(tab('toss')); await part(b, 'battery'); await b.press('Home'); }, async play({ b }) {
-    await b.press(' ', { after: 2100 }); await b.press(' ', { after: 200 }); await b.click('text=Onion skin', { after: 500 }); await b.press('g', { after: 900 });
+    await b.press(' ', { after: 2100 }); await b.press('Home', { after: 200 }); await b.press(' ', { after: 520 }); await b.press(' ', { after: 200 }); await b.click('text=Onion skin', { after: 1100 }); await b.press('g', { after: 900 });
     await b.press('g', { after: 300 }); await b.click('text=Onion skin'); await b.click(tab('walk'), { after: 200 }); await b.press(' ', { after: 2600 }); await b.press(' ');
   } },
   'studio-states': { seed: { Volt }, start: (b) => on(b, 'Volt', 4), async play({ b }) {

@@ -132,7 +132,7 @@ A second kind of project: `Project.puppet` holds the text of a `.bloobypuppet` f
 | `export.ts` / `lottie.ts` | web, script, html (React, React Native: put away) / Lottie and dotLottie (baked) |
 | `edit.ts` | every change the Studio makes. `edit.test.ts` holds each one to "the file still opens" on every example |
 | `review.ts` / `frames.ts` / `guide.ts` | what a person would notice in words; any moment as a picture; the format on one page, for agents |
-| `studio/` | the UI: Draw, Rig, Animate, States, Deliver. `state.ts` is its store and `edit()` |
+| `studio/` | the UI: Draw, Rig, Animate, States, Deliver. `Bones.tsx`: the Bone tool, binding, weights and targets on the stage. `state.ts` is its store and `edit()` |
 
 ### MCP (AI apps driving the Studio)
 
@@ -174,7 +174,7 @@ that touches the skill, a command or the `.bloobypuppet` format, do it at once a
 ### Docs (`apps/web/src/features/docs/`)
 
 `/docs` on the site: one markdown file per page in `pages/`, listed in `pages.ts`. **A command, key, limit or screen that changes is changed there too**;
-`docs.test.tsx` fails on a link, command or film that is not there. The tutorial films are recorded by `scripts/tutorials/`.
+`docs.test.tsx` fails on a link, command or film that is not there. The tutorial films are recorded by `scripts/tutorials/`. Both editors open these pages in a dock (`packages/studio/src/kit/Docs.tsx`).
 
 ### API
 

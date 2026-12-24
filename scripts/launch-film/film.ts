@@ -403,7 +403,7 @@ scene(41.6, 56.2, 5, (root) => {
 // 50 – 60  anywhere, and the name. `card`: the picture a link to the site shows, with one line in place of the two
 let card = false;
 scene(49.9, 60.1, 6, (root) => {
-  const KINDS = [['React', 'Pip.jsx'], ['React Native', 'Pip.tsx'], ['Web', 'pip.js'], ['HTML', 'pip.html'], ['Lottie', 'pip.json'], ['dotLottie', 'pip.lottie'], ['Video', 'pip.mp4'], ['GIF', 'pip.gif']], w = 408, h = 372, G = 24, x0 = (W - 4 * w - 3 * G) / 2, y0 = 262;
+  const KINDS = [['JavaScript', 'pip.js'], ['Web page', 'pip.html'], ['Lottie', 'pip.json'], ['dotLottie', 'pip.lottie'], ['Video', 'pip.mp4'], ['GIF', 'pip.gif'], ['PNG', 'pip.png'], ['SVG', 'pip.svg']], w = 408, h = 372, G = 24, x0 = (W - 4 * w - 3 * G) / 2, y0 = 262;
   const pip = new Actor('pip', 47, [[51, 'poke'], [52.5, 'poke']], (T, me) => { const [x, y] = [960 + Math.cos(T * 3.1) * 900, 600 + Math.sin(T * 3.1) * 400]; if (T > 50.8) me.eye(x, y, 960, 600, 500); }), title = words(root, 'Ship it *anywhere.*', { x: 960, y: 138, size: 132 });
   const tiles = KINDS.map(([a, b], i) => { const e = el(root, `overflow:hidden;background:${PALE}`), v = actorView(e, 'pip', pip, 'left:16%;top:5%;width:68%;height:70%'); const t = el(e, 'left:30px;right:30px;bottom:24px;height:36px;font:700 31px/36px Flex;letter-spacing:-.025em;white-space:pre', `${a}<span style="position:absolute;right:0;font:500 22px/38px Code;color:${GREY};letter-spacing:-.01em">${b}</span>`); return { e, v, t, i }; });
   cue(50, 'whoosh', 0.9); tiles.forEach((_, i) => cue(50.12 + i * 0.04, 'plink', 0.45, -0.6 + (i % 4) * 0.4)); cue(51, 'chirp', 0.8); cue(52.5, 'chirp', 0.8); cue(53.6, 'suck', 1); cue(54.02, 'boom', 0.8); cue(54.3, 'swish', 0.5); cue(56, 'cheer', 0.9); cue(58, 'blink', 0.7);

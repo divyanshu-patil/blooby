@@ -157,7 +157,11 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
   `targets` resolves `eye*` / `a+b`. Any edit that removes or renames a part goes through `forget` / `renamePart` so nothing
   is left pointing at a name that is gone.
 - `ik=hand` on the lower bone makes it and its parent reach `hand` (`tick`, after the rules, parents first). The hand hangs from the body, never from
-  the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach.
+  the arm. Lengths are the drawn ones; `ik=hand,-1` bends the other way; `review.ts` says when it cannot reach. More: `bones:3`, `stretch`, `soft:12`, `mix:.5`
+  and the property `ik`, which clips and poses can animate. In the compiled doc the solver sits on the FIRST bone of the limb; the Studio finds a limb with `limbOf`.
+- `name bone 80 at=x,y rot=90` is drawn by nobody: a turn, a length and what hangs from it. A bone on a bone starts at its tip. `skin=a,b` on a shape: `compile`
+  gives every point a share per bone (nearest first, `blend:` = how wide the joint is), `weights=3:1/0` says otherwise, `runtime.js` moves the points (`q.skin`, `st.B`).
+  Points are added where a joint would crease. Soft drawings are bound; plates hang from bones. `copy=part,prop,amount` takes some of what another part does.
 - A `hose` with `thick=a,b` is a filled limb (`hose` → `limb` in `runtime.js`): always the same number of points, so it exports as one shape. `side=±2` is an arm:
   the bow flips from outside to below as the hand rises, passing through straight.
 - Eyes shut as one outline: variants `/happy` and `/shut` are `arc … thick=` (16 pieces, as an ellipse is split into, so the lids meet evenly) and `blink=shut[,colour]`
@@ -266,7 +270,8 @@ SceneItem[] ─► ui/Mascot.tsx <Shapes>   stage, thumbs, admin splash, raster 
 ## Docs site and tutorials
 - `/docs` = `apps/web/src/features/docs`: `pages.ts` is the list, `pages/*.md` the text, `films/*.json` a tutorial's steps and times. `vite.docs.ts`
   serves the same pages to agents as `/docs/<id>.md` and `/llms.txt`. `docs.test.tsx` checks every link, anchor, command, film and limit in them.
-- The films are recordings of the real terminal and the real Studio: `scripts/tutorials/record.mjs <name>` (its README has the rest). A changed
+- Both editors open them in a dock beside the stage (`kit/Docs.tsx useDocs`, given the site's `/docs` by `CloudEditor`; `ABOUT` in `puppet/studio/Studio.tsx` is which page belongs to which part).
+- The films are recordings of the real terminal and the real Studio: `scripts/tutorials/record.mjs <name>` (its README has the rest), the landing page's too (`landing-*`). A changed
   screen means a new recording, never an edited one. `agent` uses `claude -p`, since the interactive screen shows the owner's name.
 
 ## Tests

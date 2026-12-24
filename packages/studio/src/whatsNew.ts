@@ -40,12 +40,12 @@ export const RELEASES: Release[] = [
   {
     version: '2026.12.24',
     date: '24 December 2026',
-    title: 'Documentation, tutorials and Buddy',
+    title: 'Bones, documentation, tutorials and Buddy',
     items: [
       {
         id: 'docs', surface: 'dashboard',
-        title: 'Documentation, and seven filmed tutorials',
-        body: 'Docs and tutorials in the sidebar has everything on a page of its own: the command line, coding agents, MCP, the Studio with all its keys, and what goes in which file. The tutorials are recordings of Blooby being used, with every key that is pressed written out below.',
+        title: 'Documentation, and fifteen filmed tutorials',
+        body: 'Docs and tutorials in the sidebar has everything on a page of its own: the command line, coding agents, MCP, the Studio with all its keys, and what goes in which file. The tutorials are recordings of Blooby being used, with every key that is pressed shown large. Six of them build Volt the robot, from his skeleton to the file you put in your app.',
         tour: [step('/docs', 'Docs and tutorials', 'Start here explains which way in is yours: a terminal, a coding agent, or this browser.')],
       },
       {
@@ -59,6 +59,22 @@ export const RELEASES: Release[] = [
         title: 'Buddy, a whole animal to dress',
         body: 'Arms, legs, a tail and a face that already wave, hop, cheer, sulk and sleep. Change his colours and ears, hang clothes on him, and he is somebody else. He is under New project and in Examples.',
         tour: [step('/examples', 'Examples', 'Buddy is the first one. Open him and he becomes a project of yours.')],
+      },
+      {
+        id: 'bones', surface: 'editor',
+        title: 'Bones, as you know them from other animation tools',
+        body: 'In a character, open Rig and press B. Click the shoulder, the elbow and the hand, and there are two bones. Bind a drawing to them and it bends in one piece, with weights you can set point by point. IK lets you place the hand and works out the arm: as many bones as you like, softness, stretch and how strongly. A part can also copy some of what another one does.',
+      },
+      {
+        id: 'docs-beside', surface: 'editor',
+        title: 'The docs, beside your work',
+        body: 'Docs at the top opens the documentation at the right of the stage, on the page about what you are doing.',
+        tour: [step('docs', 'Docs', 'Open it while you work. It closes where it opened, and nothing you did is lost.')],
+      },
+      {
+        id: 'half-a-walk', surface: 'editor',
+        title: 'Half a walk is enough',
+        body: 'In a character, copy the keys of one foot, select the other and paste them half a round later: in a clip that goes round, what runs over the end comes in at the start. And Layers opens by itself to show the part you picked on the stage.',
       },
       {
         id: 'link-cards', surface: 'dashboard',

@@ -34,7 +34,7 @@ export default async function ({ cwd, out, root }) {
     if (!readdirSync(join(cwd, 'src')).some((f) => f.endsWith('.bloobypuppet'))) throw new Error(`no character was made:\n${t.text().slice(-1500)}`);
     step('He is on the page. Move the pointer, and he watches it. Click him, and he hops.');
     await b.move([900, 250], { ms: 700 }); await b.move([1290, 300], { ms: 900 }); await b.click([1075, 420], { after: 2200 });
-    step('What it left in `src/`: the drawing as text, and the component made from it. Commit both.');
+    step('What it left in `src/`: the drawing as text, and the file made from it. Commit both.');
     await t.run('ls src'); await sleep(1500);
     step('Say what you want changed, as you would to a person. `-c` goes on with the same conversation.');
     await t.type(`claude -c -p "${CHANGE}"`, 22); await sleep(500);

@@ -1,0 +1,41 @@
+{
+ "seconds": 75,
+ "steps": [
+  {
+   "t": 0,
+   "text": "The throw. Open Volt, press [[⌘ 3]] and make a clip `toss`: 1700 ms, played once."
+  },
+  {
+   "t": 4.9,
+   "text": "First the battery, by itself. Keep **Move Y** at 300, `-330` at 800, `0` again at 1300."
+  },
+  {
+   "t": 14.1,
+   "text": "What is thrown slows down on its way up and speeds up coming down. Click the key at 800 and pick **Slows down**, the one at 1300 and pick **Speeds up**."
+  },
+  {
+   "t": 22,
+   "text": "And one turn in the air: **Rotate** `360` at 1300, **Even**, since nothing in the air slows a spin."
+  },
+  {
+   "t": 31.3,
+   "text": "Now what throws it. `torso` down at 300, the crouch: `30`. Up and past at 500: `-6`. The feet are IK targets, so the knees bend."
+  },
+  {
+   "t": 40.2,
+   "text": "Landing: still at 1200, `30` at 1400 as he takes the weight, up again at 1700. Without this it lands like paper."
+  },
+  {
+   "t": 46.2,
+   "text": "The hands let go. Select `handL`: **Both sides** is on, so the right one does the same the other way round. Up and open at 500, back at 1300."
+  },
+  {
+   "t": 58.7,
+   "text": "And he watches it. [[Esc]] until nothing is on anything, then **Gaze Y**: `-1` is up, at 700, and `0.6` at 1300, where it lands. Head, eyes and antennae follow by their own rules."
+  },
+  {
+   "t": 67.7,
+   "text": "[[Home]] and [[Space]]. Crouch, throw, wait, catch, settle."
+  }
+ ]
+}
