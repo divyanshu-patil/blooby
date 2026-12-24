@@ -92,9 +92,9 @@ Everything else reads a `Project`.
 | `export/lottie.ts` | bakes a timeline to Lottie JSON |
 | `export/dotlottie.ts` | the `.lottie` container, **and imports one back** |
 | `export/strip.ts` | lays every pose into ONE composition with morph frames between — read this before touching the exporter |
-| `export/runtime.ts` | the React Native pack: generated `Mascot.tsx` + config |
+| `export/runtime.ts` | the React Native pack: generated `Mascot.tsx` + config. **Put away**: React and React Native exports are off everywhere until `COMPONENTS` in `engine/components.ts` is true; do not mention them in docs, skill or site |
 | `export/zip.ts` | hand-rolled zip read/write, no dependency |
-| `export/live.ts` | `--format live`: one RN or React component whose head, eyes and mood move at runtime; `live.test.ts` renders it and holds it to `buildScene` within half a pixel |
+| `export/live.ts` | (put away too) one RN or React component whose head, eyes and mood move at runtime; `live.test.ts` renders it and holds it to `buildScene` within half a pixel |
 | `export/raster.ts` | GIF / MP4 / PNG, in the browser (`packages/cli/src/video.ts` is the one without) |
 
 ### UI
@@ -129,7 +129,7 @@ A second kind of project: `Project.puppet` holds the text of a `.bloobypuppet` f
 | `shape.ts` / `kits.ts` | the shapes (`SHAPES`: a radius per corner, smoothing, taper, pen, text) and `use eyes`-style kits |
 | `compile.ts` → `runtime.js` | the text → a small `Doc`; `tick` runs it: springs, gaze, states, clips. **Plain JS on purpose: it is copied whole into exports**, so no imports, and every function a worklet |
 | `player.js` | the same on a web page: pointer, taps, drags, resting off screen, reduced motion |
-| `export.ts` / `lottie.ts` | React, React Native, web, html / Lottie and dotLottie (baked) |
+| `export.ts` / `lottie.ts` | web, script, html (React, React Native: put away) / Lottie and dotLottie (baked) |
 | `edit.ts` | every change the Studio makes. `edit.test.ts` holds each one to "the file still opens" on every example |
 | `review.ts` / `frames.ts` / `guide.ts` | what a person would notice in words; any moment as a picture; the format on one page, for agents |
 | `studio/` | the UI: Draw, Rig, Animate, States, Deliver. `state.ts` is its store and `edit()` |

@@ -7,8 +7,8 @@ my-app/
 ├─ src/
 │  ├─ mascot/
 │  │  ├─ nori.bloobypuppet     you keep this: it IS the character
-│  │  └─ Nori.tsx              made from it by `blooby export`. Never edit it
-│  └─ App.tsx                  <Nori mood="happy" />
+│  │  └─ nori.js               made from it by `blooby export`. Never edit it
+│  └─ main.js                  nori(element).set('mood', 'happy')
 ├─ .agents/skills/blooby/      the guide for coding agents, from `blooby init`
 ├─ .claude/skills/blooby/      the same, for Claude Code
 └─ node_modules/.cache/blooby/ pictures made by `look`. Safe to delete
@@ -16,13 +16,13 @@ my-app/
 ~/.blooby/                     fonts, characters you kept, your login if you made one
 ```
 
-Commit the `.bloobypuppet` file and the component. Git is the undo of both. When you change the character, export again over the old component.
+Commit both files. Git is their undo. When you change the character, export again over the old one.
 
 | File | What it is |
 |---|---|
 | `.bloobypuppet` | A character, as text. The Studio, the command line and agents all edit this |
 | `.blooby.json` | A Blooby Classic project: layers, a timeline, states |
-| `.tsx` / `.js` / `.html` | What `export` makes. One file, no library needed |
+| `.js` / `.html` | What `export` makes. One file, no library needed |
 | `.lottie` / `.json` | dotLottie and Lottie, for their players |
 
 ## Inside a `.bloobypuppet`

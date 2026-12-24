@@ -25,7 +25,7 @@ Its edits land in your editor as it works (and are all undoable). Per-app detail
 | Presets | `preset_search`, `preset_get` (full keyframe data), `preset_apply`, `preset_save`, `preset_publish` |
 | Seeing it | `render_frame` (a PNG), `render_sequence` (a contact sheet), `evaluate` (exact numbers), `critique` |
 | Safety | `transaction_begin/commit/rollback`, `checkpoint_create/restore/diff`, `history_undo/redo`, `dryRun` on every edit |
-| Export | `export_start` — Lottie, dotLottie (with the state machine), React Native pack, PNG, SVG |
+| Export | `export_start` — Lottie, dotLottie (with the state machine), a character alive in a web page, PNG, SVG |
 
 The full generated reference is [tools.md](tools.md); the Studio → core → MCP audit is [parity.json](parity.json).
 

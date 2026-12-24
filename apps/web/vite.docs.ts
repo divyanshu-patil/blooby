@@ -16,9 +16,9 @@ export function docsFiles(): Record<string, string> {
   }
   files['llms.txt'] = `# Blooby
 
-> Animated characters for apps, made as text: \`npx @divyanshu-patil/blooby\`. A character is one short .bloobypuppet file that exports to React, React Native, plain JavaScript, Lottie or video. No account needed.
+> Animated characters for apps, made as text: \`npx @divyanshu-patil/blooby\`. A character is one short .bloobypuppet file that exports to one JavaScript file, Lottie or video. No account needed.
 
-For a coding agent the skill is shorter than these pages: \`npx skills add divyanshu-patil/blooby\`, or \`npx @divyanshu-patil/blooby init\` in the project. Then: \`npx blooby new x.bloobypuppet --from buddy\`, change the text, \`npx blooby look x.bloobypuppet\`, \`npx blooby export x.bloobypuppet --format live -o src/\`.
+For a coding agent the skill is shorter than these pages: \`npx skills add divyanshu-patil/blooby\`, or \`npx @divyanshu-patil/blooby init\` in the project. Then: \`npx blooby new x.bloobypuppet --from buddy\`, change the text, \`npx blooby look x.bloobypuppet\`, \`npx blooby export x.bloobypuppet --format web -o src/\`.
 
 ## Docs
 

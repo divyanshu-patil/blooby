@@ -90,7 +90,7 @@ Everything else reads a `Project`.
 | `export/lottie.ts` | bakes a timeline to Lottie JSON |
 | `export/dotlottie.ts` | the `.lottie` container, **and imports one back** |
 | `export/strip.ts` | lays every pose into ONE composition with morph frames between — read this before touching the exporter |
-| `export/runtime.ts` | the React Native pack: generated `Mascot.tsx` + config |
+| `export/runtime.ts` | the React Native pack (put away: see `engine/components.ts`) |
 | `export/zip.ts` | hand-rolled zip read/write, no dependency |
 | `export/raster.ts` | GIF / MP4 / PNG |
 

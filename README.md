@@ -46,19 +46,19 @@ The first two need [Node 22](https://nodejs.org) and no account. [Every step, wi
 <img src="docs/readme/film-agent.webp" width="100%" alt="A terminal on the left: someone asks a coding agent for a sign-in owl, a charging robot, a streak coin and a badge. It runs blooby new, look, critique and export, and on the right the four characters are put together piece by piece. Then all four play: the owl hides its eyes while a password is typed, the robot charges, the coin flips and the penguin wakes up." />
 
 A character is one text file, so an agent can write it, look at it, fix it and ship it without opening an app. The command line
-gives it eyes: `look` puts any moments in one small picture, and `critique` says in words what is wrong. What comes out is a component
-that answers to your app: props, the pointer, taps.
+gives it eyes: `look` puts any moments in one small picture, and `critique` says in words what is wrong. What comes out is one file
+that answers to your app: its inputs, the pointer, taps.
 
 ```bash
 npx @divyanshu-patil/blooby init                                        # a skill for Claude Code, Codex, Cursor and others
 npx @divyanshu-patil/blooby new hoot.bloobypuppet --from hoot           # start from one that works, or from nothing
 npx @divyanshu-patil/blooby look hoot.bloobypuppet 0..1s/200ms --do "cover@100ms" -o look.png
 npx @divyanshu-patil/blooby critique hoot.bloobypuppet
-npx @divyanshu-patil/blooby export hoot.bloobypuppet --format react -o src/
+npx @divyanshu-patil/blooby export hoot.bloobypuppet --format web -o src/
 ```
 
-```tsx
-<Hoot cover={typingPassword} />
+```js
+hoot(element).set('cover', typingPassword);
 ```
 
 It works offline and needs no account. The skill holds what we know about motion: joints, timings, a figure with a wave, a jump and a
@@ -88,7 +88,7 @@ told to use Blooby.
 | ![A green dragon with a garland of leaves, holding a potted seedling: she crouches, hops and waves](docs/agent-test/round-4/without.webp) | ![A green dragon with leaves for ears and a small watering can: she crouches, hops and waves](docs/agent-test/round-4/with.webp) |
 
 What you have afterwards is one text file of 176 lines instead of 678 lines of TypeScript, that you can open in the Studio, give new moods,
-and export again for React Native or as a video. One test is an example, not a benchmark: this was Blooby's third go at her, and in two
+and export again as a video. One test is an example, not a benchmark: this was Blooby's third go at her, and in two
 earlier rounds, with a picture to copy, Blooby cost more. The brief, every number and what they made are in
 [docs/agent-test](docs/agent-test/README.md).
 
@@ -122,7 +122,7 @@ the same thing, so you can take over from your agent at any point, and it from y
 <img src="docs/readme/film-pointer.webp" width="100%" alt="Four characters watch one cursor cross the frame. It clicks each of them: Bram laughs, Juno winks, the axolotl waves and the fox coin flips over." />
 
 The exported file is live. It follows the pointer, answers taps and drags, rests when it is off screen and holds still for people who
-ask for reduced motion. One file of 55 to 75 KB (about 20 KB zipped) for React, React Native or the web, with nothing to install on the web.
+ask for reduced motion. One file of 55 to 75 KB (about 20 KB zipped) for any web page, with nothing to install.
 
 ### They have states
 
@@ -216,7 +216,7 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 | | |
 |---|---|
 | **Characters** | Several mascots per project, each a body, a **face** layer, eyes and rubber-hose hands and legs that keep their length. Pin a foot or a hand in the world and the limb bends around it. One-click poses, saved mascot templates, roles for any layer |
-| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for React, React Native or the web, 55 to 75 KB (about 20 KB zipped). Twelve finished ones to take apart |
+| **Blooby Puppet** | Characters of any shape, made of layers with a rule each: gaze and depth, springs that trail, swings, limits, masks, blends, pins that stretch a beard or a cheek, limbs that reach. Poses, clips and states on top. Exports as one live file for the web, 55 to 75 KB (about 20 KB zipped). Twelve finished ones to take apart |
 | **Motion** | Keyframes on every property with Bézier easing and a value graph, squash & stretch, anchor points, procedural shake / float / pendulum / **walk cycle** / follow-through / **jelly** |
 | **Layers & looks** | Shapes, pasted SVG, Google Fonts text on an arc or along a path, pen curves with draw-on trim and taper. Glow, blur, shadow, RGB split, slices, scanlines, flicker, jitter, echo and goo, blend modes, masks, gradients |
 | **Space** | Layer depth with parallax, card turns, a mascot spinning round its sphere, camera pan / zoom / shake, particle bursts that gather into a word |
@@ -231,7 +231,6 @@ Open one in the editor and each of these is an ordinary layer, effect, modifier 
 |---|---|
 | Lottie JSON | Baked per frame from the same scene the canvas draws. Guides are left out. Blend modes, trim offset, flicker, jitter, echo, depth, camera, particles and per-letter motion bake exactly. **Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks have no Lottie equivalent here**: they are drawn in the editor, GIF, MP4 and PNG, and the export lists which layers lost them |
 | `.lottie` | Every state in one composition, with markers and the state machine (`s/<id>.json`) |
-| React Native pack | The `.lottie`, `blooby.machine.json` and a generated `Mascot.tsx` for `@lottiefiles/dotlottie-react-native` |
 | GIF / MP4 / WebM / PNG | Rasterised in the browser. The video container depends on `MediaRecorder` support |
 
 ## Quick start
@@ -320,7 +319,7 @@ Copilot agent ──► tools (copilot/tools.ts) ─┘  both call core/layers.t
                       ▼
                Project (core/types.ts) ─► evaluateRig / buildScene (core/scene.ts)
                                               ├─► <Shapes> (stage, thumbnails, admin splash, raster)
-                                              └─► bakeLottie ─► .lottie / React Native pack
+                                              └─► bakeLottie ─► Lottie / .lottie
 ```
 
 - **One document shape.** `Project` in `core/types.ts`. Old files are upgraded by
@@ -472,7 +471,7 @@ and ranges along with its tracks.
 packages/studio/    the editor, renderer, exporters and copilot: nearly all the logic
   src/core/         data model, store, scene evaluation, layers, mascots, presets, migrations
   src/ui/           stage, layers, inspector, timeline, graph editor, state editor, copilot panel
-  src/export/       Lottie baker, dotLottie container, React Native runtime, raster export
+  src/export/       Lottie baker, dotLottie container, raster export
   src/copilot/      agent loop, tools, prompt, Ollama client
   src/cloud/        API clients, auth, splashscreen overlay
 packages/cli/       the `blooby` command, its local MCP server and the skill for coding agents

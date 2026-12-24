@@ -87,7 +87,7 @@ const states: DriveStep[] = [
   step({ page: 'states', at: 'px-viewer' }, 'Now tap it', 'It is the real thing on this page: tap it and it goes from state to state, exactly as it will in your app.'),
 ];
 const deliver: DriveStep[] = [
-  step({ page: 'deliver', at: 'px-deliver', side: 'left' }, 'Take it with you', 'Alive, for React Native, React or any web page. Or as <b>.lottie</b> with its states inside, Lottie, a video, a GIF or a picture. The <b>.bloobypuppet</b> file is the character itself, as text.'),
+  step({ page: 'deliver', at: 'px-deliver', side: 'left' }, 'Take it with you', 'Alive, for any web page: one file, nothing to install. Or as <b>.lottie</b> with its states inside, Lottie, a video, a GIF or a picture. The <b>.bloobypuppet</b> file is the character itself, as text.'),
 ];
 
 export const FIRST_CHARACTER: TourEntry = {

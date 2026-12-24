@@ -1180,7 +1180,7 @@ it('rendering and exporting: every option, every format, and the job lifecycle',
 
   // exports: each format, trimming, and an unknown one that fails inside the job
   await ok('export_start', { format: 'lottie', fromMs: 0, toMs: 400, background: '#ffffff' });
-  await ok('export_start', { format: 'runtime' });
+  expect((await ok('export_start', { format: 'runtime' })).body.warnings[0]).toContain('for now');
   const png = await ok('export_start', { format: 'png', atMs: 200 });
   expect(png.resource?.mimeType).toBe('image/png');
   const svg = await ok('export_start', { format: 'svg', atMs: 50 });

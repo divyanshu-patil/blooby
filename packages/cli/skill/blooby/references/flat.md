@@ -9,12 +9,11 @@ One flat body and two eyes. That is the whole character.
 - Things arrive on a spring and pass their mark a little. Then the mascot keeps breathing.
 
 ## Choose the output first
-- Interactive: follows a finger or pointer, turns to look, reacts to a touch, changes with live data → `live`: one component the app owns, no player library. Read `references/flat-interactive.md`
-- Plays by itself or switches between states → `react-native` for React Native and Expo, `dotlottie` for the web
+- Follows a finger or pointer, turns to look, moves with live data → not this: make it a character, a plain round `body` with `use dots` for eyes. Read `references/characters.md`
+- Plays by itself or switches between states → `dotlottie`
 - One simple animation, any player → `lottie`
 - For a video or a post → `mp4`, `webm`, `gif` (needs ffmpeg)
 
-`live` draws the body, face, eyes and simple shapes on the face. Hands, legs, floating shapes, text and particles are only in the others.
 Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks do not survive Lottie. Use them only for video and images.
 
 ## Steps
@@ -26,7 +25,7 @@ Glow, blur, shadow, RGB split, slices, scanlines, goo, gradients and masks do no
 6. Look: `npx @divyanshu-patil/blooby sheet <file>` for motion, `npx @divyanshu-patil/blooby render <file> --at 420` for one moment. Each prints the path of a picture: open it. Leave out `-o`, so it lands inside the app, out of git, where you may read it. Never judge from numbers alone.
 7. `npx @divyanshu-patil/blooby critique <file> "<how it should feel>"`, fix what it names, and look again.
 8. `npx @divyanshu-patil/blooby export <file> --format <format> -o <path>`. Read the warnings, and do what `next:` says.
-9. Put it on the screen it was asked for, run the app, and look at it there. `references/flat-apps.md` has the code for Expo, React and plain HTML.
+9. Put it on the screen it was asked for, run the app, and look at it there. `references/flat-apps.md` has the code.
 10. Offer the person `npx @divyanshu-patil/blooby preview <file>`, which plays it in a browser and follows the file. It keeps running, so start it in the background or let them run it.
 
 Several animations that the app switches between (idle, waving, celebrating): `references/flat-states.md`.

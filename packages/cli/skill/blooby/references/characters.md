@@ -111,16 +111,13 @@ An action nobody made yet, or a scene with a story: `motion.md`. A walking or jo
 If something really cannot be made, make the closest thing, say so, and report it (SKILL.md).
 
 ## 6. Into the app
-`npx @divyanshu-patil/blooby export <file> --format live -o src/` picks the one that fits the app and prints its inputs, triggers and states with the line that shows it. Do not open the file it writes. Each is one file the app owns.
+`npx @divyanshu-patil/blooby export <file> --format web -o src/` prints its inputs, triggers and states with the line that shows it. Do not open the file it writes. It is one file the app owns.
 
 | Format | You get | Needs |
 |---|---|---|
-| `react` | `<Nori mood="asleep" />` | nothing |
-| `react-native` | the same, for Expo too | `react-native-svg`, `react-native-reanimated` |
-| `web`, `script` | one ES module; the same for a plain `<script>`, also from disk | nothing |
+| `web`, `script` | alive: one ES module; the same for a plain `<script>`, also from disk | nothing |
 | `html` | a page that opens by itself, with a button for each thing | nothing |
 | `dotlottie`, `lottie` | states and triggers without the gaze; one state or `--clip` | a player |
 | `mp4` `webm` `gif` | a film; `--do` plays with it on the way | ffmpeg |
 
-React: every input is a prop, a ref fires triggers: `const nori = useRef<NoriRef>(null)`, `<Nori ref={nori} mood={busy ? 'happy' : 'calm'} onState={(name) => …} style={{ width: 240 }} />`, `nori.current?.fire('wave')`. `look={[x, y]}`, each -1 to 1, aims its eyes; `pointer={false}` takes no notice of the mouse.
-Web: `const m = nori(element)`, `m.set('mood', 'asleep')`, `m.set('wave')`, `m.go('happy')`, `m.state`, `m.seek(ms, 'idle')`, `m.pause()`, `m.play()`.
+`import nori from './nori.js'; const m = nori(element, { onState: (name) => … })`, `m.set('mood', 'asleep')`, `m.set('wave')`, `m.go('happy')`, `m.state`, `m.set('look', [x, y])` with each -1 to 1 aims its eyes, `m.pointer(false)` takes no notice of the mouse, `m.seek(ms, 'idle')`, `m.pause()`, `m.play()`. In a framework, call it once the element is on the page and `m.stop()` when it goes. An app that is not a web page plays the `.lottie` or the `.json`.

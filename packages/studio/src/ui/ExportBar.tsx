@@ -3,6 +3,7 @@ import { useDismiss } from './bits';
 import { useEditor } from '../core/store';
 import { bakeLottie } from '../export/lottie';
 import { buildDotLottie } from '../export/dotlottie';
+import { COMPONENTS } from '../engine/components';
 import { buildRuntimePack } from '../export/runtime';
 import { validateMachine } from '../core/stateMachine';
 import { download, exportGif, exportPng, exportVideo, videoMime } from '../export/raster';
@@ -121,10 +122,10 @@ export function ExportBar() {
             <button className="btn" onClick={dotLottie} disabled={!!blocked} title={blocked ?? 'Animations + the state machine'}>
               .lottie {project.timelines.length > 1 ? `· ${project.timelines.length} states` : ''}
             </button>
-            <button className="btn" onClick={runtimePack} disabled={!!blocked || !!busy}
+            {COMPONENTS && <button className="btn" onClick={runtimePack} disabled={!!blocked || !!busy}
               title={blocked ?? 'The .lottie plus a generated <Mascot> for @lottiefiles/dotlottie-react-native'}>
               React Native pack
-            </button>
+            </button>}
             {blocked && <p className="hint" style={{ color: 'var(--hot)' }}>{blocked}</p>}
             <button className="btn" disabled={!!busy}
               onClick={() => raster('GIF', async (p) => download(await exportGif(project, { fps: Math.min(project.fps, 25), scale, background }, p), `${base}.gif`))}>

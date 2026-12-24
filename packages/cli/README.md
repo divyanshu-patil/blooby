@@ -30,12 +30,12 @@ npx @divyanshu-patil/blooby preview cat.bloobypuppet                            
 npx @divyanshu-patil/blooby look cat.bloobypuppet 0s 1.2s 2s --do "poke@1s"        # those moments as one picture
 npx @divyanshu-patil/blooby look cat.bloobypuppet 0s..1s/100ms                     # a range, at that interval
 npx @divyanshu-patil/blooby critique cat.bloobypuppet                              # what a person would notice, in words
-npx @divyanshu-patil/blooby export cat.bloobypuppet --format react -o src/
+npx @divyanshu-patil/blooby export cat.bloobypuppet --format web -o src/
 ```
 
 | `--format` | What you get |
 |---|---|
-| `react`, `react-native`, `web` | One file, 55 to 75 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and takes your app's inputs as props |
+| `web`, `script` | One JavaScript file, 55 to 75 KB (about 20 KB zipped), no player library. It follows the pointer, answers taps, hovers and drags, and your app sets its inputs. `script` is for a plain `<script>` tag |
 | `html` | A page to try it on |
 | `dotlottie` | Its states, for a dotLottie player |
 | `lottie`, `mp4`, `webm`, `gif`, `png`, `svg` | One state or clip, with whatever `--do` does to it |
@@ -48,15 +48,12 @@ For a `.blooby.json` mascot:
 
 | `--format` | What you get |
 |---|---|
-| `live` | One component you own, for React Native or React. The head turns, the eyes blink and the mood changes while the app runs: follow a finger, react to a tap, show live data. No player library |
-| `react-native` | A component, a `.lottie` and a state machine, for animations the app switches between |
-| `dotlottie`, `lottie` | For the web, or any player |
+| `dotlottie` | Every state and the state machine, for a dotLottie player |
+| `lottie` | One animation, for any player |
 | `mp4`, `webm`, `gif` | Up to 60 fps. Needs `ffmpeg`; without it you get numbered PNGs |
 | `png`, `svg` | One moment |
 
 An export says what it had to leave out. `--strict` makes that a failure.
-
-`live` draws the body, the face, the eyes and shapes attached to the face. Hands, legs, text and particles are only in the others.
 
 ## With your Blooby account
 

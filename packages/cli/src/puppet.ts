@@ -5,8 +5,9 @@ import {
   activeTimeline, CapabilityError, cast, CHARACTERS, compOf, groupBox, markup, parsePuppet, printPuppet, puppetFromSvg, puppetValues, readCues, reviewPuppet, sheetSvg, showing,
   type Project, puppetToDotLottie, puppetToLottie, toPage, toReact, toReactNative, toScript, toWeb, watch, type InputValue, type Problem, type Puppet, type PuppetFile, type Shot,
 } from '@blooby/studio/engine';
+import { COMPONENTS, PUT_AWAY } from '@blooby/studio/components';
 import { appOf } from './describe';
-import { PUPPET_FORMATS } from './names';
+import { away, PUPPET_FORMATS } from './names';
 import { homeDir, loadFonts, png, writeWhole, type Made, type OpenFile } from './studio';
 
 /** Rule-based characters: a .bloobypuppet file is text, so making one is writing it, and this looks at it and exports it. */
@@ -199,7 +200,8 @@ const TEXT: Record<string, (p: Puppet) => PuppetFile> = { web: toWeb, script: to
 
 export async function exportPuppet(path: string, format: string, out: string | undefined, a: Record<string, unknown> & LookOptions, strict?: boolean): Promise<Made & { format: string }> {
   const o = sound(await openPuppet(path)), p = o.puppet, name = basename(path, '.bloobypuppet');
-  if (format === 'live') { const deps = appOf(resolve(out ?? '.', 'x'))?.deps ?? appOf(path)?.deps ?? {}; format = (a.target as string | undefined) ?? (deps['react-native'] ? 'react-native' : deps.react ? 'react' : 'web'); }
+  if (format === 'live') { const deps = appOf(resolve(out ?? '.', 'x'))?.deps ?? appOf(path)?.deps ?? {}; format = (a.target as string | undefined) ?? (COMPONENTS && deps['react-native'] ? 'react-native' : COMPONENTS && deps.react ? 'react' : 'web'); }
+  if (away(format, true)) throw fail('INVALID_VALUE', PUT_AWAY, { field: 'format', suggestion: '--format web is one JavaScript file with nothing to install, for any page or framework. --format dotlottie keeps its states for a player.' });
   const target = resolve(out ?? '.'), folder = /[\\/]$/.test(out ?? './') || !extname(target);
   const save = async (file: string, data: string | Uint8Array, warnings: string[], info: Record<string, unknown>) => {
     if (strict && warnings.length) throw fail('EXPORT_DROPPED', `${format} cannot carry everything in this puppet, and --strict was asked for.`, { warnings });

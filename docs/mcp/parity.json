@@ -1,6 +1,6 @@
 {
   "capabilityVersion": "1.0.0",
-  "generatedAt": "2026-12-24T07:14:48.599Z",
+  "generatedAt": "2026-12-24T08:28:36.695Z",
   "summary": {
     "capabilities": 255,
     "byKind": {
@@ -1773,12 +1773,10 @@
           "target": {
             "type": "string",
             "enum": [
-              "react-native",
-              "react",
               "web",
               "html"
             ],
-            "description": "runtime, of a character: what it is for"
+            "description": "runtime: a character as a JavaScript file (web, the default) or a page"
           },
           "state": {
             "type": "string",

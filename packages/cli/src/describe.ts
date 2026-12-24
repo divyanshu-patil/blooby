@@ -72,14 +72,14 @@ function steps(format: string, file: string, info: Record<string, unknown> = {})
   switch (format) {
     case 'puppet:react-native': return [apiLine(info), ...install('react-native-svg', 'react-native-reanimated'), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} size={240} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the finger; off screen pass playing={false}. Do not read the file, it is long and generated`];
     case 'puppet:react': return [apiLine(info), `import { ${own} } from '${src.replace(/\.tsx$/, '')}'   (path from the app root); <${own} style={{ width: 240 }} />`, `inputs are props; ref.current.fire('<trigger>'); pointer={false} ignores the mouse; reduced motion and resting off screen are handled. Do not read the file, it is long and generated`];
-    case 'puppet:web': return [apiLine(info), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
+    case 'puppet:web': return [apiLine(info), ...(native ? ['this file is for web pages. In React Native play --format dotlottie or lottie instead'] : react ? ['in a component: call it in an effect with the element of a ref, and m.stop() in the cleanup'] : []), `import mascot from '${src}'; const m = mascot(element, { onState: (name) => {} }); m.set('<input>', value); m.set('<trigger>'); m.go('<state>'); m.pointer(false); m.state; m.pause(); m.seek(ms); m.play(); m.stop()`];
     case 'puppet:script': return [apiLine(info), `<script src="${src}"></script> then const m = ${camel(name)}(element); the same calls as --format web. It works from a page opened from disk`];
     case 'puppet:html': return ['open it in a browser: it is the whole thing in one file'];
     case 'lottie': return native
       ? [...install('lottie-react-native'), `<LottieView source={require('${src}')} autoPlay loop style={{ width: 200, height: 200 }} />   (path from the app root)`]
       : [...install('lottie-web'), "lottie.loadAnimation({ container, path: '<url of the file>', loop: true, autoplay: true })"];
     case 'dotlottie': return native
-      ? ['for React Native use --format react-native: it writes the component and its state machine setup too']
+      ? [...install('@lottiefiles/dotlottie-react-native'), "metro.config.js: config.resolver.assetExts.push('lottie')", `<DotLottie source={require('${src}')} autoplay stateMachineId="${info.stateMachineId}" />; change state by setting an input, never play()`]
       : [
         ...install(react ? '@lottiefiles/dotlottie-react' : '@lottiefiles/dotlottie-web'),
         react ? `<DotLottieReact src="<url of the file>" autoplay stateMachineId="${info.stateMachineId}" dotLottieRefCallback={setPlayer} />` : `const player = new DotLottie({ canvas, src: '<url of the file>', autoplay: true, stateMachineId: '${info.stateMachineId}' })`,

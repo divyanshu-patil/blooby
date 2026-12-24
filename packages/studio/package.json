@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./engine": "./src/engine.ts",
+    "./components": "./src/engine/components.ts",
     "./raw-plugin": "./raw-plugin.mjs",
     "./index.css": "./src/index.css",
     "./kit.css": "./src/kit/kit.css",

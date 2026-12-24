@@ -17,11 +17,10 @@
 
 | You see | Do this |
 |---|---|
-| Nothing, or something tiny | Give it a width: `style={{ width: 240 }}`, or `size={240}` in React Native |
+| Nothing, or something tiny | Give the element around it a width: `style="width: 240px"` |
 | It does not move | Your system asks for less motion. The character respects that. Look in your system's accessibility settings |
-| It ignores the pointer | Touch screens have none. It looks where you touch. On the web, check nobody passed `pointer={false}` |
-| Your change is not there | You changed the `.bloobypuppet`. Export again: the component is made from it |
-| React Native says a package is missing | `npx expo install react-native-svg react-native-reanimated` |
+| It ignores the pointer | Touch screens have none. It looks where you touch. On the web, check nobody called `m.pointer(false)` |
+| Your change is not there | You changed the `.bloobypuppet`. Export again: the file in your app is made from it |
 
 ## In the Studio
 

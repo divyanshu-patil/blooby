@@ -10,6 +10,7 @@ import { toPage, toReact, toReactNative, toWeb } from '../puppet/export';
 import { cast, film, readCues, showing, watch, type Shot } from '../puppet/frames';
 import { toDotLottie, toLottie } from '../puppet/lottie';
 import { markup } from '../puppet/runtime';
+import { COMPONENTS, PUT_AWAY } from './components';
 import { CapabilityError, type EditorSession } from './session';
 import type { Capability, JsonSchema } from './registry';
 
@@ -97,7 +98,7 @@ export async function renderSequence(s: EditorSession, a: Args, png: AnyRaster) 
   return { times: times.map(Math.round), columns, durationMs, png: await png(svg, perCell * columns) };
 }
 
-/** What `exportFile` can build with no browser and no video encoder. */
+/** What `exportFile` can build with no browser and no video encoder. runtime is a character that is alive. */
 export const FILE_FORMATS = ['lottie', 'dotlottie', 'runtime', 'png', 'svg'] as const;
 
 export interface ExportedFile {
@@ -120,7 +121,9 @@ export async function exportFile(s: EditorSession, a: Args, png: AnyRaster): Pro
     const bad = film(project.puppet!).problems;
     if (bad.length) throw new CapabilityError('PUPPET_PROBLEMS', `The character has ${bad.length} problem(s), the first on line ${bad[0].line}: ${bad[0].message}`, { suggestion: 'character_get lists them; character_edit fixes them.' });
     if (a.format === 'dotlottie') { const f = await toDotLottie(c.p, { background }); return { filename: f.filename, mimeType: 'application/zip', bytes: await read(f.blob), warnings: f.warnings, info: { states: c.p.layers.flatMap((l) => l.states.map((x) => x.name)) } }; }
-    const f = a.format === 'lottie' ? toLottie(c.p, { ...c.shot, background }) : ({ react: toReact, web: toWeb, html: toPage } as Record<string, typeof toReact>)[String(a.target)]?.(c.p) ?? toReactNative(c.p);
+    const target = String(a.target ?? (COMPONENTS ? 'react-native' : 'web')), make = ({ web: toWeb, html: toPage, ...(COMPONENTS ? { react: toReact, 'react-native': toReactNative } : {}) } as Record<string, typeof toWeb>)[target];
+    if (a.format === 'runtime' && !make) throw new CapabilityError('INVALID_VALUE', PUT_AWAY, { field: 'target', suggestion: 'target web is one JavaScript file for any page; format dotlottie keeps its states for a player.' });
+    const f = a.format === 'lottie' ? toLottie(c.p, { ...c.shot, background }) : make(c.p);
     return { filename: f.filename, mimeType: a.format === 'lottie' ? 'application/json' : f.filename.endsWith('.html') ? 'text/html' : 'text/plain', bytes: new TextEncoder().encode(f.text), warnings: f.warnings, info: {} };
   }
   switch (a.format) {
@@ -133,6 +136,7 @@ export async function exportFile(s: EditorSession, a: Args, png: AnyRaster): Pro
       return { filename: `${base}.lottie`, mimeType: 'application/zip', bytes: await read(r.blob), warnings: r.warnings, info: { animations: r.animations, states: project.timelines.map((t) => t.name), stateMachineId: machineOf(project).id } };
     }
     case 'runtime': {
+      if (!COMPONENTS) throw new CapabilityError('INVALID_VALUE', PUT_AWAY, { field: 'format', suggestion: 'dotlottie has every state and the state machine.' });
       const r = await buildRuntimePack(project, { background });
       return { filename: `${base}-react-native.zip`, mimeType: 'application/zip', bytes: await read(r.blob), warnings: r.warnings, info: {} };
     }

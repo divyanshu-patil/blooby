@@ -464,7 +464,7 @@ Arguments: _no arguments_
 
 Exports the open project and returns the file when it is ready — inline, plus a one-hour download link to give the person — with a jobId that job_get / job_result answer again later. (wait is accepted for older clients; the export always finishes within the call.)
 
-Arguments: `format` — one of `lottie`, `dotlottie`, `runtime`, `png`, `svg` · `fromMs`? (number) · `toMs`? (number) · `atMs`? (number) · `background`? (string) · `target`? — one of `react-native`, `react`, `web`, `html` · `state`? (string) · `clip`? (string) · `do`? (string) · `wait`? (boolean)
+Arguments: `format` — one of `lottie`, `dotlottie`, `runtime`, `png`, `svg` · `fromMs`? (number) · `toMs`? (number) · `atMs`? (number) · `background`? (string) · `target`? — one of `web`, `html` · `state`? (string) · `clip`? (string) · `do`? (string) · `wait`? (boolean)
 
 Example: `{"format":"lottie"}`
 

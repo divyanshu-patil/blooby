@@ -35,7 +35,7 @@ For scripts and clients without OAuth: MCP tab → **Personal tokens** → name,
 | `preset:read` | browse presets, including full keyframe data |
 | `preset:write` | save, edit, duplicate, publish, delete library presets |
 | `render:read` | render frames as images |
-| `export:write` | export Lottie, dotLottie, React Native pack, PNG, SVG |
+| `export:write` | export Lottie, dotLottie, a live web file, PNG, SVG |
 
 Tools a connection may not use are **not listed** to it, and calling one anyway returns `FORBIDDEN_SCOPE`.
 

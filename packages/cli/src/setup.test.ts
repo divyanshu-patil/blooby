@@ -14,7 +14,7 @@ it('says what is left to do in the app it exported into', async () => {
   await writeFile(at('app/package.json'), JSON.stringify({ dependencies: { expo: '54', 'react-native': '1', 'lottie-react-native': '7' } }));
   expect(nextSteps('lottie', at('app/assets/m.json')).join()).toContain("require('./assets/m.json')");
   expect(nextSteps('lottie', at('app/assets/m.json')).join()).not.toContain('install');
-  expect(nextSteps('react-native', at('app/assets/Mascot.tsx'))[0]).toContain('npx expo install @lottiefiles/dotlottie-react-native');
+  expect(nextSteps('dotlottie', at('app/assets/m.lottie'))[0]).toContain('npx expo install @lottiefiles/dotlottie-react-native');
 });
 
 it('init installs the skill for every agent and never edits what is there', async () => {

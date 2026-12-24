@@ -23,15 +23,16 @@ Now open `nori.bloobypuppet` in your editor. It is 60 lines of text. Change `fur
 Put it in your app:
 
 ```sh
-npx blooby export nori.bloobypuppet --format live -o src/
+npx blooby export nori.bloobypuppet --format web -o src/
 ```
 
-That writes `src/Nori.tsx` in a React project, or a React Native component or a plain JavaScript file if that is what your project uses. The command prints the line to paste:
+That writes `src/nori.js`: one file, nothing to install. The command prints the lines to paste:
 
-```tsx
-import { Nori } from './Nori';
+```js
+import nori from './nori.js';
 
-<Nori mood="happy" style={{ width: 240 }} />
+const m = nori(document.querySelector('#nori'));
+m.set('mood', 'happy');
 ```
 
 Watch somebody do all of it, key by key: **[Your first character in the terminal](/docs/tutorial-cli)**.
@@ -44,7 +45,7 @@ Watch somebody do all of it, key by key: **[Your first character in the terminal
 | Best for | Your own mascot, anything that reacts to people | A quick wave, a loader, an empty state |
 | You start from | A ready character, a drawing (SVG), or nothing | More than a hundred finished animations |
 | File | `.bloobypuppet`, short text | `.blooby.json`, a project |
-| In your app | React, React Native, web, Lottie, video | Lottie, dotLottie, React Native, video |
+| In your app | JavaScript, Lottie, dotLottie, video | Lottie, dotLottie, video |
 
 Not sure? Take a Puppet.
 

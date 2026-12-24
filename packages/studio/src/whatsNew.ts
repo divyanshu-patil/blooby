@@ -111,7 +111,7 @@ export const RELEASES: Release[] = [
       {
         id: 'character-pointer', surface: 'editor',
         title: 'You decide how much it follows the mouse',
-        body: 'Pointer in a character’s Rig page turns following on or off, and sets how strongly, how far away and how quickly it looks. The same settings are in the code you export: a pointer prop in React and React Native, m.pointer() on a web page.',
+        body: 'Pointer in a character’s Rig page turns following on or off, and sets how strongly, how far away and how quickly it looks. The same settings are in the code you export, as m.pointer().',
       },
       {
         id: 'character-words', surface: 'editor',
@@ -146,7 +146,7 @@ export const RELEASES: Release[] = [
       {
         id: 'character-deliver', surface: 'editor',
         title: 'A character goes into your app alive',
-        body: 'Deliver turns a character into one small file for React Native, React or any web page, 55 to 75 KB (about 20 KB zipped) with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',
+        body: 'Deliver turns a character into one small file for any web page, 55 to 75 KB (about 20 KB zipped) with everything it does: it looks where people point, reacts to taps and follows your app’s inputs. Or take a .lottie with its states inside, a video, a GIF or a picture. The character itself is a small .bloobypuppet file you can keep in your repo, and the blooby command line writes and reads the same one.',
       },
       {
         id: 'floating-shapes', surface: 'editor',

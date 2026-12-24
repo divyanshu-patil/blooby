@@ -50,7 +50,7 @@ const REEL: { id: string; title: string; color: string }[] = [
 const WORKFLOW = [
   { clip: 'presets', title: 'Pick a preset', body: 'Browse the library, click one, and it plays on your mascot straight away.' },
   { clip: 'timeline', title: 'Make it yours', body: 'Retime clips on the strip, add keyframes, layer moves on top of each other.' },
-  { clip: 'export', title: 'Ship it', body: 'Lottie, .lottie with its state machine, a React Native pack, GIF or MP4.' },
+  { clip: 'export', title: 'Ship it', body: 'One JavaScript file that is alive, Lottie, .lottie with its state machine, GIF or MP4.' },
 ];
 
 type Paint = 'cobalt' | 'lime' | 'pink' | 'orange';
@@ -65,13 +65,13 @@ const CAPABILITIES: { clip?: string; preset?: string; paint: Paint; tall?: boole
 
 /** Where people build. Each ends at the page that goes on from there. */
 const DOORS = [
-  { title: 'In your terminal', body: 'Make a character, look at it, and turn it into a React, React Native or plain JavaScript file. No account.', run: ['npm install -D @divyanshu-patil/blooby', 'npx blooby new nori.bloobypuppet --from buddy'], to: '/docs/cli', link: 'Command line docs' },
+  { title: 'In your terminal', body: 'Make a character, look at it, and turn it into one JavaScript file, a Lottie or a film. No account.', run: ['npm install -D @divyanshu-patil/blooby', 'npx blooby new nori.bloobypuppet --from buddy'], to: '/docs/cli', link: 'Command line docs' },
   { title: 'With your coding agent', body: 'One skill teaches Claude Code, Codex and Cursor to draw, animate and check a character. Then ask in plain words.', run: ['npx skills add divyanshu-patil/blooby'], to: '/docs/agents', link: 'Agent guide' },
   { title: 'From any AI app', body: 'Two MCP servers: one on your computer that works on your files, one in the cloud that works on your projects.', run: ['npx -y @divyanshu-patil/blooby mcp', 'https://blooby-opal.vercel.app/mcp'], to: '/docs/mcp', link: 'Connect it' },
   { title: 'In the browser', body: 'Draw and animate by hand in the Studio, from a ready character or an empty stage. Free, with an account.', run: [], to: '/docs/studio', link: 'Studio guide' },
 ];
 
-const FORMATS = ['React', 'React Native', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
+const FORMATS = ['JavaScript', 'Web page', 'Lottie', '.lottie', 'GIF', 'MP4', 'PNG'];
 
 const STEP_MS = 5000;
 
@@ -271,7 +271,7 @@ export function Landing() {
             blooby is free and runs in your browser. <Link to="/login?mode=signup">Create an account</Link> and your projects save to the cloud as you work.
           </Faq>
           <Faq q="Will the animation work in my app?">
-            Yes. A character exports as one live file for React, React Native or any web page, 55 to 75 KB, with its inputs as props. An animation exports as Lottie, as a .lottie with a working dotLottie state machine, or as a React Native pack. GIF, MP4 and PNG are there for everything else.
+            Yes. A character exports as one live JavaScript file for any web page, 55 to 75 KB, and your code sets its inputs. An animation exports as Lottie, or as a .lottie with a working dotLottie state machine. GIF, MP4 and PNG are there for everything else.
           </Faq>
           <Faq q="Where do I get the command line?">
             From npm: <code>npm install -D @divyanshu-patil/blooby</code>, then <code>npx blooby</code>. It does everything the Studio does, on your own computer and without an account. <Link to="/docs/cli">Every command</Link>

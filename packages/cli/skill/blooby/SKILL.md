@@ -22,7 +22,7 @@ Not sure? A character. That page is enough: do not read the others until it send
 2. Say in one line who it is: its big shape, its three colours, the one thing it wears or holds.
 3. Write the file, starting from `--from buddy` or the nearest ready one. Whole, in one go.
 4. `npx @divyanshu-patil/blooby look <file> 0 300ms 600ms --state <one>` prints the path of a small picture and what is wrong with it. Open the picture. Fix the worst thing. Three or four times.
-5. `npx @divyanshu-patil/blooby sheet <file>`, then `npx @divyanshu-patil/blooby export <file> --format live -o <folder>`. It prints the inputs, the triggers and the line to paste: do not read the file it wrote.
+5. `npx @divyanshu-patil/blooby sheet <file>`, then `npx @divyanshu-patil/blooby export <file> --format web -o <folder>`. It prints the inputs, the triggers and the line to paste: do not read the file it wrote.
 6. Run the app and look at it there. Offer the person `npx @divyanshu-patil/blooby preview <file>`, which plays it in a browser (start it in the background).
 7. Report what went wrong: below.
 

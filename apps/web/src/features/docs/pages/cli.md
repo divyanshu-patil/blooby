@@ -19,7 +19,7 @@ Make it, look at it, change the text, look again, export.
 npx blooby new nori.bloobypuppet --from buddy     # make
 npx blooby preview nori.bloobypuppet              # a page that follows the file as you save it
 npx blooby look nori.bloobypuppet 0 300ms 600ms --state waves    # a picture of three moments, and what is wrong
-npx blooby export nori.bloobypuppet --format live -o src/        # a component
+npx blooby export nori.bloobypuppet --format web -o src/         # one JavaScript file
 ```
 
 ## Every command

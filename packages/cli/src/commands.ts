@@ -5,7 +5,7 @@ import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
 import type { Capability, EntityRef } from '@blooby/studio/engine';
-import { FORMATS, PUPPET_FORMATS } from './names';
+import { away, FORMATS, PUPPET_FORMATS } from './names';
 import type { OpenFile } from './studio';
 
 /** What a command did. Printed as one JSON object with --json, else as short text. */
@@ -36,7 +36,7 @@ const parse = (argv: string[]) => parseArgs({ args: argv, options: OPTIONS, allo
 
 const USAGE = `blooby — draw, animate and export characters on this computer. No account needed.
 
-Start: blooby new nori.bloobypuppet --from buddy, blooby look nori.bloobypuppet, edit the text, blooby export nori.bloobypuppet --format live -o src/
+Start: blooby new nori.bloobypuppet --from buddy, blooby look nori.bloobypuppet, edit the text, blooby export nori.bloobypuppet --format web -o src/
 In your browser instead: blooby preview nori.bloobypuppet   Docs: https://blooby-editor.vercel.app/docs
 
 A character (.bloobypuppet, a text file you write)
@@ -80,10 +80,10 @@ const MORE: Record<string, string> = {
   export: `blooby export <file> --format <f> -o <path>
   a character:     ${PUPPET_FORMATS.join(' ')}
   the flat Blooby: ${FORMATS.join(' ')}
-  live is the component that fits the app it lands in; --target react-native|react. script is a plain <script>, also from disk
+  web is one JavaScript file that is alive, nothing to install. script is the same for a plain <script>, also from disk
   --state <name>, --clip <name>, --do "<what happens on the way>" for the ones that show one thing
   mp4 webm gif: --fps 60 --width 1080 or --scale 2, --from --to, --background transparent (webm only). They need ffmpeg
-  png svg: --at 420ms.  flat live: --pose Happy=1200 picks the moment that is its mood
+  png svg: --at 420ms
   --strict fails if anything is dropped`,
   preview: 'blooby preview <file> [--port 4000]      a page that plays it, with its inputs and states, and follows the file as you save it',
   keep: 'blooby keep <file> [name]      copies a character to ~/.blooby/library; blooby new x.bloobypuppet --from <name> starts from it',
@@ -330,13 +330,13 @@ const COMMANDS: Record<string, Command> = {
     const usage = `blooby export mascot.blooby.json --format lottie -o assets/mascot.json   (${FORMATS.join(', ')})`;
     const p = await import('./puppet'), path = p.puppetPath(file);
     if (path) {
-      const format = need(f.format, 'format', `blooby export ${file} --format live -o src/   (${PUPPET_FORMATS.join(', ')})`), { nextSteps } = await import('./describe');
+      const format = need(f.format, 'format', `blooby export ${file} --format web -o src/   (${PUPPET_FORMATS.join(', ')})`), { nextSteps } = await import('./describe');
       const made = await p.exportPuppet(path, format, f.output, defined({ ...shot(f), atMs: number(f, 'at'), fromMs: number(f, 'from'), toMs: number(f, 'to'), width: number(f, 'width'), fps: number(f, 'fps'), scale: number(f, 'scale'), target: f.target, background: f.background }), f.strict);
       return { summary: `Exported ${made.format}`, files: made.files, warnings: made.warnings, result: made.info, next: nextSteps(`puppet:${made.format}`, made.files[0], made.info) };
     }
     const format = need(f.format, 'format', usage);
-    if (PUPPET_FORMATS.includes(format) && !FORMATS.includes(format)) throw new Usage(`${format} is for .bloobypuppet files.`, 'format', 'A .blooby.json has --format live and --format dotlottie for something interactive.');
-    if (!FORMATS.includes(format)) throw new Usage(`There is no format "${format}".`, 'format', usage);
+    if (PUPPET_FORMATS.includes(format) && !FORMATS.includes(format)) throw new Usage(`${format} is for .bloobypuppet files.`, 'format', 'A .blooby.json has --format dotlottie, with its states and inputs.');
+    if (!FORMATS.includes(format) && !away(format, false)) throw new Usage(`There is no format "${format}".`, 'format', usage);
     const { o } = await open(file, f, usage);
     const { makeFile } = await import('./formats');
     const made = await makeFile(o, format, f.output, defined({ atMs: number(f, 'at'), fromMs: number(f, 'from'), toMs: number(f, 'to'), width: number(f, 'width'), fps: number(f, 'fps'), scale: number(f, 'scale'), target: f.target, poses: posesOf(f.pose), background: ['mp4', 'webm', 'gif'].includes(format) ? f.background : clear(f.background) }), f.strict);
