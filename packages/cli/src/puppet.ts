@@ -181,7 +181,7 @@ export const valuesAt = (p: Puppet, a: LookOptions, specs: string[], ids: string
   return watched(() => watch(d, shot, times, (st, at) => `${Math.round(at)}ms\n${puppetValues(d, st, ids).replace(/^/gm, '  ')}`)).join('\n');
 };
 /** what critique would say, short, so one look answers both */
-export const notesFor = (o: OpenPuppet) => { if (o.problems.length) return ''; const n = reviewPuppet(o.puppet); return n.length ? `critique: ${n.length} thing(s) to look at\n${n.slice(0, 6).map((x) => `- ${x}`).join('\n')}${n.length > 6 ? `\n- and ${n.length - 6} more: blooby critique` : ''}` : 'critique: nothing to fix'; };
+export const notesFor = (o: OpenPuppet) => { if (o.problems.length) return ''; const n = reviewPuppet(o.puppet); return n.length ? `critique: ${n.length} thing(s) to look at\n${n.slice(0, 6).map((x) => `- ${x}`).join('\n')}${n.length > 6 ? `\n- and ${n.length - 6} more: blooby critique` : ''}` : 'critique: nothing to fix. Every state and change was played at 60 a second: no jumps, nothing cut off, loops close. Exports hold still for reduced motion'; };
 export const notesOn = (o: OpenPuppet) => [...problemLines(o.problems), ...(o.problems.length ? [] : reviewPuppet(o.puppet))];
 
 // ---------------------------------------------------------------------------

@@ -87,10 +87,12 @@ export function Left() {
 }
 
 /** in front of or behind the part next to it; past its parent once it is at the end */
-export function order(way: 1 | -1) {
+/** one step forward or back among its neighbours, or `far`: in front of them all, or behind them and what it is on */
+export function order(way: 1 | -1, far = false) {
   const p = current(), x = baseOf(p, useStudio.getState().sel[0])?.part;
   if (!x) return;
-  const all = siblings(p, x.parent), i = all.indexOf(x), next = all[i - way];
+  const all = siblings(p, x.parent), i = all.indexOf(x), next = all[i - way], end = way > 0 ? all[0] : all.at(-1)!;
+  if (far) { edit((q) => { if (end !== x) movePart(q, x.id, { parent: x.parent, [way > 0 ? 'after' : 'before']: end.id }); const y = partOf(q, x.id)!; if (way < 0 && y.parent) y.z = -1; else delete y.z; }); return; }
   if (next) edit((q) => movePart(q, x.id, { parent: x.parent, [way > 0 ? 'after' : 'before']: next.id }));
   else if (way < 0 && (x.z ?? 0) >= 0 && x.parent) edit((q) => { partOf(q, x.id)!.z = -1; });
   else if (way > 0 && (x.z ?? 0) < 0) edit((q) => { delete partOf(q, x.id)!.z; });

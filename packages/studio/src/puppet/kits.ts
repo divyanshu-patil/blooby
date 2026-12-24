@@ -38,7 +38,7 @@ eyeL/wide ellipse {size*1.16}x{size*tall*1.16}
   },
   gems: {
     help: 'two big shining eyes, as in a picture book: a coloured iris, a pupil and two lights. They curve shut, for a blink too: eye*.shape=happy or shut, with eye*.fill=ink iris*.o=0',
-    with: { x: '0', y: '0', size: '46', gap: '110', tall: '1.12', white: '#fffdf6', iris: '#3f9a86', ink: '#24100a' },
+    with: { x: '0', y: '-14', size: '46', gap: '110', tall: '1.12', white: '#fffdf6', iris: '#3f9a86', ink: '#24100a' },
     text: `
 eyeL ellipse {size}x{size*tall} at={x-gap/2},{y} fill={white} line={ink},{size*.09} blink=shut,{ink} look={size*.12},{size*.1} twin=eyeR
 eyeL/happy arc {size}x{size*-.46} thick={size*.1}

@@ -40,7 +40,8 @@ Never used it before? Follow the tutorials in this order: [draw](/docs/tutorial-
 | [[R]] [[O]] [[P]] | Rectangle, ellipse, pen |
 | [[N]] | Pin: holds one point of an outline to another part |
 | [[↵ Enter]] | Edit the points of a drawn shape |
-| [[]]] / [[[]] | Bring forward / send back |
+| [[]]] / [[[]] | Forward / back one step |
+| [[⇧ ]]] / [[⇧ []] | In front of everything / behind everything, and behind the part it is on |
 | [[⌘ G]] | Group |
 | [[⌘ D]] | Duplicate |
 | [[⌘ A]] | Select everything |

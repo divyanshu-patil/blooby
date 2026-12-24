@@ -295,7 +295,8 @@ export function useDismiss(open: boolean, close: () => void, inside: RefObject<E
       const t = e.target as Node;
       if (!inside.some((r) => r.current?.contains(t))) latest.current();
     };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') latest.current(); };
+    // it closes this and nothing else: the editor's own Escape, on the window, would drop the selection too
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); latest.current(); } };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('keydown', key);
     return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', key); };

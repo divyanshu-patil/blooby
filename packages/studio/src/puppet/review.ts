@@ -2,7 +2,7 @@ import { pathBounds } from '../core/path';
 import { compile } from './compile';
 import { NUMERIC, targets, type Puppet } from './doc';
 import { watch } from './frames';
-import type { Doc, St } from './runtime';
+import { go, start, tick, type Doc, type St } from './runtime';
 
 /** What a person would notice looking at it, in words: so it can be checked without a picture. */
 
@@ -26,6 +26,22 @@ const gapOf = (st: St, [to, tx, ty, low, , , bx, by]: number[]) => { const T = s
 
 /** px a hose is pulled past its own length: a little is rubber, a lot is a stick */
 const stretchOf = (st: St, i: number, [to, tx, ty, length]: number[]) => { const T = st.m[to], m = st.m[i], x = T[0] * tx + T[2] * ty + T[4] - m[4], y = T[1] * tx + T[3] * ty + T[5] - m[5]; return Math.hypot(x, y) / Math.max(0.01, Math.hypot(m[0], m[1])) - length; };
+
+/** Every way from one state to another, played at 60 a second: what is somewhere else from one picture to the next, with nothing like it before or after */
+function jumps(d: Doc, p: Puppet): string[] {
+  const worst = new Map<number, [number, string]>();
+  for (const l of p.layers) for (const [from, to] of [...new Set(l.moves.flatMap((m) => (m.from ?? l.states.map((s) => s.name)).filter((f) => f !== m.to).map((f) => `${f} ${m.to}`)))].slice(0, 30).map((x) => x.split(' '))) {
+    const st = start(d, { state: from }), film: (number[] | null)[][] = [], see = () => film.push(st.m.map((m, i) => (st.a[i] > 0.15 ? [m[4], m[5]] : null)));
+    for (let k = 0; k < 40; k++) tick(d, st, 1000 / 60);
+    see(); go(d, st, to);
+    // twice as often as it is shown: a quick move is in both halves of a frame, a jump is in one
+    for (let k = 0; k < 120; k++) { tick(d, st, 1000 / 120); see(); }
+    const step = (k: number, i: number) => { const a = film[k - 1]?.[i], b = film[k]?.[i]; return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0; };
+    for (let k = 1; k < film.length; k++) d.parts.forEach((_, i) => { const px = step(k, i); if (px > Math.max(d.w, d.h) * 0.03 && px > 5 * Math.max(step(k - 1, i), step(k + 1, i)) && px > (worst.get(i)?.[0] ?? 0)) worst.set(i, [px, `${from} to ${to}, ${Math.round((k * 1000) / 120)}ms in`]); });
+  }
+  const top = [...worst].filter(([i]) => !worst.has(d.parts[i].p)).slice(0, 4);
+  return top.length ? [`it jumps: ${top.map(([i, [px, when]]) => `${d.parts[i].id} by ${Math.round(px)}px in one frame (${when})`).join(', ')}. Give that state mix=200, or its clip a key to come from.`] : [];
+}
 
 export function review(p: Puppet): string[] {
   const out: string[] = [], d = compile(p), states = p.layers.flatMap((l) => l.states.map((s) => ({ l, s })));
@@ -76,6 +92,7 @@ export function review(p: Puppet): string[] {
     }));
     if (states.length && new Set(film.map((f) => f.m.join())).size < 3) out.push(`the state ${state} stands perfectly still. Give a part move=y,3,.4, or play a looping clip.`);
   }
+  for (const x of jumps(d, p)) out.push(x);
   for (const [i, [px, when]] of short) { const q = d.parts[i], to = d.parts[(q.ik ?? q.hose)![0]].id; out.push(`${q.id} is ${px}px too short to reach ${to} (${when}). ${q.ik ? 'Make its bones longer' : 'Give it more length'}, or bring ${to} nearer.`); }
   for (const [i, fits] of slack) out.push(`${d.parts[i].id} is ${d.parts[i].hose![3]} long, and at rest its hand is never more than ${Math.round(fits * 0.9)} away: it looks endless once it stretches out. length=${fits} fits. If the hand does not get where it should, bring that nearer.`);
   if (outside.size) out.push(`cut off by the edge of the ${d.w}x${d.h} canvas: ${[...outside].sort((a, b) => b[1][0] - a[1][0]).slice(0, 5).map(([i, [px, when]]) => `${d.parts[i].id} by ${px}px (${when})`).join(', ')}.`);

@@ -202,6 +202,13 @@ function enter(d, st, i, to, mix) {
   // some parts may take their own time over it: [ms, ease, after] by channel
   l.own = m[3] || null; l.wait = m[2] || 0; l.end = m[0] + l.wait;
   if (l.own) for (const c in l.own) l.end = Math.max(l.end, l.own[c][0] + l.own[c][2]);
+  // what a clip carried off stays there while it fades: a z does not slide back down. Unless the next state plays it on
+  const was = d.layers[i].states[l.s], next = stateValues(d, s, 0), gone = {}; l.stay = {};
+  for (let pass = 0; pass < 3; pass++) for (let a = 0, list = pass ? was.c : []; a < list.length; a++) for (let b = 0, k = d.clips[list[a]].k; b < k.length; b++) {
+    const c = k[b][0], q = d.ch[c][0], o = d.ch[c][1];
+    if (pass === 1 && q >= 0 && o === 7 && (d.parts[q].o === undefined ? 1 : d.parts[q].o) + next[c] <= 0.001 && !s.c.some((x) => d.clips[x].k.some((y) => y[0] === c))) gone[q] = true;
+    if (pass === 2 && gone[q] && o < 7) l.stay[c] = true;
+  }
   l.from = l.end > 0 ? l.vals : null; l.mix = m[0]; l.ease = m[1]; l.s = to; l.at = st.t;
   st.events.push(['state', d.layers[i].n, s.n]);
   if (s.emit) st.events.push(['emit', s.emit]);
@@ -263,7 +270,17 @@ export function tick(d, st, dt) {
     if (l.from) {
       const far = st.t - l.at;
       if (far >= l.end) l.from = null;
-      else { const e = ease(l.ease, l.mix ? (far - l.wait) / l.mix : far >= l.wait ? 1 : 0); for (let c = 0; c < now.length; c++) { const o = l.own && l.own[c]; now[c] = l.from[c] + (now[c] - l.from[c]) * (o ? ease(o[1], o[0] ? (far - o[2]) / o[0] : far >= o[2] ? 1 : 0) : e); } }
+      else {
+        const e = ease(l.ease, l.mix ? (far - l.wait) / l.mix : far >= l.wait ? 1 : 0);
+        for (let c = 0; c < now.length; c++) {
+          if (l.stay[c]) { now[c] = l.from[c]; continue; }
+          const o = l.own && l.own[c];
+          let k = o ? ease(o[1], o[0] ? (far - o[2]) / o[0] : far >= o[2] ? 1 : 0) : e;
+          // an eye closes as in a blink: its colour comes last, and goes first when it opens
+          if (st.lid[c]) k = Math.abs(now[c]) > Math.abs(l.from[c]) ? k * k * k : 1 - (1 - k) * (1 - k) * (1 - k);
+          now[c] = l.from[c] + (now[c] - l.from[c]) * k;
+        }
+      }
     }
     l.vals = now;
   }
@@ -387,10 +404,10 @@ export function start(d, opts) {
   'worklet';
   const st = {
     t: 0, seed: (opts && opts.seed) || 1, inp: [], now: [], raw: [], vel: [], fired: [], events: [], cols: d.cols.map(rgba), drag: null,
-    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, tree: d.tree, order: d.order, zkey: '', blinkIn: 0, blink: 0, blinkT: -1, L: [], P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
+    ptr: { follow: true, touch: true, sensitivity: 1, amount: 1, near: 0, ...d.ptr }, tree: d.tree, order: d.order, zkey: '', blinkIn: 0, blink: 0, blinkT: -1, L: [], lid: d.ch.map((c) => c[0] >= 0 && !!d.parts[c[0]].blink && (c[1] === 7 || c[1] >= SLOTS + (d.parts[c[0]].v ? d.parts[c[0]].v.length - 1 : 0))), P: [], spr: [], tip: [], bend: [], grab: [], m: [], o: [], a: [], d: [], f: [], l: [], k: [], B: [], keys: {}, fresh: true,
   };
   for (let i = 0; i < d.in.length; i++) { st.inp.push(d.in[i].v); if (i < 4) st.now.push(d.in[i].v); st.raw.push(d.in[i].v); st.vel.push(0); st.fired.push(0); }
-  for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null });
+  for (let i = 0; i < d.layers.length; i++) st.L.push({ s: 0, hold: false, at: 0, from: null, mix: 0, ease: null, vals: null, stay: {} });
   for (let i = 0; i < d.parts.length; i++) { st.P.push([]); st.spr.push(null); st.tip.push(null); st.bend.push(null); st.grab.push(null); st.m.push([1, 0, 0, 1, 0, 0]); st.o.push(1); st.a.push(1); st.d.push(d.parts[i].d || ''); st.f.push(null); st.l.push(null); st.k.push(null); st.B.push((d.parts[i].pins || []).map(() => [1, 0, 0, 1, 0, 0])); }
   st.blinkIn = d.blink ? d.blink.every[0] * 1000 * 0.6 : 1e9;
   if (opts && opts.state) for (let i = 0; i < d.layers.length; i++) for (let j = 0; j < d.layers[i].states.length; j++) if (d.layers[i].states[j].n === opts.state) { st.L[i].s = j; st.L[i].hold = true; }

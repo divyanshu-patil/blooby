@@ -74,7 +74,7 @@ What makes one look made by hand, in order of how much it does:
 4. **A face low and wide.** Eyes below the middle of the head, 40 to 45% of its width apart, a small nose close under them. Round cheeks inside the head. The smaller the features, the cuter.
 5. **Three sizes of detail.** Big shapes, middle ones (belly, scarf, hat), and 10 to 20 small ones (stitches, a button, spots, leaf veins, a shine): `twin` halves the work. A figure with only big shapes looks unfinished. Give it two things that tell who it is: one held, one worn that repeats (vines with berries, patches, badges), each with its own `swing`.
 6. **What overlaps, casts.** A darker ellipse under the chin (`mask=^` in the body), `shadow` on the ground.
-7. **Depth.** Nearer things `look` further: head `5,4,4`, a `face` group on it `9,6`, muzzle `3,2` more, ears `-4,-3`, body `3,0,.8`. This is what makes it turn its head. No `lag` on the head for it.
+7. **Depth.** Nearer things `look` further: head `9,6,5`, a `face` group on it `12,8`, muzzle `3,2` more, ears `-4,-3`, body `3,0,.8`. This is what makes it turn its head. No `lag` on the head for it.
 8. **Weight.** `swing=150,9,12` on ears, `80,7,16` on a tail, `90,6,24` on a scarf's end or an earring, `lag=180,13,18` on hair. Never key what trails.
 9. **Limbs are soft:** `hose reach=handL length=100 thick=42,34 elbow=.4 side=2 at=<shoulder>`, hands no wider than 1.2 wrists, arms that end at the hip. Two rects laid end to end look broken. Clips move `handL`, never the arm.
 10. **One finish.** Flat and soft (`soft()`, small `beads` or `dots`), or inked like a picture book: `outline=ink,6` on `me` draws round every part of it, and `use gems` gives big eyes with an iris. Inked is richer: take it for children, games, plants, food, and whenever nobody asked for flat. `ink` is a very dark shade of its main colour.
@@ -84,6 +84,7 @@ What makes one look made by hand, in order of how much it does:
 - `--do "poke@300ms look=1,0@800ms"` plays with it on the way. `--part head` goes close: do it once for the face and once for each hand. `--onion` shows an arc, `--values handR,eyeL` prints places with no picture.
 - `npx @divyanshu-patil/blooby sheet <file>` is every state, a row each: the last look before you export.
 - **There is a picture or a video of what they want?** `look <file> 0 500ms 1s --against ref.mp4` puts yours under it, says how much of the outline and the colour agree and where they differ most. `ref.png#x,y,w,h` takes a part of it. Measure first: head, body and limbs as shares of the height.
+- `critique: nothing to fix` means every state and every change was played at 60 frames a second: nothing jumps, nothing is cut off, loops close. Exports hold still for reduced motion by themselves. Do not write a checker of your own: on the page, one picture of each state is enough.
 - A note that is meant stays quiet with `// fine: tail` at the top of the file.
 
 Change the file with small edits. Do not write it again whole, and do not read it back: you wrote it.

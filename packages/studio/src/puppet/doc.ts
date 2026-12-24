@@ -93,7 +93,7 @@ export const NUMERIC = Object.keys(PROPS).filter((p) => PROPS[p].step > 0);
 
 /** The rules a part can have: what each says, how it is written, and what a first one looks like. */
 export const RULES: Record<string, { label: string; usage: string; help: string; first: string }> = {
-  look: { label: 'Look', usage: 'x,y[,rot]', help: 'how far it goes with the gaze, in px, and how far it leans. Nearer things go further: head 5,4,4, pupils 12, nose 8, hair 3, ears -3. What blinks goes first, the rest follows', first: '8,6' },
+  look: { label: 'Look', usage: 'x,y[,rot]', help: 'how far it goes with the gaze, in px, and how far it leans. Nearer things go further: head 9,6,5, pupils 12, nose 8, hair 3, ears -3. What blinks goes first, the rest follows', first: '8,6' },
   lag: { label: 'Lag', usage: 'stiffness,damping[,max]', help: 'trails behind what it is attached to, and catches up on a spring', first: '120,10,24' },
   swing: { label: 'Swing', usage: 'stiffness,damping[,max][,gain]', help: 'hangs from its pivot: turns as that is moved, like an earring or an antenna', first: '120,7,35' },
   move: { label: 'Move', usage: 'prop,amount,hz[,phase];…', help: 'what it does by itself, all the time', first: 'y,3,.4' },

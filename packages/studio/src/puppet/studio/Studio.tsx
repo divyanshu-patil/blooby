@@ -95,6 +95,7 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
         if (tool) return ui({ tool, points: false, page: ['select', 'hand', 'pin'].includes(tool) ? s.page : 'draw', live: false });
         if (k === ']') return order(1);
         if (k === '[') return order(-1);
+        if (k === '}' || k === '{') return order(k === '}' ? 1 : -1, true);
         if (k === 'enter' && base?.shape?.kind === 'pen') return ui({ points: true, page: 'draw' });
         if (k === 'backspace' || k === 'delete') {
           eat();

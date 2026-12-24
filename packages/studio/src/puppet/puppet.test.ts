@@ -460,3 +460,20 @@ describe('outline', () => {
     E.mapColors(p, (c) => (c === 'ink' ? 'night' : c)); expect(print(p)).toContain('outline=night,6');
   });
 });
+
+it('hears a jump between two states, and none in a quick move', () => {
+  const two = (to: string) => parse(`puppet X 400x400\nball ellipse 80 fill=#f00 move=y,3,.4\npose far ball.x=120\nstate a\nstate b pose=far ${to}\ninput go trigger\non go in a -> b\non go in b -> a`).puppet;
+  expect(review(two('mix=0')).join()).toContain('it jumps: ball by 120px in one frame (a to b');
+  expect(review(two('mix=90')).join()).not.toContain('jumps');
+});
+
+it('leaves a z where it rose to while it fades, and closes an eye before it colours it', () => {
+  const { puppet } = parse('puppet X 400x400\nhead ellipse 200 fill=#0f0\n  use gems\nuse zzz\npose doze eye*.shape=shut eye*.fill=#000 iris*.o=0\nstate up\nstate asleep pose=doze play=zzz mix=600\ninput mood awake|asleep\non mood=asleep -> asleep\non mood=awake -> up'), d = compile(puppet), z = d.parts.findIndex((q) => q.id === 'zzz1'), eye = d.parts.findIndex((q) => q.id === 'eyeL');
+  const [up, going, gone] = watch(d, { cues: readCues('mood=asleep@0 mood=awake@1500') }, [1500, 1600, 2400], (st) => ({ y: st.m[z][5], o: st.o[z] }));
+  expect(up.o).toBeGreaterThan(0.5);
+  expect(going.o).toBeLessThan(up.o); expect(going.o).toBeGreaterThan(0);
+  expect(Math.abs(going.y - up.y)).toBeLessThan(12);
+  expect(gone.o).toBe(0);
+  const [half] = watch(d, { cues: readCues('mood=asleep@0') }, [300], (st) => st.f[eye]);
+  expect(Number(/\d+/.exec(String(half))![0])).toBeGreaterThan(200);     // still nearly white, as it was drawn
+});
