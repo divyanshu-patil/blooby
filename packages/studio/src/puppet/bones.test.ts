@@ -6,6 +6,8 @@ import { toLottie } from './lottie';
 import { review } from './review';
 import { hit, start, tick, type Doc, type St } from './runtime';
 import { cubics } from './shape';
+import { duplicatePart, partOf, removePart, renamePart, under } from './edit';
+import { addReach, setShare, sharesOf, toggleBone } from './studio/Bones';
 
 const check = (ok: unknown, detail?: unknown) => expect(!!ok, JSON.stringify(detail)?.slice(0, 400)).toBe(true);
 const read = (text: string) => { const r = parse(text); check(!r.problems.length, r.problems); return r.puppet; };
@@ -103,4 +105,21 @@ it('says what is wrong with a rig', () => {
     ['h group\nb bone 20 ik=h,bones:3', /asks for 3 bones and there are 1/], ['b bone 20 ik=h', /ik=h is not a part/], ['b bone 20\n  c bone 20 ik=h\n    h group', /cannot lead it/], ['h group\nb bone 20 ik=h,bend', /ik has no "bend"/], ['a rect 20 copy=b,rot', /not another part/],
   ] as [string, RegExp][]) expect(says(`puppet T 200\n${text}\n`), text).toMatch(want);
   check(!says('puppet T 200\nh group at=30,0\nb bone 40 ik=h\n'), 'one bone alone reaches by itself');
+});
+
+it('the Studio binds, shares out and reaches without anything moving on the stage', () => {
+  const p = read('puppet T 400\nbody group at=10,0\n  sleeve rect 34x170 r=17 at=60,20 rot=10\n    up bone 72 at=0,-70 rot=90\n      low bone 70 rot=5\n'), at0 = compile(p), before = start(at0);
+  const same = (what: string) => { const d = compile(read(print(p))), s = start(d); for (const id of ['up', 'low', 'sleeve']) check(near(s.m[at(d, id)], before.m[at(at0, id)], 0.6), `${what}: ${id} ${s.m[at(d, id)]} was ${before.m[at(at0, id)]}`); return d; };
+  // a bone that hangs from what it is to bend goes beside it, and stays where it is
+  toggleBone(p, 'sleeve', 'up'); toggleBone(p, 'sleeve', 'low'); same('bound');
+  expect([partOf(p, 'up')!.parent, partOf(p, 'sleeve')!.skin!.bones]).toEqual(['body', ['up', 'low']]);
+  const shares = sharesOf({ puppet: p, doc: compile(p) }, 'sleeve'); check(shares.length === 8 && shares.every(({ w }) => Math.abs(w[0] + w[1] - 1) < 0.01), shares);
+  setShare(p, 'sleeve', 1, 0.3, shares.slice(0, 1)); expect(partOf(p, 'sleeve')!.weights).toEqual({ 1: [0.7, 0.3] });
+  // a target is made where the tip is, beside the first bone of the limb
+  addReach(p, 'low'); expect([partOf(p, 'low')!.ik!.part, partOf(p, 'lowTarget')!.parent]).toEqual(['lowTarget', 'body']); same('reaching');
+  // names follow, and a bone that is gone takes its share along
+  renamePart(p, 'up', 'upper'); expect(partOf(p, 'sleeve')!.skin!.bones).toEqual(['upper', 'low']);
+  const two = duplicatePart(p, 'body')!, copy = under(p, two).find((x) => x.skin)!; check(copy.skin!.bones.every((b) => under(p, two).some((x) => x.id === b)), copy.skin); expect(says(print(p))).toBe('');
+  removePart(p, 'low'); expect([partOf(p, 'sleeve')!.skin!.bones, partOf(p, 'sleeve')!.weights]).toEqual([['upper'], undefined]); expect(says(print(p))).toBe('');
+  toggleBone(p, 'sleeve', 'upper'); expect(partOf(p, 'sleeve')!.skin).toBeUndefined();
 });

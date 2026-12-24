@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import { Icon, NumberField } from '../../ui/bits';
 import { BLENDS, getKey, names, NUMERIC, ownHand, PROPS, readTest, RULES, setKey, type Clip, type Paint, type Part, type Puppet, type Value, POINTER } from '../doc';
-import { baseOf, freeId, freeName, partOf, renamePart, renameShape, stretchClip, writeKey } from '../edit';
+import { baseOf, freeId, freeName, partOf, renamePart, renameShape, stretchClip, under, writeKey } from '../edit';
 import { toPen } from '../import';
 import { POPULAR_FONTS } from '../../core/fonts';
 import { FONT, SHAPES, shapeNodes, type Shape, type ShapeKind } from '../shape';
 import { Color, Ease, Num, Palette, Pick, Section, Spring, Word } from './controls';
 import { GAZE, type Target, edit, say, sayTo, select, targetOf, ui, usePlayTime, usePuppet, useSelected, useStudio, valueOn } from './state';
 import { PinIcon, putShape, shapeOf } from './Viewer';
+import { addReach, BoneSection, Reach, SkinSection } from './Bones';
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** changes the selected part; the same control twice is one step of undo */
@@ -18,7 +19,13 @@ function Head({ part }: { part: Part }) {
   return <div className="px-head">
     <Word title="Its name, in rules, poses and clips" value={part.id} onChange={(v) => select([edit((p) => renamePart(p, part.id, v))])} />
     <button className="px-mini" aria-pressed={!!part.twin} title={part.twin ? `Mirrored on the other side as ${part.twin}. Press to have just this one` : 'The same on the other side, with everything on it, moving as a mirror image'}
-      onClick={() => set((x, p) => { if (x.twin) delete x.twin; else x.twin = freeId(p, /L$/.test(x.id) ? x.id.replace(/L$/, 'R') : `${x.id}R`); })}>⇋ Mirror</button>
+      onClick={() => set((x, p) => {
+        if (x.twin) { delete x.twin; return; }
+        const other = (id: string) => freeId(p, /L$/.test(id) ? id.replace(/L$/, 'R') : `${id}R`), family = [x, ...under(p, x.id)];
+        x.twin = other(x.id);
+        // the far arm wants a hand of its own to reach for
+        for (const y of family) { const t = partOf(p, y.ik?.part); if (t && !t.twin && !family.includes(t) && !p.parts.some((q) => q.twin && under(p, q.id).includes(t))) t.twin = other(t.id); }
+      })}>⇋ Mirror</button>
   </div>;
 }
 
@@ -112,7 +119,7 @@ function LookSections({ part }: { part: Part }) {
   return <>
     <Section title="Place" id="place">
       <div className="px-two">{place.map(([l, t, v, f]) => <Num key={l} label={l} title={t} value={v} onChange={f} />)}
-        {!part.pin && <><Num label="Turn" title="Degrees, about its joint" value={part.rot ?? 0} onChange={(v) => put('rot', v ? String(v) : null)} />
+        {!part.pin && !part.bone && <><Num label="Turn" title="Degrees, about its joint" value={part.rot ?? 0} onChange={(v) => put('rot', v ? String(v) : null)} />
         <Num label="Scale" title="Times its size, with everything on it" step={0.01} value={part.s?.[0] ?? 1} onChange={(v) => put('s', v === 1 ? null : String(v))} />
         <Num label="Joint X" title="Where it turns, scales and swings about, across from its own middle" value={part.pivot?.[0] ?? 0} onChange={(v) => set((x) => { x.pivot = [v, x.pivot?.[1] ?? 0]; if (!v && !x.pivot[1]) delete x.pivot; }, 'px')} />
         <Num label="Joint Y" title="Where it turns, scales and swings about, down from its own middle" value={part.pivot?.[1] ?? 0} onChange={(v) => set((x) => { x.pivot = [x.pivot?.[0] ?? 0, v]; if (!v && !x.pivot[0]) delete x.pivot; }, 'py')} /></>}
@@ -202,7 +209,8 @@ function Rule({ part, k }: { part: Part; k: string }) {
     <button className="px-link" title="Another input, or another thing it moves" onClick={() => set((x) => { x.drive!.push({ input: 'look.y', prop: 'y', values: [-4, 4] }); })}>Another</button></>;
   if (k === 'blink') { const b = part.blink!, turns = b.prop.startsWith('shape/'); body = <div className="px-two"><Pick title="What a blink changes, or the shape it turns into" value={b.prop} options={[...Object.keys(part.variants ?? {}).map((v) => [`shape/${v}`, `Turns into ${v}`] as [string, string]), ...PROP_OPTIONS]} onChange={(v) => put(v.startsWith('shape/') ? [v.slice(6), ...(b.fill ? [b.fill] : [])].join() : `${v},${turns ? PROPS[v].rest ?? 0 : b.value}`)} />{!turns && <Num label="To" title="What it is while shut" step={PROPS[b.prop]?.step ?? 0.01} value={b.value} onChange={(v) => put(`${b.prop},${v}`, 'v')} />}</div>; }
   if (k === 'aim') body = <><Pick label="At" title="The part it points to" value={part.aim!.part} options={names(puppet).map((x) => x.id).filter((id) => id !== part.id)} onChange={(v) => put(`${v},${part.aim!.amount}`)} /><Num label="How much" title="1 points right at it, .5 halfway" min={0} max={1} step={0.05} value={part.aim!.amount} onChange={(v) => put(`${part.aim!.part},${v}`, 'a')} /></>;
-  if (k === 'ik') body = <div className="px-two"><Pick label="Reaches" title="The hand or foot it goes to. Move that, and the arm follows" value={part.ik!.part} options={names(puppet).map((x) => x.id).filter((id) => id !== part.id && id !== part.parent)} onChange={(v) => put(`${v},${part.ik!.side}`)} /><button className="btn tonal sm" title="Bend the elbow or knee the other way" onClick={() => put(`${part.ik!.part},${-part.ik!.side}`)}>Flip bend</button></div>;
+  if (k === 'ik') body = <Reach part={part} />;
+  if (k === 'copy') body = rows((b, row) => <><Pick label="Of" title="The part it goes along with" value={b[0]} options={names(puppet).map((x) => x.id).filter((id) => id !== part.id)} onChange={(v) => row(0, v)} /><div className="px-two"><Pick title="What it copies" value={b[1]} options={PROP_OPTIONS} onChange={(v) => row(1, v)} /><Num label="Amount" title="Times as much. Below 0 goes the other way" step={0.05} value={Number(b[2] ?? 1)} onChange={(v) => row(2, String(v))} /></div></>, `${part.copy?.[0].part},x,.5`);
   if (k === 'show') { const t = part.show!, q = puppet.inputs.find((i) => i.name === t.input); body = <TestRow inputs={puppet.inputs.filter((i) => i.type !== 'trigger' && i.type !== 'xy').map((i) => i.name)} test={t} type={q?.type} options={q?.type === 'choice' ? q.options : undefined} onChange={(v) => put(v)} />; }
   if (k === 'tap') body = <Pick label="Fires" title="The trigger that pressing it sets off" value={part.tap!} options={puppet.inputs.filter((i) => i.type === 'trigger').map((i) => i.name)} onChange={(v) => put(v)} />;
   if (k === 'grab') body = <Num label="Reach" title="px it can be pulled" min={5} max={300} value={part.grab!} onChange={(v) => put(String(v), 'v')} />;
@@ -228,13 +236,17 @@ function RigPanel({ part }: { part: Part }) {
     if (k === 'tap') { v = p.inputs.find((i) => i.type === 'trigger')?.name ?? 'poke'; if (!p.inputs.some((i) => i.name === v)) p.inputs.push({ name: v, type: 'trigger' }); }
     if (k === 'show') { const i = p.inputs.find((q) => q.type === 'boolean' || q.type === 'choice'); v = i ? (i.type === 'choice' ? `${i.name}=${i.options[0]}` : i.name) : 'awake'; if (!i) p.inputs.push({ name: 'awake', type: 'boolean', value: true }); }
     if (k === 'aim') v = other!;
+    if (k === 'copy') v = `${p.parts.find((x) => x.id !== part.id && !x.pin && !under(p, part.id).includes(x) && (x.id === part.parent || !part.parent))?.id ?? other},rot,.5`;
+    if (k === 'ik' && part.bone) return addReach(p, part.id);
     if (k === 'ik') { v = hand!; const x = partOf(p, part.id)!, h = x.shape?.h ?? 80; x.pivot ??= [0, -Math.round(h / 2 - Math.min(h, x.shape?.w ?? 20) / 2) || -10]; }
     setKey(partOf(p, part.id)!, k, v);
   });
   return <>
+    {part.bone !== undefined && <BoneSection part={part} />}
     <div className="px-rules-list" data-tour="px-rules">{has.map((k) => <Rule key={k} part={part} k={k} />)}{!has.length && <p className="px-empty">No rules yet: it moves only with what it is attached to. Add one and press Live to feel it.</p>}</div>
-    {part.shape && part.shape.kind !== 'hose' && <PinList part={part} />}
-    <Section title="Add a rule" id="addrule"><div className="px-addrules">{Object.entries(RULES).filter(([k]) => !has.includes(k) && (k !== 'aim' || other) && (k !== 'ik' || hand) && !(part.pin && ['blink', 'show', 'tap'].includes(k))).map(([k, r]) => <button key={k} title={r.help} onClick={() => add(k)}><i data-rule={k} /><b>{r.label}</b><span>{r.help}</span></button>)}</div></Section>
+    {part.shape && part.shape.kind !== 'hose' && !puppet.parts.some((x) => x.pin && x.parent === part.id) && <SkinSection part={part} />}
+    {part.shape && part.shape.kind !== 'hose' && !part.skin && <PinList part={part} />}
+    <Section title="Add a rule" id="addrule"><div className="px-addrules">{Object.entries(RULES).filter(([k]) => !has.includes(k) && (k !== 'aim' || other) && (k !== 'ik' || hand || part.bone) && (k !== 'copy' || other) && !(part.pin && ['blink', 'show', 'tap'].includes(k))).sort(([a], [b]) => (part.bone ? Number(b === 'ik') - Number(a === 'ik') : 0)).map(([k, r]) => <button key={k} title={r.help} onClick={() => add(k)}><i data-rule={k} /><b>{r.label}</b><span>{r.help.split('. ')[0]}</span></button>)}</div></Section>
   </>;
 }
 
@@ -280,8 +292,8 @@ function GazePanel() {
 function AnimatePanel({ part }: { part: Part }) {
   const { puppet } = usePuppet(), s = useStudio((x) => x.sel[0]), both = useStudio((x) => x.both), on = targetOf(puppet, useStudio((x) => x.on)), base = baseOf(puppet, s)!, target = sayTo(puppet, s, both);
   if (!on) return <p className="px-empty">Make a clip below, and what you change here is kept in it as keys.</p>;
-  const rest = (k: string): Value => (k === 'o' ? part.o ?? 1 : k === 'fill' ? part.fill?.color ?? 'rest' : k === 'line' ? part.line?.color ?? 'rest' : PROPS[k].step ? PROPS[k].rest : 'rest');
-  const props = [...NUMERIC.filter((k) => (k !== 'dash' || part.dash) && (k !== 'trim' || part.line) && (k !== 'blink' || part.blink)), ...(part.variants ? ['shape'] : []), ...(part.fill?.color ? ['fill'] : []), ...(part.line ? ['line'] : [])];
+  const rest = (k: string): Value => (k === 'o' ? part.o ?? 1 : k === 'ik' ? part.ik?.mix ?? 1 : k === 'fill' ? part.fill?.color ?? 'rest' : k === 'line' ? part.line?.color ?? 'rest' : PROPS[k].step ? PROPS[k].rest : 'rest');
+  const props = [...NUMERIC.filter((k) => (k !== 'ik' || part.ik) && (k !== 'dash' || part.dash) && (k !== 'trim' || part.line) && (k !== 'blink' || part.blink)), ...(part.variants ? ['shape'] : []), ...(part.fill?.color ? ['fill'] : []), ...(part.line ? ['line'] : [])];
   return <Section title={on.kind === 'pose' ? `In the pose ${on.name}` : 'At this moment'} id="moment">
     {base.other && <div className="px-chips" title="Keys for one side of the pair, or for both as mirror images"><button aria-pressed={both} onClick={() => ui({ both: true })}>Both sides</button><button aria-pressed={!both} onClick={() => ui({ both: false })}>Only {s}</button></div>}
     <Says on={on} target={target} props={props} rest={rest} part={part} />
@@ -304,7 +316,7 @@ export function Inspector() {
     <div className="px-scroll" data-tour="px-inspector">
       {page === 'animate' && <KeyPanel />}
       {part && page !== 'animate' && <Head part={part} />}
-      {part && page === 'draw' && <><ShapeSection key={part.id} part={part} />{part.pin && <PinSection part={part} />}<LookSections part={part} /></>}
+      {part && page === 'draw' && <>{part.bone !== undefined && <BoneSection part={part} />}<ShapeSection key={part.id} part={part} />{part.pin && <PinSection part={part} />}<LookSections part={part} /></>}
       {part && page === 'rig' && <>{part.pin && <PinSection part={part} />}<RigPanel part={part} />{!part.parent && <PointerSection />}</>}
       {part && page === 'animate' && <AnimatePanel part={part} />}
       {page === 'animate' && !part && <p className="px-empty">Pick a part, on the stage or below, to change it at this moment.</p>}

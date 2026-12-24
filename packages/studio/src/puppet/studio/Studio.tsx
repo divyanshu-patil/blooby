@@ -8,7 +8,7 @@ import { MoreMenu } from '../../ui/MoreMenu';
 import { Split } from '../../ui/Resizable';
 import { Tooltips } from '../../ui/Tooltips';
 import type { Project } from '../../core/types';
-import { baseOf, duplicatePart, moveKeys, removeKeys, writeKey } from '../edit';
+import { baseOf, duplicatePart, moveKeys, removeKeys, writeKey, shiftWeights } from '../edit';
 import { film } from '../frames';
 import { Deliver } from './Deliver';
 import { Inspector } from './Inspector';
@@ -89,17 +89,20 @@ export default function Studio({ cloudBar, onSave, saveLabel }: { cloudBar?: Rea
       if (mod || e.altKey) return;
       if (k === 'l' && s.page !== 'states' && s.page !== 'deliver') return ui({ live: !s.live, playing: false });
       if (k === '0') return ui({ zoom: null, pan: [0, 0] });
-      if (k === 'escape') { if (s.points) return ui({ points: false, node: null }); if (s.tool !== 'select') return ui({ tool: 'select' }); return ui({ sel: base?.parent && s.sel.length ? [base.parent] : [], points: false, node: null, variant: null }); }
+      if (k === 'escape') { if (s.points) return ui({ points: false, node: null });
+        if (s.weights) return ui({ weights: false, pts: [] });
+        // the pen is lifted first: the next bone starts somewhere else. Then the tool is put down
+        if (s.tool === 'bone' && base?.bone) { let x = base; for (let up = p.parts.find((q) => q.id === x.parent); x.bone && up; up = p.parts.find((q) => q.id === x.parent)) x = up; return select(x.bone ? [] : [x.id]); } if (s.tool !== 'select') return ui({ tool: 'select' }); return ui({ sel: base?.parent && s.sel.length ? [base.parent] : [], points: false, node: null, variant: null }); }
       if (s.page === 'draw' || s.page === 'rig') {
-        const tool = ({ v: 'select', h: 'hand', p: 'pen', r: 'rect', o: 'ellipse', n: 'pin' } as Record<string, Tool>)[k];
-        if (tool) return ui({ tool, points: false, page: ['select', 'hand', 'pin'].includes(tool) ? s.page : 'draw', live: false });
+        const tool = ({ v: 'select', h: 'hand', p: 'pen', r: 'rect', o: 'ellipse', n: 'pin', b: 'bone' } as Record<string, Tool>)[k];
+        if (tool) return ui({ tool, points: false, page: tool === 'bone' ? 'rig' : ['select', 'hand', 'pin'].includes(tool) ? s.page : 'draw', live: false, weights: false, pts: [] });
         if (k === ']') return order(1);
         if (k === '[') return order(-1);
         if (k === '}' || k === '{') return order(k === '}' ? 1 : -1, true);
         if (k === 'enter' && base?.shape?.kind === 'pen') return ui({ points: true, page: 'draw' });
         if (k === 'backspace' || k === 'delete') {
           eat();
-          if (s.points && base) { const i = s.node, sh = s.variant ? base.variants?.[s.variant] : base.shape; if (i !== null && sh?.nodes && sh.nodes.length > 2) { edit((q) => { const x = q.parts.find((y) => y.id === base.id)!; (s.variant ? x.variants![s.variant] : x.shape!).nodes!.splice(i, 1); }); ui({ node: null }); } return; }
+          if (s.points && base) { const i = s.node, sh = s.variant ? base.variants?.[s.variant] : base.shape; if (i !== null && sh?.nodes && sh.nodes.length > 2) { edit((q) => { const x = q.parts.find((y) => y.id === base.id)!; if (!s.variant) shiftWeights(x, i, -1); (s.variant ? x.variants![s.variant] : x.shape!).nodes!.splice(i, 1); }); ui({ node: null }); } return; }
           return remove();
         }
         if (k.startsWith('arrow') && base) { eat(); const by = e.shiftKey ? 10 : 1, dx = k === 'arrowleft' ? -by : k === 'arrowright' ? by : 0, dy = k === 'arrowup' ? -by : k === 'arrowdown' ? by : 0; edit((q) => { for (const id of new Set(s.sel.map((z) => baseOf(q, z)?.part.id))) { const x = q.parts.find((y) => y.id === id); if (x) x.at = [x.at[0] + dx, x.at[1] + dy]; } }, 'nudge'); }

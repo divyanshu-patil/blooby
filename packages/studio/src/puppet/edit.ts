@@ -1,4 +1,4 @@
-import { asName, isGaze, names, numeric, ownHand, parse, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
+import { asName, isGaze, names, numeric, ownHand, parse, pointsOf, PROPS, targets, twinId, type Clip, type Part, type Puppet, type Track, type Value } from './doc';
 import { pathBounds } from '../core/path';
 import { fromSvg } from './import';
 import { KITS } from './kits';
@@ -62,7 +62,8 @@ export function addLines(p: Puppet, text: string, parent?: string): string[] {
   for (const x of q.parts) renamed.set(x.id, freeId({ ...p, parts: [...p.parts, ...[...renamed.values()].map((id) => ({ id, at: [0, 0] as [number, number] }))] }, x.id));
   const to = (id?: string) => (id === undefined ? undefined : renamed.get(id) ?? id);
   for (const x of q.parts) {
-    const part: Part = { ...x, id: renamed.get(x.id)!, parent: x.parent ? to(x.parent) : parent, ...(x.mask ? { mask: to(x.mask) } : {}), ...(x.cut ? { cut: to(x.cut) } : {}), ...(x.on ? { on: to(x.on) } : {}), ...(x.shape?.target ? { shape: { ...x.shape, target: to(x.shape.target) } } : {}) };
+    const part: Part = { ...structuredClone(x), id: renamed.get(x.id)!, parent: x.parent ? to(x.parent) : parent };
+    refer(part, (n) => to(n)!);
     if (part.twin && names(p).some((n) => n.id === part.twin)) part.twin = freeId(p, part.twin);
     if (part.parent === undefined) delete part.parent;
     out.push(addPart(p, part));
@@ -90,7 +91,10 @@ function forget(p: Puppet) {
   // an arm with nothing left to reach for cannot be drawn
   const arm = p.parts.find((x) => lost(x.shape?.target));
   if (arm) return removePart(p, arm.id);
-  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (lost(x.on)) delete x.on; }
+  for (const x of p.parts) { if (lost(x.mask)) delete x.mask; if (lost(x.cut)) delete x.cut; if (lost(x.aim?.part)) delete x.aim; if (lost(x.ik?.part) || !x.parent || ownHand(p, x)) delete x.ik; if (lost(x.on)) delete x.on;
+    if (x.copy) { x.copy = x.copy.filter((c) => !lost(c.part) && !under(p, x.id).some((y) => y.id === c.part)); if (!x.copy.length) delete x.copy; }
+    // the shares of a skin are one for each of its bones, so without one of them they are worked out again
+    const kept = x.skin?.bones.filter((b) => !lost(b) && !under(p, x.id).some((y) => y.id === b)); if (kept && kept.length < x.skin!.bones.length) { delete x.weights; if (kept.length) x.skin!.bones = kept; else delete x.skin; } }
   const lives = (target: string) => isGaze(target, 'x') || targets(all, target).length > 0;
   for (const x of p.poses) x.set = x.set.filter((s) => lives(s.target));
   for (const c of p.clips) c.tracks = c.tracks.filter((t) => lives(t.target));
@@ -102,6 +106,8 @@ const refer = (x: Part, to: (id: string) => string) => {
   if (x.on) x.on = to(x.on);
   if (x.aim) x.aim.part = to(x.aim.part);
   if (x.ik) x.ik.part = to(x.ik.part);
+  if (x.skin) x.skin.bones = x.skin.bones.map(to);
+  for (const c of x.copy ?? []) c.part = to(c.part);
   if (x.shape?.target) x.shape.target = to(x.shape.target);
 };
 
@@ -190,7 +196,7 @@ export function trackValue(t: Track, ms: number): Value {
 }
 /** an easing as it is written, at a point of the way */
 export const easeOf = (e: string | undefined, u: number) => ease(e?.startsWith('b(') ? e.slice(2, -1).split(',').map(Number) : e, u);
-const restOf = (p: Puppet, target: string, prop: string): Value => (prop === 'o' ? partOf(p, target)?.o ?? 1 : numeric(prop) ? PROPS[prop]?.rest ?? 0 : 'rest');
+const restOf = (p: Puppet, target: string, prop: string): Value => (prop === 'o' ? partOf(p, target)?.o ?? 1 : prop === 'ik' ? partOf(p, target)?.ik?.mix ?? 1 : numeric(prop) ? PROPS[prop]?.rest ?? 0 : 'rest');
 
 /** A key at a moment. The first one on a property also holds how it was at the start, so it moves from there. */
 export function writeKey(p: Puppet, clip: string, target: string, prop: string, ms: number, v: Value) {
@@ -238,6 +244,15 @@ export function nearestOn(nodes: Node[], x: number, y: number, closed: boolean):
   }
   return best;
 }
+
+/** Shares set by hand go with their points: one was put in after point `at` (from 0), or that one was taken out. Where a point is not one of the outline's (a rounded corner is two), they are worked out again. */
+export function shiftWeights(x: Part, at: number, by: 1 | -1) {
+  if (!x.weights) return;
+  if (pointsOf(x.shape!).length !== x.shape!.nodes?.length) { delete x.weights; return; }
+  x.weights = Object.fromEntries(Object.entries(x.weights).flatMap(([k, w]) => (by < 0 && +k === at + 1 ? [] : [[+k > at + 1 ? +k + by : k, w]])));
+}
+/** Lets go of shares for points an outline no longer has. */
+export function tidyWeights(p: Puppet) { for (const x of p.parts) if (x.weights) { const n = x.shape ? pointsOf(x.shape).length : 0; for (const k of Object.keys(x.weights)) if (+k > n) delete x.weights[+k]; if (!x.skin || !Object.keys(x.weights).length) delete x.weights; } }
 
 /** Every colour said anywhere, through a function: to rename one, or put another in its place. */
 export function mapColors(p: Puppet, f: (c: string) => string) {

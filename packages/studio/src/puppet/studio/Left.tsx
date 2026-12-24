@@ -3,29 +3,21 @@ import { Icon } from '../../ui/bits';
 import { CHARACTERS } from '../characters';
 import { getKey, RULES, type Part, type Puppet } from '../doc';
 import { addLines, addSvg, baseOf, duplicatePart, movePart, partOf, removePart, renamePart, under, faceOf, kitLine } from '../edit';
+import { BoneIcon, dropPart } from './Bones';
 import { KITS } from '../kits';
 import { Picture } from '../Picture';
-import { apply, shapePath } from '../shape';
-import { start } from '../runtime';
+import { shapePath } from '../shape';
 import { pathBounds } from '../../core/path';
 import { useEditor } from '../../core/store';
-import { current, edit, indexOf, parentMatrix, round, scene, select, ui, undo, usePuppet, useStudio } from './state';
+import { current, edit, select, ui, usePuppet, useStudio } from './state';
 import { DRAWN, PinIcon, ShapeIcon } from './Viewer';
-
-/** Puts a part somewhere else in the tree without it moving on the stage. */
-function dropPart(id: string, to: { parent?: string; before?: string; after?: string }) {
-  edit((p) => {
-    const d = scene(p, 'rig', null), st = start(d), i = indexOf(d, id), x = partOf(p, id)!, pv = x.pivot ?? [0, 0], root = [1, 0, 0, 1, d.w / 2, d.h / 2];
-    const [jx, jy] = i < 0 ? [0, 0] : apply(parentMatrix(d, st, i), x.at[0] + pv[0], x.at[1] + pv[1]), j = to.parent ? indexOf(d, to.parent) : -1, [ax, ay] = undo(j < 0 ? root : st.m[j], jx, jy);
-    movePart(p, id, to, i < 0 ? undefined : [round(ax - pv[0], 0.5), round(ay - pv[1], 0.5)]);
-  });
-}
 
 /** What the tree shows, front first, as every design tool lists its layers. */
 const siblings = (p: Puppet, parent?: string) => p.parts.filter((x) => x.parent === parent).map((x, i) => ({ x, i })).sort((a, b) => (b.x.z ?? 0) - (a.x.z ?? 0) || b.i - a.i).map((k) => k.x);
 
 function Swatch({ part }: { part: Part }) {
   const { doc } = usePuppet();
+  if (part.bone) return <BoneIcon size={15} />;
   if (part.pin) return <PinIcon size={14} />;
   if (!part.shape) return <Icon name="group" size={14} />;
   if (part.shape.kind === 'hose') return <ShapeIcon kind="hose" size={16} />;

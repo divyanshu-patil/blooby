@@ -38,5 +38,5 @@ export const hands = (b) => ({
   /** one of a list. The list itself is drawn by the system, which a browser's film cannot see: so it is picked with the pointer on it */
   choose: async (label, to) => { const it = `[...document.querySelectorAll('label.px-f')].find((l) => l.firstElementChild?.textContent === ${JSON.stringify(label)})?.querySelector('select')`; await b.move(`js=${it}`); await sleep(350); await b.ev(`(() => { const e = ${it}, o = [...e.options].find((x) => x.textContent.trim() === ${JSON.stringify(to)} || x.value === ${JSON.stringify(to)}); if (!o) throw new Error('no ${to}: ' + [...e.options].map((x) => x.textContent)); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, o.value); e.dispatchEvent(new Event('change', { bubbles: true })); })()`); await sleep(700); },
   /** a row of the Layers list */
-  part: (id) => b.click(`js=[...document.querySelectorAll('.px-row')].find((r) => r.textContent.trim().startsWith(${JSON.stringify(id)}))`),
+  part: (id) => b.click(`js=[...document.querySelectorAll('.px-row')].find((r) => r.querySelector('.px-name')?.textContent === ${JSON.stringify(id)})`, { dx: 0.4 }),
 });
